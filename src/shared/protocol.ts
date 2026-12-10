@@ -34,6 +34,7 @@ export interface RpcMethods {
   listRuns: { params: void; result: RunSummary[] };
   listWorkflows: { params: void; result: WorkflowSummary[] };
   newRun: { params: { workflowId?: string }; result: string | undefined };
+  getConfig: { params: void; result: FactoryConfig };
 }
 
 export type RpcMethod = keyof RpcMethods;
@@ -44,3 +45,8 @@ export type HostToWebview =
   | { kind: 'response'; id: number; result?: unknown; error?: string }
   | { kind: 'event'; type: 'runsChanged' }
   | { kind: 'navigate'; route: string };
+
+export interface FactoryConfig {
+  /** From the `specflow.weeklyBudgetEur` setting; undefined hides the budget card. */
+  weeklyBudgetEur?: number;
+}

@@ -73,3 +73,67 @@ button.link {
   border-radius: 0;
 }
 button.link:hover { background: none; text-decoration: underline; }
+
+/* ---- utilities ---- */
+.grow { flex: 1; min-width: 0; }
+.strong { color: var(--sf-text-strong); font-weight: 500; }
+.small { font-size: 12px; }
+.xsmall { font-size: 11px; }
+.tone-ok { color: var(--sf-ok); }
+.tone-warn { color: var(--sf-warn); }
+.tone-err { color: var(--sf-err); }
+.tone-accent { color: var(--sf-accent); }
+.tone-muted { color: var(--sf-muted); }
+.bg-ok { background: color-mix(in srgb, var(--sf-ok) 70%, var(--sf-bg)); }
+.bg-warn { background: var(--sf-warn); }
+.bg-err { background: var(--sf-err); }
+.bg-accent { background: var(--sf-accent); }
+.bg-muted { background: var(--sf-border); }
+.dot { width: 8px; height: 8px; border-radius: 4px; flex: none; }
+.card { border-radius: 10px; }
+.card-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+button.primary { font-weight: 600; padding: 8px 14px; }
+button.subtle { font-size: 12px; padding: 6px 10px; border-radius: 4px; color: var(--sf-text-strong); background: var(--sf-border); }
+button.subtle:hover { background: color-mix(in srgb, var(--sf-border) 70%, var(--sf-text)); }
+
+/* ---- Factory layout ---- */
+.factory { display: flex; min-height: 100vh; }
+.sidebar { width: 220px; flex: none; background: var(--sf-panel); border-right: 1px solid var(--sf-border); padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 18px; }
+.brand-logo { width: 28px; height: 28px; border-radius: 8px; background: var(--sf-accent); color: var(--sf-bg); display: flex; align-items: center; justify-content: center; }
+.brand-text { display: flex; flex-direction: column; font-size: 14px; }
+.nav-item { display: flex; justify-content: space-between; text-align: left; color: var(--sf-text); background: transparent; padding: 8px 10px; border-radius: 6px; }
+.nav-item:hover { background: color-mix(in srgb, var(--sf-panel) 85%, var(--sf-text)); }
+.nav-item.active { background: color-mix(in srgb, var(--sf-panel) 88%, var(--sf-text)); color: var(--sf-text-strong); font-weight: 500; }
+.budget { padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.meter { height: 4px; background: var(--sf-border); border-radius: 2px; }
+.meter > div { height: 4px; border-radius: 2px; }
+
+.factory-main { flex: 1; min-width: 0; padding: 24px 28px; display: flex; flex-direction: column; gap: 20px; }
+.factory-main h1 { font-size: 22px; font-weight: 700; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.stat-label { font-size: 12px; color: var(--sf-muted); }
+.stat-value { font-size: 26px; font-weight: 700; color: var(--sf-text-strong); }
+.stat-value.tone-ok { color: var(--sf-ok); }
+.stat-value.tone-warn { color: var(--sf-warn); }
+
+.inbox { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.inbox-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--sf-bg); border-radius: 8px; }
+
+.runs { padding: 16px; display: flex; flex-direction: column; gap: 4px; }
+.runs-row { display: grid; grid-template-columns: 2.2fr 1fr 2.4fr 1.2fr 0.8fr; gap: 12px; align-items: center; padding: 10px 8px; text-align: left; color: var(--sf-text); background: transparent; border-radius: 0; border-bottom: 1px solid var(--sf-border); }
+button.runs-row:hover { background: color-mix(in srgb, var(--sf-card) 90%, var(--sf-text)); }
+button.runs-row:last-child { border-bottom: 0; }
+.runs-head { padding-top: 0; font-size: 11px; color: var(--sf-muted); font-weight: 600; letter-spacing: 0.05em; }
+.runs-row.closed, .runs-row.closed .strong { color: var(--sf-muted); }
+.phase-bars { display: flex; gap: 4px; }
+.phase-bar { flex: 1; height: 6px; border-radius: 3px; }
+
+.catalog { width: 340px; flex: none; border-left: 1px solid var(--sf-border); padding: 24px 18px; display: flex; flex-direction: column; gap: 12px; }
+.workflow-card { display: flex; flex-direction: column; gap: 8px; text-align: left; color: var(--sf-text); background: var(--sf-card); padding: 14px; line-height: 1.45; }
+.workflow-card:hover { background: var(--sf-card); border-color: var(--sf-accent); }
+
+@media (max-width: 1100px) {
+  .catalog { display: none; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

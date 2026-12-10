@@ -28,6 +28,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   watcher.onDidChange(() => changed.fire());
   watcher.onDidCreate(() => changed.fire());
   context.subscriptions.push(watcher);
+  context.subscriptions.push(vscode.workspace.onDidChangeConfiguration((e) => e.affectsConfiguration('specflow') && changed.fire()));
 
   const handlers: RpcHandlers = {
     listRuns: async () => {
@@ -44,6 +45,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         phases: w.phases.map((p) => ({ id: p.id, name: p.name })),
       })),
     newRun: async ({ workflowId }) => newRun(await getSpecflow(), workflowId),
+    getConfig: async () => ({ weeklyBudgetEur: vscode.workspace.getConfiguration('specflow').get<number>('weeklyBudgetEur') || undefined }),
   };
 
   const open = () => SpecflowPanel.show(context.extensionUri, handlers, changed.event);

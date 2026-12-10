@@ -4,6 +4,7 @@ import type { RunSummary } from '../shared/protocol';
 import { call, onHostMessage, signalReady } from './rpc';
 import { Link } from './link';
 import { navigate, useRoute } from './router';
+import { Factory } from './screens/Factory';
 import './theme.css';
 
 /** Loads runs and reloads them whenever the host reports a change. */
@@ -39,36 +40,14 @@ function App() {
       <div className="page">
         <Link to="/">← Factory</Link>
         <h1>{run?.title ?? route.runId}</h1>
-        <p className="muted">{run ? `${run.workflow.name} · ${run.currentPhase.name} · ${run.status}` : 'Loading…'}</p>
+        <p className="muted">{run ? `${run.workflow.name} · ${run.currentPhase.name} · ${run.status}` : 'Cargando…'}</p>
       </div>
     );
   }
   if (route.name === 'notFound') return <div className="page">Not found: {route.path}</div>;
 
-  return (
-    <div className="page">
-      <div className="row">
-        <h1>Specflow Factory</h1>
-        <span className="spacer" />
-        <button onClick={() => void call('newRun', {})}>+ Nuevo run</button>
-      </div>
-      <div className="card" style={{ marginTop: 16 }}>
-        {!runs ? (
-          <span className="muted">Loading…</span>
-        ) : runs.length === 0 ? (
-          <span className="muted">No runs yet.</span>
-        ) : (
-          <ul>
-            {runs.map((r) => (
-              <li key={r.runId}>
-                <Link to={`/runs/${encodeURIComponent(r.runId)}`}>{r.title}</Link> <span className="muted">· {r.workflow.name} · {r.currentPhase.name} · {r.status}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </div>
-  );
+  if (!runs) return <div className="page muted">Cargando…</div>;
+  return <Factory runs={runs} />;
 }
 
 createRoot(document.getElementById('root')!).render(

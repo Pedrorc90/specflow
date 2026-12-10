@@ -18,20 +18,31 @@
     "commands": [
       {
         "command": "specflow.openFactory",
-        "title": "Open Factory",
+        "title": "Abrir Factory",
         "category": "Specflow"
       },
       {
         "command": "specflow.newRun",
-        "title": "New Run",
+        "title": "Nuevo run",
         "category": "Specflow"
       },
       {
         "command": "specflow.resumeRun",
-        "title": "Resume Run",
+        "title": "Reanudar run",
         "category": "Specflow"
       }
-    ]
+    ],
+    "configuration": {
+      "title": "Specflow",
+      "properties": {
+        "specflow.weeklyBudgetEur": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0,
+          "description": "Presupuesto semanal en euros para todos los runs (0 = sin límite visible)."
+        }
+      }
+    }
   },
   "scripts": {
     "build:ext": "node esbuild.mjs",
