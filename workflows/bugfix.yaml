@@ -1,0 +1,52 @@
+id: bugfix
+version: 3
+name: Bugfix
+description: Reproducir, diagnosticar, corregir con test y documentar.
+run_naming: "bug-{{input.ticket}}"
+
+defaults:
+  model: claude-sonnet
+  max_retries: 2
+  budget_eur: 3
+
+phases:
+  - id: reproduce
+    name: Reproducir
+    kind: implement
+    agent: { role: reproducer }
+    inputs: [context/*]
+    tools: [fs.read, fs.write, shell.allowlisted, jira.read]
+    output: { artifact: repro, schema: repro, markdown: repro.md.hbs }
+    views: [generic]
+    gate: { type: command, command: "npm test -- --run repro", expect_fail: true }
+
+  - id: diagnosis
+    name: Diagnóstico
+    kind: generate
+    agent: { role: debugger, model: claude-opus }
+    inputs: [repro, context/*]
+    skills: [read-logs, git-bisect]
+    tools: [fs.read, search, sentry.read]
+    output: { artifact: diagnosis, schema: diagnosis, markdown: diagnosis.md.hbs }
+    views: [hypotheses, diagrams]
+    gate: { type: human, auto_if: "confidence >= 0.9" }
+
+  - id: fix
+    name: Fix + test
+    kind: implement
+    agent: { role: implementer }
+    inputs: [repro, diagnosis, context/*]
+    tools: [fs.read, fs.write, shell.allowlisted]
+    output: { artifact: implementation, schema: implementation, markdown: implementation.md.hbs }
+    views: [diff-review, agent-activity]
+    gate: { type: command, command: "npm test" }
+    on_fail: { retry: 3, goto: diagnosis }
+
+  - id: digest
+    name: Digest
+    kind: digest
+    agent: { role: digester }
+    inputs: [repro, diagnosis, implementation]
+    output: { artifact: digest, schema: digest, markdown: digest.md.hbs }
+    views: [digest]
+    gate: { type: none }
