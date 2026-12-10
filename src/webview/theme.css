@@ -1,0 +1,75 @@
+/* Specflow tokens (see specflow-kit/docs/UI_GUIDE.md): fall back to VS Code theme variables, then to the mockup palette. */
+:root {
+  --sf-bg: var(--vscode-editor-background, #1e1f22);
+  --sf-panel: var(--vscode-sideBar-background, #232427);
+  --sf-card: color-mix(in srgb, var(--sf-bg) 96%, white);
+  --sf-border: var(--vscode-panel-border, #34363c);
+  --sf-text: var(--vscode-foreground, #cfd2d8);
+  --sf-text-strong: color-mix(in srgb, var(--sf-text) 80%, var(--vscode-editor-foreground, #e6e8ec));
+  --sf-muted: var(--vscode-descriptionForeground, #8b8f97);
+  --sf-accent: var(--vscode-focusBorder, #7aa2ff);
+  --sf-ok: var(--vscode-testing-iconPassed, #8fd1a8);
+  --sf-warn: var(--vscode-editorWarning-foreground, #d9b56a);
+  --sf-err: var(--vscode-errorForeground, #e58c8c);
+  --sf-ok-bg: color-mix(in srgb, var(--sf-ok) 14%, var(--sf-bg));
+  --sf-warn-bg: color-mix(in srgb, var(--sf-warn) 12%, var(--sf-bg));
+  --sf-radius: 8px;
+  --sf-font: var(--vscode-font-family, Inter, system-ui, sans-serif);
+  --sf-mono: var(--vscode-editor-font-family, 'JetBrains Mono', monospace);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--sf-bg);
+  color: var(--sf-text);
+  font-family: var(--sf-font);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+h1, h2, h3 { color: var(--sf-text-strong); margin: 0; font-weight: 600; }
+h1 { font-size: 20px; }
+h2 { font-size: 14px; }
+
+button {
+  font: inherit;
+  color: var(--vscode-button-foreground, #fff);
+  background: var(--vscode-button-background, var(--sf-accent));
+  border: 0;
+  border-radius: 6px;
+  padding: 5px 12px;
+  cursor: pointer;
+}
+button:hover { background: var(--vscode-button-hoverBackground, var(--sf-accent)); }
+button.secondary {
+  color: var(--sf-text);
+  background: transparent;
+  border: 1px solid var(--sf-border);
+}
+button:focus-visible, a:focus-visible { outline: 2px solid var(--sf-accent); outline-offset: 2px; }
+
+a { color: var(--sf-accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.page { padding: 20px 24px; max-width: 1200px; }
+.muted { color: var(--sf-muted); }
+.card {
+  background: var(--sf-card);
+  border: 1px solid var(--sf-border);
+  border-radius: var(--sf-radius);
+  padding: 14px 16px;
+}
+.row { display: flex; gap: 12px; align-items: center; }
+.spacer { flex: 1; }
+
+button.link {
+  color: var(--sf-accent);
+  background: none;
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+}
+button.link:hover { background: none; text-decoration: underline; }

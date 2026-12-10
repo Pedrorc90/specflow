@@ -1,26 +1,64 @@
 {
   "name": "specflow",
   "displayName": "Specflow",
+  "description": "Spec-driven AI workflows for VS Code",
   "version": "0.0.1",
   "private": true,
+  "publisher": "specflow",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=20",
+    "vscode": "^1.95.0"
+  },
+  "main": "./dist/extension.cjs",
+  "activationEvents": [
+    "workspaceContains:.specflow"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "specflow.openFactory",
+        "title": "Open Factory",
+        "category": "Specflow"
+      },
+      {
+        "command": "specflow.newRun",
+        "title": "New Run",
+        "category": "Specflow"
+      },
+      {
+        "command": "specflow.resumeRun",
+        "title": "Resume Run",
+        "category": "Specflow"
+      }
+    ]
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build:ext": "node esbuild.mjs",
+    "build:webview": "vite build",
+    "build": "npm run build:ext && npm run build:webview",
+    "watch:ext": "node esbuild.mjs --watch",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.webview.json --noEmit",
     "test": "vitest run",
     "demo": "tsx scripts/demo.ts"
   },
-  "devDependencies": {
-    "@types/node": "^26.6.12",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
-  },
   "dependencies": {
     "ajv": "^8.20.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/vscode": "~1.95.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   }
 }
