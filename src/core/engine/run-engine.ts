@@ -1,0 +1,267 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { loadWorkflowOrThrow } from '../workflow/loader.js';
+import type { WorkflowRegistry } from '../workflow/registry.js';
+import type { Phase, Workflow } from '../workflow/schema.js';
+import type { RunStore } from '../store/run-store.js';
+import type { PhaseState, RunState } from '../store/types.js';
+import type { GateEvaluator } from './gates.js';
+import type { PhaseExecutor } from './phase-executor.js';
+
+export interface RunEngineDeps {
+  registry: WorkflowRegistry;
+  store: RunStore;
+  executor: PhaseExecutor;
+  gates: GateEvaluator;
+  /** Working directory for agents and gate commands (the repo; a worktree from H4). */
+  cwd: string;
+  /** Safety net against goto loops: max phase executions per run. */
+  maxPhaseExecutions?: number;
+  now?: () => Date;
+  onChange?: (state: RunState) => void;
+}
+
+export type GateDecision = { decision: 'approve' } | { decision: 'request_changes'; note: string };
+
+/**
+ * State machine per run: pending → running → awaiting_gate → passed/failed → next.
+ * Persists after every transition; the workflow YAML is snapshotted into the run dir so resume is deterministic.
+ */
+export class RunEngine {
+  constructor(private readonly deps: RunEngineDeps) {}
+
+  async create(workflowId: string, input: Record<string, string>): Promise<RunState> {
+    const { workflow, yaml } = this.deps.registry.get(workflowId);
+    const now = this.now();
+    const title = renderTemplate(workflow.run_naming, { input }) || workflow.id;
+    const runId = await this.uniqueRunId(`${now.toISOString().slice(0, 10)}-${slugify(title)}`);
+
+    const phases: Record<string, PhaseState> = {};
+    for (const p of workflow.phases) phases[p.id] = { status: 'pending', attempts: 0, artifact: p.output.artifact };
+
+    const state: RunState = {
+      runId,
+      workflow: { id: workflow.id, version: workflow.version },
+      title,
+      input,
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+      status: 'running',
+      currentPhase: workflow.phases[0]!.id,
+      phases,
+      usage: { tokensIn: 0, tokensOut: 0, costEur: 0, budgetEur: workflow.defaults.budget_eur },
+    };
+    await this.deps.store.saveState(state);
+    await writeFile(join(this.deps.store.runDir(runId), 'workflow.yaml'), yaml, 'utf8');
+    await this.event(runId, { type: 'run.created', workflow: `${workflow.id}@${workflow.version}` });
+    return state;
+  }
+
+  /** Runs phases until a human gate is pending, the run pauses/fails, or it is done. */
+  async step(runId: string): Promise<RunState> {
+    const workflow = await this.workflowOf(runId);
+    let state = await this.deps.store.loadState(runId);
+    if (state.status !== 'running') return state;
+
+    const maxExec = this.deps.maxPhaseExecutions ?? 50;
+    while (state.status === 'running') {
+      const executed = Object.values(state.phases).reduce((n, p) => n + p.attempts, 0);
+      if (executed >= maxExec) {
+        state = await this.finish(state, 'failed', `stopped after ${maxExec} phase executions (loop guard)`);
+        break;
+      }
+      if (overBudget(state)) {
+        state = await this.finish(state, 'paused', `budget exceeded (${state.usage.costEur} € of ${state.usage.budgetEur} €)`);
+        break;
+      }
+      state = await this.runPhase(state, workflow, phaseById(workflow, state.currentPhase));
+    }
+    return state;
+  }
+
+  /** Continue a run from disk: re-runs an interrupted phase, un-pauses a paused run. Pending gates stay pending. */
+  async resume(runId: string, options: { budgetEur?: number } = {}): Promise<RunState> {
+    const state = await this.deps.store.loadState(runId);
+    if (options.budgetEur !== undefined) state.usage.budgetEur = options.budgetEur;
+    if (state.status === 'paused') {
+      state.status = 'running';
+      await this.save(state);
+      await this.event(runId, { type: 'run.resumed' });
+    }
+    return this.step(runId);
+  }
+
+  async resolveGate(runId: string, decision: GateDecision, by = 'human'): Promise<RunState> {
+    const workflow = await this.workflowOf(runId);
+    const state = await this.deps.store.loadState(runId);
+    const phase = phaseById(workflow, state.currentPhase);
+    const ps = state.phases[phase.id]!;
+    if (state.status !== 'awaiting_gate' || ps.status !== 'awaiting_gate') {
+      throw new Error(`Run "${runId}" has no pending gate (status: ${state.status})`);
+    }
+    delete ps.pendingGate;
+    state.status = 'running';
+    const at = this.now().toISOString();
+
+    if (decision.decision === 'approve') {
+      ps.gate = { result: 'pass', by, at };
+      await this.event(runId, { type: 'gate.resolved', phase: phase.id, result: 'pass', by });
+      await this.advance(state, workflow, phase);
+    } else {
+      // "Request changes" re-runs the same phase with the note as feedback; it does not count as on_fail.
+      ps.gate = { result: 'fail', by, at, note: decision.note };
+      ps.status = 'pending';
+      ps.feedback = decision.note;
+      await this.event(runId, { type: 'gate.resolved', phase: phase.id, result: 'changes_requested', by, note: decision.note });
+      await this.save(state);
+    }
+    return this.step(runId);
+  }
+
+  async cancel(runId: string): Promise<RunState> {
+    return this.finish(await this.deps.store.loadState(runId), 'cancelled');
+  }
+
+  // ---------------------------------------------------------------------------
+
+  private async runPhase(state: RunState, workflow: Workflow, phase: Phase): Promise<RunState> {
+    const ps = state.phases[phase.id]!;
+    ps.status = 'running';
+    ps.attempts += 1;
+    delete ps.lastError;
+    await this.save(state);
+    await this.event(state.runId, { type: 'phase.started', phase: phase.id, attempt: ps.attempts });
+
+    const result = await this.deps.executor.execute(state.runId, workflow, phase, this.deps.cwd, ps.feedback);
+    state.usage.costEur = round(state.usage.costEur + result.costEur);
+    state.usage.tokensIn += result.tokensIn;
+    state.usage.tokensOut += result.tokensOut;
+
+    if (!result.ok) {
+      // Output never validated (or the agent crashed): pause so a human can inspect and resume.
+      ps.status = 'failed';
+      ps.lastError = result.error;
+      return this.finish(state, 'paused', result.error);
+    }
+    delete ps.feedback;
+
+    const outcome = await this.deps.gates.evaluate({ gate: phase.gate, artifact: result.artifact, cwd: this.deps.cwd });
+    await this.event(state.runId, { type: 'gate.evaluated', phase: phase.id, gate: phase.gate.type, ...outcome });
+
+    if (outcome.result === 'ask') {
+      ps.status = 'awaiting_gate';
+      ps.pendingGate = { type: phase.gate.type, subject: `phase:${phase.id}`, reason: outcome.reason };
+      state.status = 'awaiting_gate';
+      await this.save(state);
+    } else if (outcome.result === 'pass') {
+      ps.gate = { result: 'pass', by: outcome.by, at: this.now().toISOString(), note: outcome.reason };
+      await this.advance(state, workflow, phase);
+    } else {
+      ps.gate = { result: 'fail', by: outcome.by, at: this.now().toISOString(), note: outcome.reason };
+      await this.handleFail(state, workflow, phase, outcome.reason);
+    }
+    return state;
+  }
+
+  private async advance(state: RunState, workflow: Workflow, phase: Phase): Promise<void> {
+    state.phases[phase.id]!.status = 'passed';
+    const index = workflow.phases.indexOf(phase);
+    const next = phase.next ?? workflow.phases[index + 1]?.id;
+    await this.event(state.runId, { type: 'phase.passed', phase: phase.id, next: next ?? null });
+    if (!next) {
+      await this.finish(state, 'done');
+      return;
+    }
+    state.currentPhase = next;
+    await this.save(state);
+  }
+
+  private async handleFail(state: RunState, workflow: Workflow, phase: Phase, reason?: string): Promise<void> {
+    const ps = state.phases[phase.id]!;
+    ps.failures = (ps.failures ?? 0) + 1;
+    const retry = phase.on_fail?.retry ?? 0;
+    ps.feedback = reason ? `The "${phase.gate.type}" gate failed:\n${reason}` : undefined;
+
+    if (ps.failures <= retry) {
+      ps.status = 'pending';
+      await this.event(state.runId, { type: 'phase.retry', phase: phase.id, failures: ps.failures, retry });
+      await this.save(state);
+      return;
+    }
+
+    const goto = phase.on_fail?.goto;
+    if (!goto) {
+      ps.status = 'failed';
+      await this.finish(state, 'failed', reason);
+      return;
+    }
+
+    const gotoFeedback = `Phase "${phase.id}" failed ${ps.failures} time(s); last reason:\n${reason ?? '(none)'}`;
+    // Re-enter `goto`: reset it and every phase after it up to (and including) the failing one.
+    const from = workflow.phases.findIndex((p) => p.id === goto);
+    const to = workflow.phases.indexOf(phase);
+    for (const p of workflow.phases.slice(Math.min(from, to), Math.max(from, to) + 1)) {
+      const s = state.phases[p.id]!;
+      s.status = 'pending';
+      s.failures = 0;
+      delete s.pendingGate;
+    }
+    state.phases[goto]!.feedback = gotoFeedback;
+    state.currentPhase = goto;
+    await this.event(state.runId, { type: 'phase.goto', phase: phase.id, goto });
+    await this.save(state);
+  }
+
+  private async finish(state: RunState, status: RunState['status'], reason?: string): Promise<RunState> {
+    state.status = status;
+    await this.save(state);
+    await this.event(state.runId, { type: `run.${status}`, reason });
+    return state;
+  }
+
+  private async save(state: RunState): Promise<void> {
+    state.updatedAt = this.now().toISOString();
+    await this.deps.store.saveState(state);
+    this.deps.onChange?.(structuredClone(state));
+  }
+
+  private event(runId: string, e: { type: string } & Record<string, unknown>) {
+    return this.deps.store.appendEvent(runId, e);
+  }
+
+  private async workflowOf(runId: string): Promise<Workflow> {
+    const file = join(this.deps.store.runDir(runId), 'workflow.yaml');
+    return loadWorkflowOrThrow(await readFile(file, 'utf8'), file);
+  }
+
+  private async uniqueRunId(base: string): Promise<string> {
+    let id = base;
+    for (let n = 2; await this.deps.store.exists(id); n++) id = `${base}-${n}`;
+    return id;
+  }
+
+  private now(): Date {
+    return this.deps.now?.() ?? new Date();
+  }
+}
+
+function phaseById(workflow: Workflow, id: string): Phase {
+  const phase = workflow.phases.find((p) => p.id === id);
+  if (!phase) throw new Error(`Phase "${id}" not found in workflow "${workflow.id}"`);
+  return phase;
+}
+
+const overBudget = (s: RunState) => s.usage.budgetEur !== undefined && s.usage.costEur > s.usage.budgetEur;
+const round = (n: number) => Math.round(n * 10000) / 10000;
+
+export function slugify(s: string): string {
+  return s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'run';
+}
+
+/** `{{input.slug}}`-style templates; unknown keys render empty. */
+export function renderTemplate(tpl: string, scope: Record<string, unknown>): string {
+  return tpl.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, path: string) => {
+    const v = path.split('.').reduce<unknown>((o, k) => (o && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined), scope);
+    return v === undefined || v === null ? '' : String(v);
+  });
+}

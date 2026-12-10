@@ -1,0 +1,185 @@
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { SAMPLE_ARTIFACTS } from '../../src/core/agent/fixtures.js';
+import { createSpecflow, FakeRuntime } from '../../src/core/index.js';
+import type { CommandRunner } from '../../src/core/engine/gates.js';
+
+const BUNDLED = fileURLToPath(new URL('../../workflows', import.meta.url));
+
+/** Returns scripted exit codes per command (consumed in order; the last one repeats). */
+class FakeCommands implements CommandRunner {
+  readonly calls: string[] = [];
+  constructor(private readonly codes: Record<string, number[]> = {}) {}
+  async run(command: string) {
+    this.calls.push(command);
+    const queue = this.codes[command] ?? [0];
+    const exitCode = queue.length > 1 ? queue.shift()! : queue[0]!;
+    return { exitCode, output: `ran ${command}` };
+  }
+}
+
+let repo: string;
+beforeEach(async () => {
+  repo = await mkdtemp(join(tmpdir(), 'specflow-test-'));
+});
+afterEach(async () => {
+  await rm(repo, { recursive: true, force: true });
+});
+
+const setup = (runtime = new FakeRuntime(), commands = new FakeCommands()) =>
+  createSpecflow({ repoRoot: repo, bundledWorkflowsDir: BUNDLED, runtime, commands }).then((sf) => ({ ...sf, runtime, commands }));
+
+const withField = (schema: string, patch: Record<string, unknown>) => ({ ...SAMPLE_ARTIFACTS[schema], ...patch });
+
+describe('RunEngine · feature', () => {
+  it('runs end to end, skipping capture via auto_if and pausing on human gates', async () => {
+    const { engine, store, commands } = await setup();
+    const run = await engine.create('feature', { slug: 'Login OAuth' });
+    expect(run.runId).toMatch(/^\d{4}-\d{2}-\d{2}-login-oauth$/);
+
+    let s = await engine.step(run.runId);
+    expect(s.phases.capture!.gate).toMatchObject({ result: 'pass', by: 'auto_if' });
+    expect(s).toMatchObject({ status: 'awaiting_gate', currentPhase: 'requirements' });
+    expect(s.phases.requirements!.pendingGate).toMatchObject({ type: 'human' });
+
+    for (const phase of ['requirements', 'design', 'tasks']) {
+      expect(s.currentPhase).toBe(phase);
+      s = await engine.resolveGate(run.runId, { decision: 'approve' });
+    }
+
+    expect(s.status).toBe('done');
+    expect(commands.calls).toEqual(['npm test']);
+    expect(Object.values(s.phases).every((p) => p.status === 'passed')).toBe(true);
+    expect(s.usage.costEur).toBeCloseTo(0.6);
+
+    const files = await readdir(join(store.runDir(run.runId), 'artifacts'));
+    for (const a of ['capture', 'requirements', 'design', 'tasks', 'implementation', 'digest']) {
+      expect(files).toContain(`${a}.json`);
+      expect(files).toContain(`${a}.md`);
+    }
+    const types = (await store.readEvents(run.runId)).map((e) => e.type);
+    expect(types[0]).toBe('run.created');
+    expect(types.at(-1)).toBe('run.done');
+  });
+
+  it('asks a human when auto_if is not met', async () => {
+    const { engine, runtime } = await setup();
+    runtime.script('capture', withField('capture', { gaps: ['who are the users?'] }));
+    const run = await engine.create('feature', { slug: 'x' });
+    const s = await engine.step(run.runId);
+    expect(s).toMatchObject({ status: 'awaiting_gate', currentPhase: 'capture' });
+  });
+
+  it('resumes from disk with a fresh engine instance', async () => {
+    const a = await setup();
+    const run = await a.engine.create('feature', { slug: 'resume' });
+    await a.engine.step(run.runId);
+
+    const b = await setup(); // new objects, same repo
+    const s = await b.engine.resolveGate(run.runId, { decision: 'approve' });
+    expect(s).toMatchObject({ status: 'awaiting_gate', currentPhase: 'design' });
+    expect(b.runtime.calls.map((c) => c.phaseId)).toEqual(['design']);
+    expect(Object.keys(b.runtime.calls[0]!.inputs)).toEqual(['requirements']);
+  });
+
+  it('re-runs a phase interrupted mid-execution', async () => {
+    const { engine, store, runtime } = await setup();
+    const run = await engine.create('feature', { slug: 'crash' });
+    const state = await store.loadState(run.runId);
+    state.phases.capture!.status = 'running'; // simulate a crash after marking running
+    await store.saveState(state);
+
+    const s = await engine.resume(run.runId);
+    expect(s.currentPhase).toBe('requirements');
+    expect(runtime.calls.map((c) => c.phaseId)).toEqual(['capture', 'requirements']);
+  });
+
+  it('re-runs the phase with feedback when a human requests changes, keeping v1', async () => {
+    const { engine, store, runtime } = await setup();
+    const run = await engine.create('feature', { slug: 'changes' });
+    await engine.step(run.runId);
+
+    const s = await engine.resolveGate(run.runId, { decision: 'request_changes', note: 'Add R3 for logout' });
+    expect(s).toMatchObject({ status: 'awaiting_gate', currentPhase: 'requirements' });
+    expect(s.phases.requirements!.attempts).toBe(2);
+    expect(runtime.calls.at(-1)!.feedback).toBe('Add R3 for logout');
+    expect(await store.artifactVersions(run.runId, 'requirements')).toEqual([1]);
+  });
+
+  it('retries invalid output with validation feedback, then pauses when retries are exhausted', async () => {
+    const { engine, runtime } = await setup();
+    const bad = withField('capture', { clarity: 'high' });
+    runtime.script('capture', bad); // 1 invalid, then valid sample
+    const run = await engine.create('feature', { slug: 'invalid' });
+    let s = await engine.step(run.runId);
+    expect(s.currentPhase).toBe('requirements');
+    expect(runtime.calls[1]!.feedback).toContain('/clarity: must be number');
+
+    runtime.script('requirements', bad, bad, bad); // max_retries 2 → 3 attempts
+    s = await engine.resolveGate(run.runId, { decision: 'request_changes', note: 'again' });
+    expect(s.status).toBe('paused');
+    expect(s.phases.requirements).toMatchObject({ status: 'failed' });
+
+    s = await engine.resume(run.runId); // runtime now returns valid samples
+    expect(s).toMatchObject({ status: 'awaiting_gate', currentPhase: 'requirements' });
+  });
+
+  it('pauses when the run goes over budget', async () => {
+    const { engine } = await setup(new FakeRuntime(6)); // feature budget 10 €
+    const run = await engine.create('feature', { slug: 'budget' });
+    await engine.step(run.runId); // capture 6 €
+    const s = await engine.resolveGate(run.runId, { decision: 'approve' }); // design → 12 €
+    expect(s.status).toBe('paused');
+    expect(s.usage.costEur).toBe(12);
+    const resumed = await engine.resume(run.runId, { budgetEur: 50 });
+    expect(resumed).toMatchObject({ status: 'awaiting_gate', currentPhase: 'design' });
+  });
+});
+
+describe('RunEngine · bugfix', () => {
+  it('passes reproduce only when the test fails (expect_fail)', async () => {
+    const { engine } = await setup(undefined, new FakeCommands({ 'npm test -- --run repro': [1] }));
+    const run = await engine.create('bugfix', { ticket: '212' });
+    expect(run.title).toBe('bug-212');
+    const s = await engine.step(run.runId);
+    expect(s.phases.reproduce!.gate).toMatchObject({ result: 'pass', by: 'command' });
+    expect(s).toMatchObject({ status: 'awaiting_gate', currentPhase: 'diagnosis' }); // confidence 0.82 < 0.9
+  });
+
+  it('fails the run when reproduce cannot reproduce and there is no on_fail', async () => {
+    const { engine } = await setup(undefined, new FakeCommands({ 'npm test -- --run repro': [0] }));
+    const run = await engine.create('bugfix', { ticket: '1' });
+    const s = await engine.step(run.runId);
+    expect(s.status).toBe('failed');
+    expect(s.phases.reproduce!.gate!.note).toContain('expected failure');
+  });
+
+  it('retries fix 3 times, then goes back to diagnosis with the failure as feedback', async () => {
+    const commands = new FakeCommands({ 'npm test -- --run repro': [1], 'npm test': [1, 1, 1, 1, 0] });
+    const { engine, runtime } = await setup(undefined, commands);
+    const run = await engine.create('bugfix', { ticket: '212' });
+    await engine.step(run.runId);
+
+    let s = await engine.resolveGate(run.runId, { decision: 'approve' }); // diagnosis
+    expect(runtime.calls.filter((c) => c.phaseId === 'fix')).toHaveLength(4); // 1 + 3 retries
+    expect(s).toMatchObject({ status: 'awaiting_gate', currentPhase: 'diagnosis' });
+    expect(s.phases.fix).toMatchObject({ status: 'pending', failures: 0 });
+    expect(runtime.calls.at(-1)!.feedback).toContain('Phase "fix" failed 4 time(s)');
+
+    s = await engine.resolveGate(run.runId, { decision: 'approve' });
+    expect(s.status).toBe('done');
+    expect(s.phases.diagnosis!.attempts).toBe(2);
+  });
+
+  it('stops goto loops with the execution guard', async () => {
+    const commands = new FakeCommands({ 'npm test -- --run repro': [1], 'npm test': [1] });
+    const runtime = new FakeRuntime(0).script('diagnosis', ...Array(20).fill(withField('diagnosis', { confidence: 0.95 })));
+    const { engine } = await setup(runtime, commands);
+    const run = await engine.create('bugfix', { ticket: 'loop' });
+    const s = await engine.step(run.runId);
+    expect(s.status).toBe('failed');
+  });
+});
