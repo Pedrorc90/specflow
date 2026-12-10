@@ -1,0 +1,107 @@
+/** Valid sample artifacts, one per built-in schema. Used by FakeRuntime, tests and the demo. */
+export const SAMPLE_ARTIFACTS: Record<string, Record<string, unknown>> = {
+  capture: {
+    schema: 'capture@1',
+    goal: 'Let users sign in with Google',
+    users: ['end user'],
+    constraints: ['session in httpOnly cookie'],
+    outOfScope: ['other OAuth providers'],
+    answers: [{ question: 'Which providers?', answer: 'Google only' }],
+    gaps: [],
+    clarity: 0.9,
+  },
+  requirements: {
+    schema: 'requirements@1',
+    items: [
+      {
+        id: 'R1',
+        title: 'Sign in with Google',
+        story: 'As a user I want to sign in with Google so that I do not need a password',
+        criteria: [{ when: 'the user clicks "Sign in with Google"', then: 'the system starts the OAuth flow' }],
+        priority: 'must',
+        status: 'draft',
+        sourceCapture: ['goal'],
+      },
+      {
+        id: 'R2',
+        title: 'Protect /app routes',
+        story: 'As the product I want /app/* to require a session so that data stays private',
+        criteria: [{ when: 'an anonymous user opens /app/*', then: 'the system redirects to /login' }],
+        priority: 'must',
+        status: 'draft',
+        sourceCapture: ['constraints[0]'],
+      },
+    ],
+    conflicts: [],
+  },
+  design: {
+    schema: 'design@1',
+    summary: 'OAuth code flow handled by AuthService; middleware guards /app.',
+    decisions: [{ title: 'httpOnly cookie', rationale: 'Avoid token exposure to JS' }],
+    components: [
+      { id: 'login-page', name: 'LoginPage', kind: 'ui', isNew: false, files: ['src/app/LoginPage.tsx'], requirements: ['R1'] },
+      { id: 'auth-service', name: 'AuthService', kind: 'service', isNew: true, files: ['src/auth/AuthService.ts'], requirements: ['R1'] },
+      { id: 'auth-mw', name: 'Auth middleware', kind: 'middleware', isNew: true, files: ['src/middleware/auth.ts'], requirements: ['R2'] },
+    ],
+    links: [{ from: 'login-page', to: 'auth-service', label: 'login()' }],
+    flows: [
+      {
+        id: 'login',
+        name: 'Login',
+        participants: ['login-page', 'auth-service'],
+        steps: [{ from: 'login-page', to: 'auth-service', message: 'exchange code', requirements: ['R1'] }],
+      },
+    ],
+    entities: [{ name: 'Session', fields: [{ name: 'userId', type: 'string' }], relations: [] }],
+    states: [],
+    impact: { newFiles: 2, modifiedFiles: 1, newDependencies: [] },
+    risks: ['Clock skew on token expiry'],
+  },
+  tasks: {
+    schema: 'tasks@1',
+    items: [
+      { id: 1, title: 'Create AuthService', requirements: ['R1'], components: ['auth-service'], dependsOn: [], acceptance: ['exchanges code'] },
+      { id: 2, title: 'Add auth middleware', requirements: ['R2'], components: ['auth-mw'], dependsOn: [1], acceptance: ['redirects anonymous'] },
+    ],
+  },
+  implementation: {
+    schema: 'implementation@1',
+    tasks: [
+      {
+        id: 1,
+        status: 'done',
+        files: [{ path: 'src/auth/AuthService.ts', added: 60, removed: 0 }],
+        acceptanceMet: 1,
+        acceptanceTotal: 1,
+        tests: { passed: 3, failed: 0 },
+        deviations: [],
+      },
+    ],
+  },
+  digest: {
+    schema: 'digest@1',
+    oneLiner: 'Google sign-in with protected /app routes',
+    stats: { tasks: '2/2', requirements: '2/2', added: 102, removed: 1, files: 3, tests: 5 },
+    deviations: [],
+    reviewerNotes: [],
+    risks: [],
+    debt: [{ title: 'Refresh tokens', outOfScope: true }],
+    learnings: [{ text: 'Middleware lives in src/middleware', targetContextFile: 'structure.md' }],
+    traceability: [{ requirement: 'R1', files: ['src/auth/AuthService.ts'] }],
+  },
+  diagnosis: {
+    schema: 'diagnosis@1',
+    hypotheses: [{ text: 'Dates serialized with toISOString()', confidence: 0.82, evidence: ['csv.ts:42'] }],
+    rootCause: 'CSV export ignores user time zone',
+    confidence: 0.82,
+    affected: ['src/export/csv.ts'],
+  },
+  repro: {
+    schema: 'repro@1',
+    summary: 'CSV export shows UTC dates',
+    steps: ['Set TZ=Europe/Madrid', 'Export CSV'],
+    expected: 'Local dates',
+    actual: 'UTC dates',
+    testFile: 'test/export/csv.repro.test.ts',
+  },
+};
