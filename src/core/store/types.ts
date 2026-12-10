@@ -26,6 +26,8 @@ export interface PhaseState {
   lastError?: string;
   /** Feedback for the next execution (validation errors, gate failure, human change request). */
   feedback?: string;
+  /** Set when a later phase's on_fail.goto sent the run back here; cleared when this phase passes. */
+  reentry?: { from: string; failures: number; reason?: string; at: string };
 }
 
 export interface Usage {

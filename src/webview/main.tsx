@@ -2,9 +2,9 @@ import { StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { RunSummary } from '../shared/protocol';
 import { call, onHostMessage, signalReady } from './rpc';
-import { Link } from './link';
 import { navigate, useRoute } from './router';
 import { Factory } from './screens/Factory';
+import { RunView } from './screens/RunView';
 import './theme.css';
 
 /** Loads runs and reloads them whenever the host reports a change. */
@@ -34,16 +34,7 @@ function App() {
   }, []);
 
   if (error) return <div className="page" role="alert">⚠ {error}</div>;
-  if (route.name === 'run') {
-    const run = runs?.find((r) => r.runId === route.runId);
-    return (
-      <div className="page">
-        <Link to="/">← Factory</Link>
-        <h1>{run?.title ?? route.runId}</h1>
-        <p className="muted">{run ? `${run.workflow.name} · ${run.currentPhase.name} · ${run.status}` : 'Cargando…'}</p>
-      </div>
-    );
-  }
+  if (route.name === 'run') return <RunView key={route.runId} runId={route.runId} phaseId={route.phaseId} />;
   if (route.name === 'notFound') return <div className="page">Not found: {route.path}</div>;
 
   if (!runs) return <div className="page muted">Cargando…</div>;

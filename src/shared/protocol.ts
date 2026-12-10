@@ -35,6 +35,39 @@ export interface RpcMethods {
   listWorkflows: { params: void; result: WorkflowSummary[] };
   newRun: { params: { workflowId?: string }; result: string | undefined };
   getConfig: { params: void; result: FactoryConfig };
+  getRun: { params: { runId: string }; result: RunDetail };
+  getArtifact: { params: { runId: string; artifact: string }; result: ArtifactPayload | null };
+  /** Returns immediately; the engine keeps running in the host and progress arrives as `runsChanged`. */
+  resolveGate: { params: { runId: string; decision: 'approve' | 'request_changes'; note?: string }; result: void };
+  resumeRun: { params: { runId: string }; result: void };
+  openArtifact: { params: { runId: string; artifact: string }; result: void };
+}
+
+export interface PhaseDetail {
+  id: string;
+  name: string;
+  kind: string;
+  views: string[];
+  artifact: string;
+  gateType: string;
+  status: PhaseSummary['status'];
+  attempts: number;
+  gate?: { result: 'pass' | 'fail'; by: string; at: string; note?: string };
+  lastError?: string;
+  /** The run came back to this phase because a later phase exhausted its retries (on_fail.goto). */
+  reentry?: { from: string; failures: number; reason?: string };
+}
+
+export interface RunDetail {
+  summary: RunSummary;
+  phases: PhaseDetail[];
+}
+
+export interface ArtifactPayload {
+  json: unknown;
+  markdown?: string;
+  /** Archived versions (the live one is not included). */
+  versions: number[];
 }
 
 export type RpcMethod = keyof RpcMethods;

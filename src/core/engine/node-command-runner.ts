@@ -12,7 +12,8 @@ export class NodeCommandRunner implements CommandRunner {
       child.stdout.on('data', (d) => (output += d));
       child.stderr.on('data', (d) => (output += d));
       child.on('error', (e) => resolve({ exitCode: -1, output: output + e.message }));
-      child.on('close', (code) => resolve({ exitCode: code ?? -1, output }));
+      // Windows can report negative codes as unsigned 32-bit (e.g. 4294963238 for -4058 / ENOENT).
+      child.on('close', (code) => resolve({ exitCode: code === null ? -1 : code > 0x7fffffff ? code - 2 ** 32 : code, output }));
     });
   }
 }

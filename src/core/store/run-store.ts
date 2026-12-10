@@ -79,6 +79,14 @@ export class RunStore {
     return JSON.parse(await readFile(join(this.artifactsDir(runId), file), 'utf8'));
   }
 
+  async loadArtifactMarkdown(runId: string, id: string): Promise<string | undefined> {
+    return readFile(join(this.artifactsDir(runId), `${id}.md`), 'utf8').catch(() => undefined);
+  }
+
+  artifactPath(runId: string, id: string, ext: 'json' | 'md'): string {
+    return join(this.artifactsDir(runId), `${id}.${ext}`);
+  }
+
   async hasArtifact(runId: string, id: string): Promise<boolean> {
     return readFile(join(this.artifactsDir(runId), `${id}.json`)).then(() => true, () => false);
   }

@@ -168,10 +168,12 @@ describe('RunEngine · bugfix', () => {
     expect(s).toMatchObject({ status: 'awaiting_gate', currentPhase: 'diagnosis' });
     expect(s.phases.fix).toMatchObject({ status: 'pending', failures: 0 });
     expect(runtime.calls.at(-1)!.feedback).toContain('Phase "fix" failed 4 time(s)');
+    expect(s.phases.diagnosis!.reentry).toMatchObject({ from: 'fix', failures: 4, reason: expect.stringContaining('npm test exited 1') });
 
     s = await engine.resolveGate(run.runId, { decision: 'approve' });
     expect(s.status).toBe('done');
     expect(s.phases.diagnosis!.attempts).toBe(2);
+    expect(s.phases.diagnosis!.reentry).toBeUndefined();
   });
 
   it('stops goto loops with the execution guard', async () => {

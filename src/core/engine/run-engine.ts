@@ -165,6 +165,7 @@ export class RunEngine {
 
   private async advance(state: RunState, workflow: Workflow, phase: Phase): Promise<void> {
     state.phases[phase.id]!.status = 'passed';
+    delete state.phases[phase.id]!.reentry;
     const index = workflow.phases.indexOf(phase);
     const next = phase.next ?? workflow.phases[index + 1]?.id;
     await this.event(state.runId, { type: 'phase.passed', phase: phase.id, next: next ?? null });
@@ -196,7 +197,8 @@ export class RunEngine {
       return;
     }
 
-    const gotoFeedback = `Phase "${phase.id}" failed ${ps.failures} time(s); last reason:\n${reason ?? '(none)'}`;
+    const failures = ps.failures;
+    const gotoFeedback = `Phase "${phase.id}" failed ${failures} time(s); last reason:\n${reason ?? '(none)'}`;
     // Re-enter `goto`: reset it and every phase after it up to (and including) the failing one.
     const from = workflow.phases.findIndex((p) => p.id === goto);
     const to = workflow.phases.indexOf(phase);
@@ -207,6 +209,7 @@ export class RunEngine {
       delete s.pendingGate;
     }
     state.phases[goto]!.feedback = gotoFeedback;
+    state.phases[goto]!.reentry = { from: phase.id, failures, reason, at: this.now().toISOString() };
     state.currentPhase = goto;
     await this.event(state.runId, { type: 'phase.goto', phase: phase.id, goto });
     await this.save(state);
@@ -227,6 +230,11 @@ export class RunEngine {
 
   private event(runId: string, e: { type: string } & Record<string, unknown>) {
     return this.deps.store.appendEvent(runId, e);
+  }
+
+  /** The workflow snapshot the run was created with (not the registry's current version). */
+  getWorkflow(runId: string): Promise<Workflow> {
+    return this.workflowOf(runId);
   }
 
   private async workflowOf(runId: string): Promise<Workflow> {

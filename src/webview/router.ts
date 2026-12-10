@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 
 /** Minimal hash router: `#/runs/:id` → { path, params }. */
-export type Route = { name: 'factory' } | { name: 'run'; runId: string } | { name: 'notFound'; path: string };
+export type Route = { name: 'factory' } | { name: 'run'; runId: string; phaseId?: string } | { name: 'notFound'; path: string };
 
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#/, '') || '/';
   if (path === '/') return { name: 'factory' };
-  const run = /^\/runs\/([^/]+)$/.exec(path);
-  if (run) return { name: 'run', runId: decodeURIComponent(run[1]!) };
+  const run = /^\/runs\/([^/]+)(?:\/([^/]+))?$/.exec(path);
+  if (run) return { name: 'run', runId: decodeURIComponent(run[1]!), phaseId: run[2] ? decodeURIComponent(run[2]) : undefined };
   return { name: 'notFound', path };
 }
 

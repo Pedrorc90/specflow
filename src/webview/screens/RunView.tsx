@@ -1,0 +1,137 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { ArtifactPayload, PhaseDetail, RunDetail } from '../../shared/protocol';
+import { GateBar } from '../components/GateBar';
+import { PhaseStepper } from '../components/PhaseStepper';
+import { runStatus } from '../components/ui';
+import { Link } from '../link';
+import { call, onHostMessage } from '../rpc';
+import { resolveViews } from '../views/registry';
+
+function useRunDetail(runId: string) {
+  const [run, setRun] = useState<RunDetail>();
+  const [error, setError] = useState<string>();
+  const load = useCallback(() => call('getRun', { runId }).then(setRun, (e: Error) => setError(e.message)), [runId]);
+  useEffect(() => {
+    void load();
+    return onHostMessage((m) => {
+      if (m.kind === 'event') void load();
+    });
+  }, [load]);
+  return { run, error };
+}
+
+function useArtifact(runId: string, phase: PhaseDetail | undefined) {
+  const [artifact, setArtifact] = useState<ArtifactPayload | null>();
+  // Reload when the phase is re-executed (attempts) or changes status.
+  const key = phase ? `${phase.id}:${phase.attempts}:${phase.status}` : '';
+  useEffect(() => {
+    if (!phase) return;
+    setArtifact(undefined);
+    void call('getArtifact', { runId, artifact: phase.artifact }).then(setArtifact, () => setArtifact(null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runId, key]);
+  return artifact;
+}
+
+export function RunView({ runId, phaseId }: { runId: string; phaseId?: string }) {
+  const { run, error } = useRunDetail(runId);
+  const [markdown, setMarkdown] = useState(false);
+  const selected = run?.phases.find((p) => p.id === (phaseId ?? run.summary.currentPhase.id));
+  const artifact = useArtifact(runId, selected);
+  const views = resolveViews(selected?.views ?? []);
+  const [viewId, setViewId] = useState<string>();
+  const activeView = views.find((v) => v.id === viewId) ?? views[0]!;
+
+  if (error) return <div className="page" role="alert">⚠ {error}</div>;
+  if (!run || !selected) return <div className="page muted">Cargando…</div>;
+
+  const { summary } = run;
+  const status = runStatus(summary);
+
+  return (
+    <div className="run">
+      <header className="run-header">
+        <Link to="/">← Factory</Link>
+        <span className="run-workflow muted small">
+          Workflow <span className="pill">{summary.workflow.name}</span>
+        </span>
+        <PhaseStepper runId={runId} phases={run.phases} current={summary.currentPhase.id} selected={selected.id} />
+        <span className="grow" />
+        <GateBar
+          key={`${summary.currentPhase.id}:${summary.status}:${run.phases.find((p) => p.id === summary.currentPhase.id)?.attempts}`}
+          run={run}
+          markdown={markdown}
+          onToggleMarkdown={artifact?.markdown ? () => setMarkdown(!markdown) : undefined}
+        />
+      </header>
+
+      <main className="run-main">
+        <div className="row">
+          <div className="grow">
+            <h1>
+              {selected.name} <span className="muted small">· {summary.title}</span>
+            </h1>
+            <span className={`small tone-${status.tone}`}>{status.text}</span>
+            {selected.attempts > 1 && <span className="muted small"> · intento {selected.attempts}</span>}
+            {artifact && artifact.versions.length > 0 && <span className="muted small"> · v{artifact.versions.length + 1}</span>}
+          </div>
+          {views.length > 1 && !markdown && (
+            <div className="tabs" role="tablist">
+              {views.map((v) => (
+                <button key={v.id} type="button" role="tab" aria-selected={v.id === activeView.id} className="tab" onClick={() => setViewId(v.id)}>
+                  {v.view.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {artifact?.markdown && (
+            <button type="button" className="link small" onClick={() => void call('openArtifact', { runId, artifact: selected.artifact })}>
+              Abrir .md en editor
+            </button>
+          )}
+        </div>
+
+        <PhaseNotice phase={selected} />
+
+        {artifact === undefined ? (
+          <p className="muted">Cargando artefacto…</p>
+        ) : artifact === null ? (
+          selected.status !== 'running' && <p className="muted">Esta fase todavía no ha producido «{selected.artifact}».</p>
+        ) : markdown ? (
+          <pre className="markdown card">{artifact.markdown}</pre>
+        ) : (
+          <activeView.view.component json={artifact.json} />
+        )}
+      </main>
+    </div>
+  );
+}
+
+function PhaseNotice({ phase }: { phase: PhaseDetail }) {
+  if (phase.status === 'running') return <p className="notice tone-accent">● El agente está trabajando en esta fase…</p>;
+  if (phase.lastError)
+    return (
+      <div className="notice notice-err" role="alert">
+        <strong>✕ La fase falló</strong>
+        <pre>{phase.lastError}</pre>
+      </div>
+    );
+  if (phase.reentry)
+    return (
+      <div className="notice notice-warn" role="status">
+        <strong>
+          ↩ Volvió aquí: «{phase.reentry.from}» falló {phase.reentry.failures} {phase.reentry.failures === 1 ? 'vez' : 'veces'}. El agente rehízo esta fase con ese error como feedback.
+        </strong>
+        {phase.reentry.reason && <pre>{phase.reentry.reason}</pre>}
+      </div>
+    );
+  if (phase.gate?.result === 'fail' && phase.gate.note)
+    return (
+      <div className="notice notice-warn">
+        <strong>{phase.gate.by === 'human' ? '✎ Pediste cambios' : `⚠ Gate fallida (${phase.gate.by})`}</strong>
+        <pre>{phase.gate.note}</pre>
+      </div>
+    );
+  if (phase.gate?.by === 'auto_if') return <p className="notice tone-ok small">✓ Aprobada automáticamente ({phase.gate.note})</p>;
+  return null;
+}

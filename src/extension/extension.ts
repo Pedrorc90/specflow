@@ -46,6 +46,53 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       })),
     newRun: async ({ workflowId }) => newRun(await getSpecflow(), workflowId),
     getConfig: async () => ({ weeklyBudgetEur: vscode.workspace.getConfiguration('specflow').get<number>('weeklyBudgetEur') || undefined }),
+    getRun: async ({ runId }) => {
+      const sf = await getSpecflow();
+      const [state, workflow] = await Promise.all([sf.store.loadState(runId), sf.engine.getWorkflow(runId)]);
+      return {
+        summary: toRunSummary(state, sf, workflow),
+        phases: workflow.phases.map((p) => {
+          const ps = state.phases[p.id] ?? { status: 'pending' as const, attempts: 0 };
+          return {
+            id: p.id,
+            name: p.name,
+            kind: p.kind,
+            views: p.views,
+            artifact: p.output.artifact,
+            gateType: p.gate.type,
+            status: ps.status,
+            attempts: ps.attempts,
+            gate: ps.gate,
+            lastError: ps.lastError,
+            reentry: ps.reentry ? { ...ps.reentry, from: workflow.phases.find((x) => x.id === ps.reentry!.from)?.name ?? ps.reentry.from } : undefined,
+          };
+        }),
+      };
+    },
+    getArtifact: async ({ runId, artifact }) => {
+      const { store } = await getSpecflow();
+      if (!(await store.hasArtifact(runId, artifact))) return null;
+      const [json, markdown, versions] = await Promise.all([
+        store.loadArtifact(runId, artifact),
+        store.loadArtifactMarkdown(runId, artifact),
+        store.artifactVersions(runId, artifact),
+      ]);
+      return { json, markdown, versions };
+    },
+    resolveGate: async ({ runId, decision, note }) => {
+      const sf = await getSpecflow();
+      const gate = decision === 'approve' ? { decision } : { decision, note: note?.trim() || 'Cambios solicitados' };
+      void withProgress(decision === 'approve' ? 'Aprobado, continuando…' : 'Rehaciendo la fase…', () => sf.engine.resolveGate(runId, gate)).then(undefined, () => undefined);
+    },
+    resumeRun: async ({ runId }) => {
+      const sf = await getSpecflow();
+      void withProgress('Reanudando…', () => sf.engine.resume(runId)).then(undefined, () => undefined);
+    },
+    openArtifact: async ({ runId, artifact }) => {
+      const { store } = await getSpecflow();
+      const doc = await vscode.workspace.openTextDocument(store.artifactPath(runId, artifact, 'md'));
+      await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.Beside, preview: true });
+    },
   };
 
   const open = () => SpecflowPanel.show(context.extensionUri, handlers, changed.event);
@@ -74,10 +121,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 export function deactivate(): void {}
 
 /** Phase names come from the run's workflow when it is still registered; ids are the fallback. */
-function toRunSummary(s: RunState, sf: Specflow): RunSummary {
-  let workflow: Workflow | undefined;
+function toRunSummary(s: RunState, sf: Specflow, snapshot?: Workflow): RunSummary {
+  let workflow = snapshot;
   try {
-    workflow = sf.registry.get(s.workflow.id).workflow;
+    workflow ??= sf.registry.get(s.workflow.id).workflow;
   } catch {
     workflow = undefined;
   }
