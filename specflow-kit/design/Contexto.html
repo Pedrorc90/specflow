@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Specflow – contexto del proyecto y hooks</title>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#8ab4ff}a:hover{color:#b5ceff}
+</style>
+<div style="width: 1440px; height: 900px; display: flex; flex-direction: column; background: #1e1f22; color: #cfd2d8; font-family: Inter, system-ui, sans-serif; font-size: 13px; overflow: hidden">
+<div style="height: 34px; display: flex; align-items: center; justify-content: center; background: #2b2d30; color: #9a9ea6; font-size: 12px; border-bottom: 1px solid #3a3c40">specflow-demo — Contexto del proyecto</div>
+<div style="height: 40px; display: flex; align-items: stretch; background: #232427; border-bottom: 1px solid #3a3c40; padding: 0 16px; font-size: 13px">
+<div style="padding: 0 12px; display: flex; align-items: center; color: #e6e8ec; border-bottom: 2px solid #7aa2ff; font-weight: 500">Contexto</div>
+<div style="padding: 0 12px; display: flex; align-items: center; color: #9a9ea6">Hooks</div>
+<span style="flex: 1"></span>
+<button style="align-self: center; background: transparent; color: #cfd2d8; border: 1px solid #4a4d52; border-radius: 4px; padding: 5px 10px; font: 500 12px Inter, sans-serif">Regenerar desde el repo</button>
+</div>
+
+<div style="flex: 1; padding: 20px 24px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; min-height: 0">
+
+<div style="grid-column: span 2; display: flex; flex-direction: column; gap: 16px">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<div style="background: #26282c; border: 1px solid #34363c; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between"><span style="font-weight: 600; color: #e6e8ec">Producto</span><span style="font-size: 11px; color: #8b8f97">product.md</span></div>
+<div style="line-height: 1.5">Portal de clientes B2C. Prioridad: rapidez de alta y seguridad.</div>
+<div style="font-size: 11px; color: #8b8f97">Editado hace 3 días</div>
+</div>
+<div style="background: #26282c; border: 1px solid #34363c; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between"><span style="font-weight: 600; color: #e6e8ec">Tecnología</span><span style="font-size: 11px; color: #8b8f97">tech.md</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px"><span style="padding: 3px 8px; border-radius: 10px; background: #34363c">TypeScript</span><span style="padding: 3px 8px; border-radius: 10px; background: #34363c">Node 22</span><span style="padding: 3px 8px; border-radius: 10px; background: #34363c">Vitest</span><span style="padding: 3px 8px; border-radius: 10px; background: #34363c">Postgres</span><span style="padding: 3px 8px; border-radius: 10px; background: #7aa2ff26; color: #7aa2ff">+ Redis (del digest)</span></div>
+</div>
+<div style="background: #26282c; border: 1px solid #34363c; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between"><span style="font-weight: 600; color: #e6e8ec">Estructura</span><span style="font-size: 11px; color: #8b8f97">structure.md</span></div>
+<div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.6">src/<br>├ app/ <span style="color: #8b8f97">rutas</span><br>├ services/<br>└ middleware/</div>
+</div>
+</div>
+
+<div style="flex: 1; background: #26282c; border: 1px solid #34363c; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between"><span style="font-weight: 600; color: #e6e8ec">Mapa del repo</span><span style="font-size: 12px; color: #8b8f97">módulos y dependencias, generado del código</span></div>
+<div style="flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: center">
+<div style="border: 1px solid #4a4d52; border-radius: 8px; padding: 14px; text-align: center">app/<div style="font-size: 11px; color: #8b8f97">14 ficheros</div></div>
+<div style="border: 1px solid #4a4d52; border-radius: 8px; padding: 14px; text-align: center">middleware/<div style="font-size: 11px; color: #8b8f97">3 ficheros</div></div>
+<div style="border: 1px solid #4a4d52; border-radius: 8px; padding: 14px; text-align: center">services/<div style="font-size: 11px; color: #8b8f97">9 ficheros</div></div>
+<div style="border: 1px solid #4a4d52; border-radius: 8px; padding: 14px; text-align: center">db/<div style="font-size: 11px; color: #8b8f97">5 ficheros</div></div>
+</div>
+<div style="font-size: 12px; color: #8b8f97">app → middleware → services → db · sin ciclos</div>
+</div>
+
+<div style="background: #26282c; border: 1px solid #34363c; border-radius: 10px; padding: 14px 16px; display: flex; gap: 12px; align-items: center">
+<span style="color: #7aa2ff">●</span><span style="flex: 1">Cada petición al agente incluye estos 3 ficheros · ~2.100 tokens</span>
+<button style="background: transparent; color: #cfd2d8; border: 1px solid #4a4d52; border-radius: 4px; padding: 5px 10px; font: 500 12px Inter, sans-serif">+ Añadir fichero de contexto</button>
+</div>
+</div>
+
+<div style="background: #26282c; border: 1px solid #34363c; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-weight: 600; color: #e6e8ec">Hooks</span><button style="background: #7aa2ff; color: #10131a; border: 0; border-radius: 4px; padding: 5px 10px; font: 600 12px Inter, sans-serif">+ Nuevo</button></div>
+<div style="background: #1e1f22; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between"><span style="color: #e6e8ec; font-weight: 500">Tests al guardar</span><span style="color: #8fd1a8; font-size: 12px">● activo</span></div>
+<div style="display: flex; gap: 6px; align-items: center; font-size: 12px"><span style="padding: 3px 8px; border-radius: 4px; background: #34363c">Al guardar</span>→<span style="padding: 3px 8px; border-radius: 4px; background: #34363c; font-family: 'JetBrains Mono', monospace">src/**/*.ts</span>→<span style="padding: 3px 8px; border-radius: 4px; background: #7aa2ff26; color: #7aa2ff">Agente</span></div>
+<div style="font-size: 12px; color: #9a9ea6">"Actualiza o crea los tests del fichero"</div>
+<div style="font-size: 11px; color: #8b8f97">Ejecutado 12 veces hoy</div>
+</div>
+<div style="background: #1e1f22; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between"><span style="color: #e6e8ec; font-weight: 500">Contexto tras digest</span><span style="color: #8fd1a8; font-size: 12px">● activo</span></div>
+<div style="display: flex; gap: 6px; align-items: center; font-size: 12px"><span style="padding: 3px 8px; border-radius: 4px; background: #34363c">Spec cerrada</span>→<span style="padding: 3px 8px; border-radius: 4px; background: #7aa2ff26; color: #7aa2ff">Actualizar tech.md</span></div>
+</div>
+<div style="background: #1e1f22; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between"><span style="color: #e6e8ec; font-weight: 500">Actualizar README</span><span style="color: #6b6f77; font-size: 12px">○ pausado</span></div>
+<div style="display: flex; gap: 6px; align-items: center; font-size: 12px"><span style="padding: 3px 8px; border-radius: 4px; background: #34363c">Tarea hecha</span>→<span style="padding: 3px 8px; border-radius: 4px; background: #7aa2ff26; color: #7aa2ff">Agente</span></div>
+</div>
+<div style="font-size: 11px; color: #8b8f97; font-weight: 600; letter-spacing: 0.06em; padding-top: 4px">EVENTOS DISPONIBLES</div>
+<div style="font-size: 12px; color: #9a9ea6; line-height: 1.6">Al guardar · Al crear fichero · Tarea hecha · Fase aprobada · Spec cerrada · Tests fallan</div>
+</div>
+
+</div>
+</div>
+</body>
+</html>

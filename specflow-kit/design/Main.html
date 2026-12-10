@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Specflow – vista principal</title>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#8ab4ff}a:hover{color:#b5ceff}
+</style>
+<div style="width: 1440px; height: 900px; display: flex; flex-direction: column; background: #1e1f22; color: #cfd2d8; font-family: Inter, system-ui, sans-serif; font-size: 13px; overflow: hidden">
+
+<div style="height: 34px; display: flex; align-items: center; justify-content: center; background: #2b2d30; color: #9a9ea6; font-size: 12px; border-bottom: 1px solid #3a3c40">specflow-demo — tasks.md</div>
+
+<div style="flex: 1; display: flex; min-height: 0">
+
+<div style="width: 48px; background: #2b2d30; display: flex; flex-direction: column; align-items: center; gap: 18px; padding-top: 14px; border-right: 1px solid #3a3c40">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7d8189" stroke-width="1.6" aria-hidden="true"><path d="M4 4h10l6 6v10H4z"/></svg>
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7d8189" stroke-width="1.6" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>
+<div style="width: 34px; height: 34px; border-radius: 8px; background: #7aa2ff26; display: flex; align-items: center; justify-content: center; border-left: 2px solid #7aa2ff">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7aa2ff" stroke-width="1.8" aria-hidden="true"><path d="M5 5h14M5 12h9M5 19h5"/><circle cx="18" cy="17" r="3"/></svg>
+</div>
+</div>
+
+<div style="width: 290px; background: #232427; border-right: 1px solid #3a3c40; display: flex; flex-direction: column">
+<div style="padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; letter-spacing: 0.08em; color: #9a9ea6; font-weight: 600">SPECFLOW
+<button style="background: #7aa2ff; color: #10131a; border: 0; border-radius: 4px; padding: 4px 10px; font: 600 12px Inter, sans-serif">+ Nueva spec</button>
+</div>
+
+<div style="padding: 6px 14px; font-size: 11px; color: #8b8f97; font-weight: 600">SPECS</div>
+<div style="display: flex; flex-direction: column">
+<div style="padding: 8px 14px; background: #2e3036; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between"><span style="color: #e6e8ec; font-weight: 500">login-oauth</span><span style="font-size: 11px; color: #7aa2ff">En curso · 3/7</span></div>
+<div style="height: 4px; background: #3a3c40; border-radius: 2px"><div style="width: 43%; height: 4px; background: #7aa2ff; border-radius: 2px"></div></div>
+<div style="display: flex; gap: 6px; font-size: 11px">
+<span style="padding: 2px 7px; border-radius: 10px; background: #2f4a3a; color: #8fd1a8">✓ Requisitos</span>
+<span style="padding: 2px 7px; border-radius: 10px; background: #2f4a3a; color: #8fd1a8">✓ Diseño</span>
+<span style="padding: 2px 7px; border-radius: 10px; background: #7aa2ff26; color: #7aa2ff">Tareas</span>
+</div>
+</div>
+<div style="padding: 8px 14px; display: flex; justify-content: space-between"><span>export-csv</span><span style="font-size: 11px; color: #d9b56a">Revisar diseño</span></div>
+<div style="padding: 8px 14px; display: flex; justify-content: space-between"><span>notificaciones</span><span style="font-size: 11px; color: #8b8f97">Borrador</span></div>
+</div>
+
+<div style="padding: 18px 14px 6px; font-size: 11px; color: #8b8f97; font-weight: 600">STEERING</div>
+<div style="padding: 5px 14px">product.md</div>
+<div style="padding: 5px 14px">tech.md</div>
+<div style="padding: 5px 14px">structure.md</div>
+
+<div style="padding: 18px 14px 6px; font-size: 11px; color: #8b8f97; font-weight: 600">HOOKS</div>
+<div style="padding: 5px 14px; display: flex; justify-content: space-between"><span>Tests al guardar *.ts</span><span style="color: #8fd1a8">●</span></div>
+<div style="padding: 5px 14px; display: flex; justify-content: space-between"><span>Actualizar README</span><span style="color: #6b6f77">○</span></div>
+</div>
+
+<div style="flex: 1; display: flex; flex-direction: column; min-width: 0; background: #1e1f22">
+<div style="height: 36px; display: flex; background: #232427; border-bottom: 1px solid #3a3c40; font-size: 12px">
+<div style="padding: 0 16px; display: flex; align-items: center; color: #9a9ea6">requirements.md</div>
+<div style="padding: 0 16px; display: flex; align-items: center; color: #9a9ea6">design.md</div>
+<div style="padding: 0 16px; display: flex; align-items: center; background: #1e1f22; color: #e6e8ec; border-top: 2px solid #7aa2ff">tasks.md</div>
+</div>
+
+<div style="padding: 10px 24px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #2c2e32">
+<span style="font-size: 12px; color: #9a9ea6">Requisitos → Diseño → <b style="color: #e6e8ec">Tareas</b></span>
+<span style="flex: 1"></span>
+<button style="background: transparent; color: #cfd2d8; border: 1px solid #4a4d52; border-radius: 4px; padding: 5px 10px; font: 500 12px Inter, sans-serif">Regenerar</button>
+<button style="background: #7aa2ff; color: #10131a; border: 0; border-radius: 4px; padding: 6px 12px; font: 600 12px Inter, sans-serif">▶ Ejecutar todas</button>
+</div>
+
+<div style="padding: 18px 24px; font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.7; display: flex; flex-direction: column; gap: 4px">
+<div style="color: #8ab4ff; font-weight: 500"># Plan de implementación — login-oauth</div>
+<div style="height: 8px"></div>
+<div style="color: #8fd1a8">- [x] 1. Configurar proveedor OAuth y variables de entorno</div>
+<div style="color: #6b6f77; padding-left: 24px">_Requisitos: 1.1, 1.2_</div>
+<div style="color: #8fd1a8">- [x] 2. Crear AuthService con intercambio de código</div>
+<div style="color: #8fd1a8">- [x] 3. Persistir sesión en cookie httpOnly</div>
+<div style="height: 6px"></div>
+<div style="font-family: Inter, sans-serif; font-size: 11px; color: #7aa2ff">● Ejecutando… · Ver cambios · Detener</div>
+<div style="background: #7aa2ff26; margin: 0 -24px; padding: 2px 24px; color: #e6e8ec">- [ ] 4. Middleware que proteja rutas /app/*</div>
+<div style="color: #6b6f77; padding-left: 24px">_Requisitos: 2.1, 2.3_</div>
+<div style="height: 6px"></div>
+<div style="font-family: Inter, sans-serif; font-size: 11px; color: #8b8f97">▶ Ejecutar tarea</div>
+<div>- [ ] 5. Botón "Entrar con Google" en LoginPage</div>
+<div style="font-family: Inter, sans-serif; font-size: 11px; color: #8b8f97">▶ Ejecutar tarea</div>
+<div>- [ ] 6. Tests de integración del flujo completo</div>
+<div style="font-family: Inter, sans-serif; font-size: 11px; color: #8b8f97">▶ Ejecutar tarea</div>
+<div>- [ ] 7. Documentar en README</div>
+</div>
+</div>
+
+<div style="width: 380px; background: #232427; border-left: 1px solid #3a3c40; display: flex; flex-direction: column">
+<div style="padding: 12px 16px; display: flex; justify-content: space-between; font-size: 11px; letter-spacing: 0.08em; color: #9a9ea6; font-weight: 600">AGENTE<span style="letter-spacing: 0; font-weight: 400">Claude · modo Spec</span></div>
+<div style="flex: 1; padding: 8px 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden">
+<div style="align-self: flex-end; max-width: 85%; background: #34363c; padding: 9px 12px; border-radius: 10px; line-height: 1.45">Ejecuta la tarea 4</div>
+<div style="line-height: 1.5">Voy a crear el middleware. Contexto cargado: <span style="color: #7aa2ff">requirements.md</span>, <span style="color: #7aa2ff">design.md</span>, <span style="color: #7aa2ff">tech.md</span>.</div>
+<div style="background: #1e1f22; border: 1px solid #3a3c40; border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 12px">
+<div style="display: flex; justify-content: space-between"><span>src/middleware/auth.ts</span><span><span style="color: #8fd1a8">+42</span> <span style="color: #e58c8c">−0</span></span></div>
+<div style="display: flex; justify-content: space-between"><span>src/app/router.ts</span><span><span style="color: #8fd1a8">+3</span> <span style="color: #e58c8c">−1</span></span></div>
+<div style="display: flex; gap: 8px; padding-top: 4px">
+<button style="flex: 1; background: #7aa2ff; color: #10131a; border: 0; border-radius: 4px; padding: 6px; font: 600 12px Inter, sans-serif">Aceptar</button>
+<button style="flex: 1; background: transparent; color: #cfd2d8; border: 1px solid #4a4d52; border-radius: 4px; padding: 6px; font: 500 12px Inter, sans-serif">Ver diff</button>
+</div>
+</div>
+<div style="color: #9a9ea6; font-size: 12px">⟳ Ejecutando npm test…</div>
+</div>
+<div style="padding: 12px 16px; border-top: 1px solid #3a3c40; display: flex; flex-direction: column; gap: 8px">
+<label for="msg" style="font-size: 11px; color: #8b8f97">Mensaje</label>
+<input id="msg" placeholder="Pregunta o pide un cambio… (@spec, #file)" style="background: #1e1f22; border: 1px solid #4a4d52; border-radius: 6px; padding: 10px; color: #cfd2d8; font: 13px Inter, sans-serif">
+<div style="display: flex; gap: 6px; font-size: 11px"><span style="padding: 3px 8px; border-radius: 10px; background: #7aa2ff26; color: #7aa2ff">Spec</span><span style="padding: 3px 8px; border-radius: 10px; background: #34363c">Vibe</span></div>
+</div>
+</div>
+
+</div>
+
+<div style="height: 24px; background: #7aa2ff; color: #10131a; display: flex; align-items: center; gap: 18px; padding: 0 12px; font-size: 12px; font-weight: 500">
+<span>Specflow: login-oauth · 3/7</span><span>Hooks: 1 activo</span><span style="flex: 1"></span><span>Claude Opus</span>
+</div>
+</div>
+</body>
+</html>

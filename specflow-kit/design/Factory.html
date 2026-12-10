@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Specflow Factory – inicio</title>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#8ab4ff}a:hover{color:#b5ceff}
+</style>
+<div style="width: 1440px; height: 900px; display: flex; flex-direction: column; background: #1e1f22; color: #cfd2d8; font-family: Inter, system-ui, sans-serif; font-size: 13px; overflow: hidden">
+<div style="height: 34px; display: flex; align-items: center; justify-content: center; background: #2b2d30; color: #9a9ea6; font-size: 12px; border-bottom: 1px solid #3a3c40">specflow-demo — Factory</div>
+
+<div style="flex: 1; display: flex; min-height: 0">
+<div style="width: 220px; background: #232427; border-right: 1px solid #3a3c40; padding: 18px 12px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 18px">
+<div style="width: 28px; height: 28px; border-radius: 8px; background: #7aa2ff; display: flex; align-items: center; justify-content: center">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10131a" stroke-width="2.2" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/></svg>
+</div>
+<div style="display: flex; flex-direction: column"><span style="font-weight: 700; color: #e6e8ec; font-size: 14px">Specflow</span><span style="font-size: 11px; color: #8b8f97">Factory</span></div>
+</div>
+<div style="padding: 8px 10px; border-radius: 6px; background: #2e3036; color: #e6e8ec; font-weight: 500">Inicio</div>
+<div style="padding: 8px 10px; border-radius: 6px; display: flex; justify-content: space-between">Runs<span style="color: #8b8f97">5</span></div>
+<div style="padding: 8px 10px; border-radius: 6px">Workflows</div>
+<div style="padding: 8px 10px; border-radius: 6px">Agentes y skills</div>
+<div style="padding: 8px 10px; border-radius: 6px">Contexto</div>
+<div style="padding: 8px 10px; border-radius: 6px">Métricas</div>
+<span style="flex: 1"></span>
+<div style="padding: 12px; border-radius: 8px; background: #26282c; border: 1px solid #34363c; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; font-size: 12px"><span>Presupuesto semanal</span><span style="color: #e6e8ec">62%</span></div>
+<div style="height: 4px; background: #3a3c40; border-radius: 2px"><div style="width: 62%; height: 4px; background: #7aa2ff; border-radius: 2px"></div></div>
+<div style="font-size: 11px; color: #8b8f97">18,60 € de 30 €</div>
+</div>
+</div>
+
+<div style="flex: 1; padding: 24px 28px; display: flex; flex-direction: column; gap: 20px; min-width: 0">
+<div style="display: flex; align-items: center; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px; flex: 1"><span style="font-size: 22px; font-weight: 700; color: #e6e8ec">Buenas noches, Pedro</span><span style="color: #9a9ea6">3 runs en marcha · 2 esperan tu decisión</span></div>
+<button style="background: transparent; color: #cfd2d8; border: 1px solid #4a4d52; border-radius: 6px; padding: 8px 12px; font: 500 13px Inter, sans-serif">Importar ticket</button>
+<button style="background: #7aa2ff; color: #10131a; border: 0; border-radius: 6px; padding: 9px 14px; font: 600 13px Inter, sans-serif">+ Nuevo run</button>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px">
+<div style="background: #26282c; border: 1px solid #34363c; border-radius: 10px; padding: 14px 16px"><div style="font-size: 12px; color: #9a9ea6">Runs activos</div><div style="font-size: 26px; font-weight: 700; color: #e6e8ec">3</div><div style="font-size: 12px; color: #8b8f97">2 en paralelo</div></div>
+<div style="background: #26282c; border: 1px solid #34363c; border-radius: 10px; padding: 14px 16px"><div style="font-size: 12px; color: #9a9ea6">Tareas aceptadas a la primera</div><div style="font-size: 26px; font-weight: 700; color: #8fd1a8">87%</div><div style="font-size: 12px; color: #8b8f97">+6 pts vs. semana pasada</div></div>
+<div style="background: #26282c; border: 1px solid #34363c; border-radius: 10px; padding: 14px 16px"><div style="font-size: 12px; color: #9a9ea6">Tiempo medio feature</div><div style="font-size: 26px; font-weight: 700; color: #e6e8ec">2 h 40 m</div><div style="font-size: 12px; color: #8b8f97">captura → digest</div></div>
+<div style="background: #26282c; border: 1px solid #34363c; border-radius: 10px; padding: 14px 16px"><div style="font-size: 12px; color: #9a9ea6">Desvíos del diseño</div><div style="font-size: 26px; font-weight: 700; color: #d9b56a">4</div><div style="font-size: 12px; color: #8b8f97">sin anotar en design.md</div></div>
+</div>
+
+<div style="background: #26282c; border: 1px solid #34363c; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between"><span style="font-weight: 600; color: #e6e8ec">Esperan tu decisión</span><span style="font-size: 12px; color: #8b8f97">puertas de control (gates)</span></div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: #1e1f22; border-radius: 8px">
+<span style="width: 8px; height: 8px; border-radius: 4px; background: #d9b56a"></span>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="color: #e6e8ec">Aprobar tarea 4 · Middleware rutas</span><span style="font-size: 12px; color: #8b8f97">login-oauth · Feature · Implementación · 1 desvío</span></div>
+<a href="Implementacion.html" style="font-size: 12px; padding: 6px 10px; border-radius: 4px; background: #34363c; color: #e6e8ec; text-decoration: none">Revisar</a>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: #1e1f22; border-radius: 8px">
+<span style="width: 8px; height: 8px; border-radius: 4px; background: #d9b56a"></span>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="color: #e6e8ec">Confirmar diagnóstico · "CSV exporta fechas en UTC"</span><span style="font-size: 12px; color: #8b8f97">bug #212 · Bugfix · Diagnóstico · confianza 82%</span></div>
+<a href="Workflow.html" style="font-size: 12px; padding: 6px 10px; border-radius: 4px; background: #34363c; color: #e6e8ec; text-decoration: none">Revisar</a>
+</div>
+</div>
+
+<div style="flex: 1; background: #26282c; border: 1px solid #34363c; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 4px; min-height: 0">
+<div style="display: grid; grid-template-columns: 2.2fr 1fr 2.4fr 1fr 0.8fr; gap: 12px; padding: 0 8px 8px; font-size: 11px; color: #8b8f97; font-weight: 600; letter-spacing: 0.05em; border-bottom: 1px solid #34363c">
+<span>RUN</span><span>WORKFLOW</span><span>FASES</span><span>ESTADO</span><span>COSTE</span>
+</div>
+<div style="display: grid; grid-template-columns: 2.2fr 1fr 2.4fr 1fr 0.8fr; gap: 12px; padding: 10px 8px; align-items: center; border-bottom: 1px solid #2e3036">
+<span style="color: #e6e8ec">login-oauth</span><span style="font-size: 12px">Feature</span>
+<div style="display: flex; gap: 4px"><span style="flex: 1; height: 6px; border-radius: 3px; background: #5aa77b"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: #5aa77b"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: #5aa77b"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: #5aa77b"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: #7aa2ff"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: #3a3c40"></span></div>
+<span style="font-size: 12px; color: #d9b56a">Esperando revisión</span><span style="font-size: 12px">4,10 €</span>
+</div>
+<div style="display: grid; grid-template-columns: 2.2fr 1fr 2.4fr 1fr 0.8fr; gap: 12px; padding: 10px 8px; align-items: center; border-bottom: 1px solid #2e3036">
+<span style="color: #e6e8ec">bug #212 fechas CSV</span><span style="font-size: 12px">Bugfix</span>
+<div style="display: flex; gap: 4px"><span style="flex: 1; height: 6px; border-radius: 3px; background: #5aa77b"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: #7aa2ff"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: #3a3c40"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: #3a3c40"></span></div>
+<span style="font-size: 12px; color: #d9b56a">Esperando revisión</span><span style="font-size: 12px">0,80 €</span>
+</div>
+<div style="display: grid; grid-template-columns: 2.2fr 1fr 2.4fr 1fr 0.8fr; gap: 12px; padding: 10px 8px; align-items: center; border-bottom: 1px solid #2e3036">
+<span style="color: #e6e8ec">test-data → Spring AI</span><span style="font-size: 12px">Migración</span>
+<div style="display: flex; gap: 4px"><span style="flex: 1; height: 6px; border-radius: 3px; background: #5aa77b"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: #5aa77b"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: #7aa2ff"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: #3a3c40"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: #3a3c40"></span></div>
+<span style="font-size: 12px; color: #7aa2ff">● Trabajando</span><span style="font-size: 12px">6,30 €</span>
+</div>
+<div style="display: grid; grid-template-columns: 2.2fr 1fr 2.4fr 1fr 0.8fr; gap: 12px; padding: 10px 8px; align-items: center">
+<span style="color: #9a9ea6">export-csv</span><span style="font-size: 12px; color: #9a9ea6">Feature</span>
+<div style="display: flex; gap: 4px"><span style="flex: 1; height: 6px; border-radius: 3px; background: #5aa77b"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: #5aa77b"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: #5aa77b"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: #5aa77b"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: #5aa77b"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: #5aa77b"></span></div>
+<span style="font-size: 12px; color: #8fd1a8">✓ Cerrado ayer</span><span style="font-size: 12px; color: #9a9ea6">3,20 €</span>
+</div>
+</div>
+</div>
+
+<div style="width: 340px; border-left: 1px solid #3a3c40; padding: 24px 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-weight: 600; color: #e6e8ec">Workflows</span><a href="Workflow.html" style="font-size: 12px; text-decoration: none">+ Crear</a></div>
+<div style="background: #26282c; border: 1px solid #7aa2ff; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between"><span style="color: #e6e8ec; font-weight: 600">Feature (spec)</span><span style="font-size: 11px; color: #8b8f97">6 fases</span></div>
+<div style="font-size: 12px; color: #9a9ea6; line-height: 1.45">Captura → Requisitos → Diseño → Tareas → Implementación → Digest</div>
+<div style="font-size: 11px; color: #8b8f97">Usado 14 veces · 87% aceptación</div>
+</div>
+<div style="background: #26282c; border: 1px solid #34363c; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between"><span style="color: #e6e8ec; font-weight: 600">Bugfix</span><span style="font-size: 11px; color: #8b8f97">4 fases</span></div>
+<div style="font-size: 12px; color: #9a9ea6; line-height: 1.45">Reproducir → Diagnóstico → Fix + test → Digest</div>
+</div>
+<div style="background: #26282c; border: 1px solid #34363c; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between"><span style="color: #e6e8ec; font-weight: 600">Migración</span><span style="font-size: 11px; color: #8b8f97">5 fases</span></div>
+<div style="font-size: 12px; color: #9a9ea6; line-height: 1.45">Inventario → Mapa → Plan por lotes → Migrar → Paridad</div>
+</div>
+<div style="background: #26282c; border: 1px solid #34363c; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between"><span style="color: #e6e8ec; font-weight: 600">Refactor seguro</span><span style="font-size: 11px; color: #8b8f97">4 fases</span></div>
+<div style="font-size: 12px; color: #9a9ea6; line-height: 1.45">Red de tests → Propuesta → Cambios → Verificación</div>
+</div>
+<div style="border: 1px dashed #4a4d52; border-radius: 10px; padding: 14px; color: #8b8f97; font-size: 12px; line-height: 1.45">Del equipo: Test data, Revisión de PR, Spike técnico</div>
+</div>
+</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Specflow – implementación</title>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#8ab4ff}a:hover{color:#b5ceff}
+</style>
+<div style="width: 1440px; height: 900px; display: flex; flex-direction: column; background: #1e1f22; color: #cfd2d8; font-family: Inter, system-ui, sans-serif; font-size: 13px; overflow: hidden">
+<div style="height: 34px; display: flex; align-items: center; justify-content: center; background: #2b2d30; color: #9a9ea6; font-size: 12px; border-bottom: 1px solid #3a3c40">specflow-demo — Implementación: login-oauth</div>
+<div style="height: 40px; display: flex; align-items: stretch; background: #232427; border-bottom: 1px solid #3a3c40; padding: 0 16px; font-size: 13px">
+<div style="display: flex; align-items: center; gap: 8px; padding-right: 14px; margin-right: 6px; border-right: 1px solid #3a3c40; font-size: 12px; color: #8b8f97">Workflow <span style="padding: 2px 8px; border-radius: 10px; background: #34363c; color: #e6e8ec">Feature</span></div>
+<div style="padding: 0 8px; display: flex; align-items: center; gap: 7px; color: #8fd1a8"><span style="width: 18px; height: 18px; border-radius: 9px; background: #233328; display: flex; align-items: center; justify-content: center; font-size: 10px">✓</span>Captura</div>
+<span style="align-self: center; width: 16px; height: 1px; background: #4a4d52"></span>
+<div style="padding: 0 8px; display: flex; align-items: center; gap: 7px; color: #8fd1a8"><span style="width: 18px; height: 18px; border-radius: 9px; background: #233328; display: flex; align-items: center; justify-content: center; font-size: 10px">✓</span>Requisitos</div>
+<span style="align-self: center; width: 16px; height: 1px; background: #4a4d52"></span>
+<div style="padding: 0 8px; display: flex; align-items: center; gap: 7px; color: #8fd1a8"><span style="width: 18px; height: 18px; border-radius: 9px; background: #233328; display: flex; align-items: center; justify-content: center; font-size: 10px">✓</span>Diseño</div>
+<span style="align-self: center; width: 16px; height: 1px; background: #4a4d52"></span>
+<div style="padding: 0 8px; display: flex; align-items: center; gap: 7px; color: #8fd1a8"><span style="width: 18px; height: 18px; border-radius: 9px; background: #233328; display: flex; align-items: center; justify-content: center; font-size: 10px">✓</span>Tareas</div>
+<span style="align-self: center; width: 16px; height: 1px; background: #4a4d52"></span>
+<div style="padding: 0 8px; display: flex; align-items: center; gap: 7px; color: #e6e8ec; font-weight: 600; border-bottom: 2px solid #7aa2ff"><span style="width: 18px; height: 18px; border-radius: 9px; background: #7aa2ff; color: #10131a; display: flex; align-items: center; justify-content: center; font-size: 10px">5</span>Implementación</div>
+<span style="align-self: center; width: 16px; height: 1px; background: #4a4d52"></span>
+<div style="padding: 0 8px; display: flex; align-items: center; gap: 7px; color: #6b6f77"><span style="width: 18px; height: 18px; border-radius: 9px; border: 1px solid #4a4d52; display: flex; align-items: center; justify-content: center; font-size: 10px">6</span>Digest</div>
+<span style="flex: 1"></span>
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="font-size: 12px; color: #9a9ea6">Modo:</span>
+<span style="font-size: 12px; padding: 3px 8px; border-radius: 4px; background: #34363c; color: #e6e8ec">Revisar cada tarea</span>
+<span style="font-size: 12px; padding: 3px 8px; color: #8b8f97">Autónomo</span>
+<button style="background: transparent; color: #e58c8c; border: 1px solid #6b3a3a; border-radius: 4px; padding: 5px 10px; font: 500 12px Inter, sans-serif">■ Detener</button>
+</div>
+</div>
+
+<div style="flex: 1; display: flex; min-height: 0">
+<div style="width: 300px; border-right: 1px solid #3a3c40; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; font-size: 11px; color: #8b8f97; font-weight: 600; letter-spacing: 0.06em"><span>COLA DE TAREAS</span><span>4/7</span></div>
+<div style="height: 4px; background: #3a3c40; border-radius: 2px"><div style="width: 57%; height: 4px; background: #7aa2ff; border-radius: 2px"></div></div>
+<div style="padding: 8px 10px; border-radius: 6px; background: #233328; display: flex; justify-content: space-between"><span>1 · Proveedor OAuth</span><span style="color: #8fd1a8">✓</span></div>
+<div style="padding: 8px 10px; border-radius: 6px; background: #233328; display: flex; justify-content: space-between"><span>2 · AuthService</span><span style="color: #8fd1a8">✓</span></div>
+<div style="padding: 8px 10px; border-radius: 6px; background: #233328; display: flex; justify-content: space-between"><span>3 · Sesión en cookie</span><span style="color: #8fd1a8">✓</span></div>
+<div style="padding: 8px 10px; border-radius: 6px; background: #2c2a22; border: 1px solid #d9b56a; display: flex; flex-direction: column; gap: 4px"><div style="display: flex; justify-content: space-between"><span style="color: #e6e8ec">4 · Middleware rutas</span><span style="color: #d9b56a">revisar</span></div><span style="font-size: 11px; color: #9a9ea6">Esperando tu aprobación</span></div>
+<div style="padding: 8px 10px; border-radius: 6px; background: #7aa2ff26; border: 1px solid #7aa2ff; display: flex; flex-direction: column; gap: 4px"><div style="display: flex; justify-content: space-between"><span style="color: #e6e8ec">5 · Botón Google</span><span style="color: #7aa2ff">● en curso</span></div><span style="font-size: 11px; color: #9a9ea6">En paralelo · 1 m 12 s</span></div>
+<div style="padding: 8px 10px; border-radius: 6px; background: #26282c; color: #9a9ea6">6 · Tests integración <span style="font-size: 11px">· espera a 4 y 5</span></div>
+<div style="padding: 8px 10px; border-radius: 6px; background: #26282c; color: #9a9ea6">7 · README</div>
+<span style="flex: 1"></span>
+<div style="font-size: 11px; color: #8b8f97; font-weight: 600; letter-spacing: 0.06em">CONSUMO</div>
+<div style="display: flex; justify-content: space-between"><span>Tokens</span><span style="color: #e6e8ec">184k</span></div>
+<div style="display: flex; justify-content: space-between"><span>Tiempo</span><span style="color: #e6e8ec">9 m</span></div>
+</div>
+
+<div style="flex: 1; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; font-weight: 600; color: #e6e8ec">4 · Middleware que proteja /app/*</span><span style="font-size: 12px; color: #8b8f97">Cubre R2, R3 · nodo "Auth middleware" del diseño</span></div>
+<div style="display: flex; gap: 8px">
+<button style="background: transparent; color: #cfd2d8; border: 1px solid #4a4d52; border-radius: 4px; padding: 6px 10px; font: 500 12px Inter, sans-serif">Pedir cambios</button>
+<button style="background: transparent; color: #cfd2d8; border: 1px solid #4a4d52; border-radius: 4px; padding: 6px 10px; font: 500 12px Inter, sans-serif">Descartar</button>
+<button style="background: #7aa2ff; color: #10131a; border: 0; border-radius: 4px; padding: 6px 12px; font: 600 12px Inter, sans-serif">Aceptar tarea</button>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<div style="background: #26282c; border: 1px solid #34363c; border-radius: 8px; padding: 10px 12px"><div style="font-size: 11px; color: #8b8f97">Criterios de aceptación</div><div style="color: #8fd1a8; font-weight: 600">3 / 3 cumplidos</div></div>
+<div style="background: #26282c; border: 1px solid #34363c; border-radius: 8px; padding: 10px 12px"><div style="font-size: 11px; color: #8b8f97">Tests</div><div style="color: #8fd1a8; font-weight: 600">6 nuevos · todos ✓</div></div>
+<div style="background: #26282c; border: 1px solid #34363c; border-radius: 8px; padding: 10px 12px"><div style="font-size: 11px; color: #8b8f97">Fiel al diseño</div><div style="color: #d9b56a; font-weight: 600">1 desvío</div></div>
+</div>
+
+<div style="flex: 1; background: #26282c; border: 1px solid #34363c; border-radius: 10px; display: flex; flex-direction: column; min-height: 0; overflow: hidden">
+<div style="display: flex; border-bottom: 1px solid #34363c; font-size: 12px">
+<div style="padding: 8px 14px; color: #e6e8ec; border-bottom: 2px solid #7aa2ff">auth.ts <span style="color: #8fd1a8">+42</span></div>
+<div style="padding: 8px 14px; color: #9a9ea6">router.ts <span style="color: #8fd1a8">+3</span> <span style="color: #e58c8c">−1</span></div>
+<div style="padding: 8px 14px; color: #9a9ea6">auth.test.ts <span style="color: #8fd1a8">+58</span></div>
+</div>
+<div style="padding: 10px 0; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.7">
+<div style="padding: 0 14px; color: #6b6f77">12  import { getSession } from '../services/session'</div>
+<div style="padding: 0 14px; background: #1f3328; color: #b9e6c9">13 + export async function requireAuth(req, res, next) {</div>
+<div style="padding: 0 14px; background: #1f3328; color: #b9e6c9">14 +   const s = await getSession(req.cookies.sid)</div>
+<div style="padding: 0 14px; background: #1f3328; color: #b9e6c9">15 +   if (!s || s.expired()) return res.redirect('/login')</div>
+<div style="padding: 0 14px; background: #1f3328; color: #b9e6c9">16 +   s.touch()   <span style="color: #d9b56a">// ← desvío: renueva en cada petición</span></div>
+<div style="padding: 0 14px; background: #1f3328; color: #b9e6c9">17 +   req.user = s.user; next()</div>
+<div style="padding: 0 14px; background: #1f3328; color: #b9e6c9">18 + }</div>
+</div>
+<div style="margin: 0 14px 12px; background: #2c2a22; border-radius: 6px; padding: 8px 10px; font-size: 12px; color: #e2cf9f">Desvío: design.md no decía si la sesión se renueva por actividad. He interpretado R3 ("24 h de inactividad") así. ¿Lo anoto en el diseño?</div>
+</div>
+</div>
+
+<div style="width: 360px; border-left: 1px solid #3a3c40; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 11px; color: #8b8f97; font-weight: 600; letter-spacing: 0.06em">QUÉ ESTÁ HACIENDO · TAREA 5</div>
+<div style="display: flex; flex-direction: column; gap: 10px; font-size: 12px">
+<div style="display: flex; gap: 8px"><span style="color: #8fd1a8">✓</span><span>Leído LoginPage.tsx y diseño</span></div>
+<div style="display: flex; gap: 8px"><span style="color: #8fd1a8">✓</span><span>Creado GoogleButton.tsx</span></div>
+<div style="display: flex; gap: 8px"><span style="color: #7aa2ff">●</span><span>Ejecutando <span style="font-family: 'JetBrains Mono', monospace">npm test</span>…</span></div>
+<div style="display: flex; gap: 8px; color: #6b6f77"><span>○</span><span>Comprobar criterios de aceptación</span></div>
+</div>
+<div style="background: #141517; border-radius: 6px; padding: 10px; font-family: 'JetBrains Mono', monospace; font-size: 11px; line-height: 1.6; color: #9a9ea6">$ npm test<br><span style="color: #8fd1a8">✓</span> GoogleButton renders<br><span style="color: #8fd1a8">✓</span> redirects to /auth/google<br>… 14/20</div>
+<div style="height: 1px; background: #3a3c40"></div>
+<div style="font-size: 11px; color: #8b8f97; font-weight: 600; letter-spacing: 0.06em">PERMISOS</div>
+<div style="background: #26282c; border: 1px solid #d9b56a; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px">Quiere instalar <span style="font-family: 'JetBrains Mono', monospace; color: #e6e8ec">passport-google-oauth20</span></span>
+<div style="display: flex; gap: 6px"><button style="background: #7aa2ff; color: #10131a; border: 0; border-radius: 4px; padding: 5px 10px; font: 600 12px Inter, sans-serif">Permitir</button><button style="background: transparent; color: #cfd2d8; border: 1px solid #4a4d52; border-radius: 4px; padding: 5px 10px; font: 500 12px Inter, sans-serif">Denegar</button></div>
+</div>
+<span style="flex: 1"></span>
+<label for="impl" style="font-size: 11px; color: #8b8f97">Indicación al agente</label>
+<input id="impl" placeholder="Ej.: usa el componente Button del design system" style="background: #1e1f22; border: 1px solid #4a4d52; border-radius: 6px; padding: 10px; color: #cfd2d8; font: 13px Inter, sans-serif">
+</div>
+</div>
+</div>
+</body>
+</html>

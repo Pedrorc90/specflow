@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Specflow – captura de requisitos</title>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#8ab4ff}a:hover{color:#b5ceff}
+</style>
+<div style="width: 1440px; height: 900px; display: flex; flex-direction: column; background: #1e1f22; color: #cfd2d8; font-family: Inter, system-ui, sans-serif; font-size: 13px; overflow: hidden">
+<div style="height: 34px; display: flex; align-items: center; justify-content: center; background: #2b2d30; color: #9a9ea6; font-size: 12px; border-bottom: 1px solid #3a3c40">specflow-demo — Nueva spec: login-oauth</div>
+<div style="height: 40px; display: flex; align-items: stretch; background: #232427; border-bottom: 1px solid #3a3c40; padding: 0 16px; font-size: 13px">
+<div style="display: flex; align-items: center; gap: 8px; padding-right: 14px; margin-right: 6px; border-right: 1px solid #3a3c40; font-size: 12px; color: #8b8f97">Workflow <span style="padding: 2px 8px; border-radius: 10px; background: #34363c; color: #e6e8ec">Feature</span></div>
+<div style="padding: 0 8px; display: flex; align-items: center; gap: 7px; color: #e6e8ec; font-weight: 600; border-bottom: 2px solid #7aa2ff"><span style="width: 18px; height: 18px; border-radius: 9px; background: #7aa2ff; color: #10131a; display: flex; align-items: center; justify-content: center; font-size: 10px">1</span>Captura</div>
+<span style="align-self: center; width: 16px; height: 1px; background: #4a4d52"></span>
+<div style="padding: 0 8px; display: flex; align-items: center; gap: 7px; color: #6b6f77"><span style="width: 18px; height: 18px; border-radius: 9px; border: 1px solid #4a4d52; display: flex; align-items: center; justify-content: center; font-size: 10px">2</span>Requisitos</div>
+<span style="align-self: center; width: 16px; height: 1px; background: #4a4d52"></span>
+<div style="padding: 0 8px; display: flex; align-items: center; gap: 7px; color: #6b6f77"><span style="width: 18px; height: 18px; border-radius: 9px; border: 1px solid #4a4d52; display: flex; align-items: center; justify-content: center; font-size: 10px">3</span>Diseño</div>
+<span style="align-self: center; width: 16px; height: 1px; background: #4a4d52"></span>
+<div style="padding: 0 8px; display: flex; align-items: center; gap: 7px; color: #6b6f77"><span style="width: 18px; height: 18px; border-radius: 9px; border: 1px solid #4a4d52; display: flex; align-items: center; justify-content: center; font-size: 10px">4</span>Tareas</div>
+<span style="align-self: center; width: 16px; height: 1px; background: #4a4d52"></span>
+<div style="padding: 0 8px; display: flex; align-items: center; gap: 7px; color: #6b6f77"><span style="width: 18px; height: 18px; border-radius: 9px; border: 1px solid #4a4d52; display: flex; align-items: center; justify-content: center; font-size: 10px">5</span>Implementación</div>
+<span style="align-self: center; width: 16px; height: 1px; background: #4a4d52"></span>
+<div style="padding: 0 8px; display: flex; align-items: center; gap: 7px; color: #6b6f77"><span style="width: 18px; height: 18px; border-radius: 9px; border: 1px solid #4a4d52; display: flex; align-items: center; justify-content: center; font-size: 10px">6</span>Digest</div>
+</div>
+
+<div style="flex: 1; display: flex; gap: 20px; padding: 24px; min-height: 0">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 14px; min-width: 0">
+<div style="font-size: 20px; font-weight: 600; color: #e6e8ec">Cuéntame qué quieres construir</div>
+<div style="color: #9a9ea6">El agente te entrevista hasta tener lo necesario. Puedes adjuntar tickets, capturas o enlaces.</div>
+<div style="background: #26282c; border: 1px solid #34363c; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px; flex: 1">
+<div style="align-self: flex-end; max-width: 75%; background: #34363c; padding: 10px 12px; border-radius: 10px; line-height: 1.5">Quiero que los usuarios entren con Google en vez de usuario/contraseña.</div>
+<div style="max-width: 80%; line-height: 1.5">Entendido. Tres preguntas para cerrar el alcance:</div>
+<div style="display: flex; flex-direction: column; gap: 10px; max-width: 80%">
+<div style="background: #1e1f22; border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px"><span>¿Se mantiene el login con contraseña?</span><div style="display: flex; gap: 6px"><button style="background: #7aa2ff26; color: #7aa2ff; border: 1px solid #7aa2ff; border-radius: 14px; padding: 4px 10px; font: 500 12px Inter, sans-serif">Sí, convive</button><button style="background: transparent; color: #cfd2d8; border: 1px solid #4a4d52; border-radius: 14px; padding: 4px 10px; font: 500 12px Inter, sans-serif">No, se elimina</button></div></div>
+<div style="background: #1e1f22; border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px"><span>¿Cuánto dura la sesión?</span><div style="display: flex; gap: 6px"><button style="background: transparent; color: #cfd2d8; border: 1px solid #4a4d52; border-radius: 14px; padding: 4px 10px; font: 500 12px Inter, sans-serif">1 h</button><button style="background: #7aa2ff26; color: #7aa2ff; border: 1px solid #7aa2ff; border-radius: 14px; padding: 4px 10px; font: 500 12px Inter, sans-serif">24 h inactiva</button><button style="background: transparent; color: #cfd2d8; border: 1px solid #4a4d52; border-radius: 14px; padding: 4px 10px; font: 500 12px Inter, sans-serif">Otra…</button></div></div>
+<div style="background: #1e1f22; border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px"><span>¿Quién puede entrar?</span><div style="display: flex; gap: 6px"><button style="background: transparent; color: #cfd2d8; border: 1px solid #4a4d52; border-radius: 14px; padding: 4px 10px; font: 500 12px Inter, sans-serif">Cualquier cuenta</button><button style="background: transparent; color: #cfd2d8; border: 1px solid #4a4d52; border-radius: 14px; padding: 4px 10px; font: 500 12px Inter, sans-serif">Solo dominio empresa</button></div></div>
+</div>
+<span style="flex: 1"></span>
+<label for="cap" style="font-size: 11px; color: #8b8f97">Respuesta</label>
+<input id="cap" placeholder="Escribe o adjunta un ticket (Jira, GitHub issue)…" style="background: #1e1f22; border: 1px solid #4a4d52; border-radius: 6px; padding: 10px; color: #cfd2d8; font: 13px Inter, sans-serif">
+</div>
+</div>
+
+<div style="width: 400px; display: flex; flex-direction: column; gap: 14px">
+<div style="background: #26282c; border: 1px solid #34363c; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between"><span style="font-weight: 600; color: #e6e8ec">Claridad del alcance</span><span style="color: #7aa2ff; font-weight: 600">68%</span></div>
+<div style="height: 6px; background: #3a3c40; border-radius: 3px"><div style="width: 68%; height: 6px; background: #7aa2ff; border-radius: 3px"></div></div>
+<div style="font-size: 12px; color: #9a9ea6">Al 80% se puede generar requirements.md con confianza.</div>
+</div>
+<div style="background: #26282c; border: 1px solid #34363c; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-weight: 600; color: #e6e8ec">Lo que ya sabemos</div>
+<div><span style="color: #8b8f97; font-size: 11px">OBJETIVO</span><br>Login con Google</div>
+<div><span style="color: #8b8f97; font-size: 11px">USUARIOS</span><br>Clientes web existentes</div>
+<div><span style="color: #8b8f97; font-size: 11px">RESTRICCIÓN</span><br>Sesión 24 h · cookie httpOnly</div>
+<div><span style="color: #8b8f97; font-size: 11px">FUERA DE ALCANCE</span><br>Login con Apple / GitHub</div>
+</div>
+<div style="background: #26282c; border: 1px solid #34363c; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-weight: 600; color: #e6e8ec">Huecos detectados</div>
+<div style="color: #d9b56a">⚠ Política de dominios</div>
+<div style="color: #d9b56a">⚠ Qué pasa con cuentas ya existentes</div>
+</div>
+<span style="flex: 1"></span>
+<button style="background: #7aa2ff; color: #10131a; border: 0; border-radius: 6px; padding: 12px; font: 600 13px Inter, sans-serif">Generar requisitos →</button>
+</div>
+</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Specflow Factory – editor de workflow</title>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#8ab4ff}a:hover{color:#b5ceff}
+</style>
+<div style="width: 1440px; height: 900px; display: flex; flex-direction: column; background: #1e1f22; color: #cfd2d8; font-family: Inter, system-ui, sans-serif; font-size: 13px; overflow: hidden">
+<div style="height: 34px; display: flex; align-items: center; justify-content: center; background: #2b2d30; color: #9a9ea6; font-size: 12px; border-bottom: 1px solid #3a3c40">specflow-demo — workflows/bugfix.yaml</div>
+
+<div style="height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 20px; background: #232427; border-bottom: 1px solid #3a3c40">
+<a href="Factory.html" style="font-size: 12px; text-decoration: none">← Factory</a>
+<span style="font-size: 16px; font-weight: 700; color: #e6e8ec">Bugfix</span>
+<span style="font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #34363c">v3 · equipo</span>
+<span style="flex: 1"></span>
+<span style="font-size: 12px; color: #8b8f97">Visual</span>
+<span style="font-size: 12px; padding: 3px 8px; border-radius: 4px; background: #34363c; color: #e6e8ec">YAML</span>
+<button style="background: transparent; color: #cfd2d8; border: 1px solid #4a4d52; border-radius: 6px; padding: 7px 12px; font: 500 12px Inter, sans-serif">Probar con bug #212</button>
+<button style="background: #7aa2ff; color: #10131a; border: 0; border-radius: 6px; padding: 8px 14px; font: 600 12px Inter, sans-serif">Publicar</button>
+</div>
+
+<div style="flex: 1; display: flex; min-height: 0">
+<div style="width: 220px; border-right: 1px solid #3a3c40; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 11px; color: #8b8f97; font-weight: 600; letter-spacing: 0.06em">BLOQUES</div>
+<div style="font-size: 12px; color: #9a9ea6">Arrastra al flujo</div>
+<div style="padding: 9px 10px; border-radius: 6px; background: #26282c; border: 1px solid #34363c">Entrevista</div>
+<div style="padding: 9px 10px; border-radius: 6px; background: #26282c; border: 1px solid #34363c">Generar documento</div>
+<div style="padding: 9px 10px; border-radius: 6px; background: #26282c; border: 1px solid #34363c">Planificar tareas</div>
+<div style="padding: 9px 10px; border-radius: 6px; background: #26282c; border: 1px solid #34363c">Implementar</div>
+<div style="padding: 9px 10px; border-radius: 6px; background: #26282c; border: 1px solid #34363c">Ejecutar comando</div>
+<div style="padding: 9px 10px; border-radius: 6px; background: #26282c; border: 1px solid #34363c">Revisión por otro agente</div>
+<div style="padding: 9px 10px; border-radius: 6px; background: #26282c; border: 1px solid #34363c">Digest</div>
+<div style="font-size: 11px; color: #8b8f97; font-weight: 600; letter-spacing: 0.06em; padding-top: 10px">GATES</div>
+<div style="padding: 9px 10px; border-radius: 6px; border: 1px dashed #d9b56a; color: #e2cf9f">Aprobación humana</div>
+<div style="padding: 9px 10px; border-radius: 6px; border: 1px dashed #8fd1a8; color: #b9e6c9">Tests en verde</div>
+<div style="padding: 9px 10px; border-radius: 6px; border: 1px dashed #8b8f97">Eval de calidad ≥ X</div>
+</div>
+
+<div style="flex: 1; padding: 22px 24px; display: flex; flex-direction: column; gap: 18px; min-width: 0">
+<div style="font-size: 12px; color: #8b8f97">Cada fase = agente + skills + artefacto de salida + vista + gate</div>
+<div style="display: flex; align-items: center; gap: 10px">
+<div style="flex: 1; background: #26282c; border: 1px solid #34363c; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 11px; color: #8b8f97">1</span><span style="color: #e6e8ec; font-weight: 600">Reproducir</span><span style="font-size: 11px; color: #9a9ea6">→ repro.md</span><span style="font-size: 11px; color: #b9e6c9">gate: test falla</span></div>
+<span style="color: #6b6f77">→</span>
+<div style="flex: 1; background: #7aa2ff26; border: 2px solid #7aa2ff; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 11px; color: #7aa2ff">2 · seleccionada</span><span style="color: #e6e8ec; font-weight: 600">Diagnóstico</span><span style="font-size: 11px; color: #9a9ea6">→ diagnosis.md</span><span style="font-size: 11px; color: #e2cf9f">gate: humano</span></div>
+<span style="color: #6b6f77">→</span>
+<div style="flex: 1; background: #26282c; border: 1px solid #34363c; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 11px; color: #8b8f97">3</span><span style="color: #e6e8ec; font-weight: 600">Fix + test</span><span style="font-size: 11px; color: #9a9ea6">→ diff</span><span style="font-size: 11px; color: #b9e6c9">gate: tests verdes</span></div>
+<span style="color: #6b6f77">→</span>
+<div style="flex: 1; background: #26282c; border: 1px solid #34363c; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 11px; color: #8b8f97">4</span><span style="color: #e6e8ec; font-weight: 600">Digest</span><span style="font-size: 11px; color: #9a9ea6">→ digest.md</span><span style="font-size: 11px; color: #8b8f97">sin gate</span></div>
+</div>
+<div style="display: flex; gap: 10px; align-items: center; font-size: 12px; color: #9a9ea6">
+<span style="padding: 4px 10px; border-radius: 12px; border: 1px dashed #4a4d52">↺ si el gate 3 falla 3 veces → volver a Diagnóstico</span>
+</div>
+
+<div style="flex: 1; background: #141517; border: 1px solid #34363c; border-radius: 10px; padding: 14px 16px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.65; color: #9a9ea6; overflow: hidden">
+<div><span style="color: #c79bff">id</span>: bugfix</div>
+<div><span style="color: #c79bff">phases</span>:</div>
+<div>  - <span style="color: #c79bff">id</span>: diagnosis</div>
+<div>    <span style="color: #c79bff">agent</span>: debugger</div>
+<div>    <span style="color: #c79bff">inputs</span>: [repro.md, context/*]</div>
+<div>    <span style="color: #c79bff">skills</span>: [read-logs, git-bisect]</div>
+<div>    <span style="color: #c79bff">output</span>: { <span style="color: #c79bff">file</span>: diagnosis.md, <span style="color: #c79bff">schema</span>: diagnosis.schema.json }</div>
+<div>    <span style="color: #c79bff">views</span>: [hypotheses, sequence-diagram]</div>
+<div>    <span style="color: #c79bff">gate</span>: { <span style="color: #c79bff">type</span>: human, <span style="color: #c79bff">auto_if</span>: <span style="color: #8fd1a8">"confidence &gt;= 0.9"</span> }</div>
+</div>
+</div>
+
+<div style="width: 360px; border-left: 1px solid #3a3c40; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<div style="font-size: 11px; color: #8b8f97; font-weight: 600; letter-spacing: 0.06em">FASE · DIAGNÓSTICO</div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #9a9ea6">Agente</span><div style="padding: 9px 10px; border-radius: 6px; background: #26282c; border: 1px solid #4a4d52; display: flex; justify-content: space-between"><span style="color: #e6e8ec">debugger</span><span style="font-size: 12px; color: #8b8f97">Claude Opus</span></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #9a9ea6">Skills</span><div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px"><span style="padding: 4px 9px; border-radius: 10px; background: #34363c">read-logs</span><span style="padding: 4px 9px; border-radius: 10px; background: #34363c">git-bisect</span><span style="padding: 4px 9px; border-radius: 10px; border: 1px dashed #4a4d52; color: #8b8f97">+ añadir</span></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #9a9ea6">Herramientas (MCP)</span><div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px"><span style="padding: 4px 9px; border-radius: 10px; background: #34363c">filesystem · lectura</span><span style="padding: 4px 9px; border-radius: 10px; background: #34363c">sentry</span><span style="padding: 4px 9px; border-radius: 10px; background: #34363c">jira</span></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #9a9ea6">Vistas del artefacto</span><div style="display: flex; flex-direction: column; gap: 6px; font-size: 12px"><div style="padding: 8px 10px; border-radius: 6px; background: #26282c">Hipótesis ordenadas por confianza</div><div style="padding: 8px 10px; border-radius: 6px; background: #26282c">Diagrama de secuencia (si hay flujo)</div></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #9a9ea6">Gate</span><div style="padding: 10px; border-radius: 6px; border: 1px dashed #d9b56a; color: #e2cf9f; line-height: 1.45">Aprobación humana · se salta si la confianza es ≥ 90%</div></div>
+<span style="flex: 1"></span>
+<div style="background: #26282c; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #9a9ea6">Últimas 10 ejecuciones de esta fase</span><span style="color: #e6e8ec">8 aprobadas · 2 corregidas · 0,20 € media</span></div>
+</div>
+</div>
+</div>
+</body>
+</html>

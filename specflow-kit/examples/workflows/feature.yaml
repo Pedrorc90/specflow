@@ -1,0 +1,72 @@
+id: feature
+version: 1
+name: Feature (spec)
+description: De una idea a código revisado, pasando por requisitos, diseño y tareas.
+run_naming: "{{input.slug}}"
+
+defaults:
+  model: claude-sonnet
+  max_retries: 2
+  budget_eur: 10
+
+phases:
+  - id: capture
+    name: Captura
+    kind: interview
+    agent: { role: interviewer }
+    inputs: [context/*]
+    tools: [fs.read, jira.read]
+    output: { artifact: capture, schema: capture, markdown: capture.md.hbs }
+    views: [interview, capture-summary]
+    gate: { type: human, auto_if: "clarity >= 0.8 && gaps.length == 0" }
+
+  - id: requirements
+    name: Requisitos
+    kind: generate
+    agent: { role: requirements-writer }
+    inputs: [capture, context/*]
+    output: { artifact: requirements, schema: requirements, markdown: requirements.md.hbs }
+    views: [requirements-cards, capture-coverage, context-conflicts]
+    gate: { type: human }
+
+  - id: design
+    name: Diseño
+    kind: generate
+    agent: { role: architect, model: claude-opus }
+    inputs: [requirements, context/*]
+    skills: [repo-map]
+    tools: [fs.read, search]
+    output: { artifact: design, schema: design, markdown: design.md.hbs }
+    views: [diagrams, design-impact, design-risks]
+    gate: { type: human }
+
+  - id: tasks
+    name: Tareas
+    kind: plan
+    agent: { role: planner }
+    inputs: [requirements, design]
+    output: { artifact: tasks, schema: tasks, markdown: tasks.md.hbs }
+    views: [spec-overview, tasks-board]
+    gate: { type: human }
+
+  - id: implement
+    name: Implementación
+    kind: implement
+    agent: { role: implementer, model: claude-opus }
+    inputs: [requirements, design, tasks, context/*]
+    tools: [fs.read, fs.write, shell.allowlisted, search]
+    output: { artifact: implementation, schema: implementation, markdown: implementation.md.hbs }
+    views: [task-queue, diff-review, agent-activity]
+    gate: { type: command, command: "npm test" }
+    options: { parallel: 2, mode: review_each }
+    on_fail: { retry: 3, goto: design }
+
+  - id: digest
+    name: Digest
+    kind: digest
+    agent: { role: digester }
+    inputs: [capture, requirements, design, tasks, implementation]
+    tools: [git.diff]
+    output: { artifact: digest, schema: digest, markdown: digest.md.hbs }
+    views: [digest]
+    gate: { type: none }
