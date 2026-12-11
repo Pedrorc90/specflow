@@ -12,8 +12,13 @@ Spec: `PROMPT.md` + `specflow-kit/` (docs, mockups, workflows de ejemplo). Uso p
 - [x] H3d — Vista Diseño: diagramas Mermaid derivados de `design.json` (`core/spec/diagrams.ts`)
 - [ ] H3 — Plantillas `.md.hbs` (hoy render genérico JSON→md)
 - [ ] H3 — «Pedir otro diagrama» (necesita agente; se movió a H5)
-- [ ] H4 — Worktree por run, DAG de tareas, diff review, desvíos, Digest ← siguiente
-- [ ] H5 — Editor de workflows, Contexto/hooks, métricas (KPIs del mockup)
+- [x] H4a — Worktree por run (`specflow/<runId>`), `worktree.setup` en el YAML
+- [x] H4b — Implementación tarea a tarea por DAG, commit por tarea, `task-report@1`
+- [x] H4c — Revisión por tarea con diff, ficheros fuera del diseño, descartar en cascada
+- [x] H4d — Digest con cifras deterministas, copiar como PR, cerrar spec (fusionar/conservar/descartar rama)
+- [ ] H4 — `parallel > 1` real (sub-worktrees por tarea); hoy secuencial
+- [ ] H5 — Editor de workflows, Contexto/hooks, métricas (KPIs del mockup) ← siguiente
+- [ ] H5 — Aprendido → contexto, «Crear spec con la deuda», «Pedir otro diagrama», diseño final vs. previsto
 
 ## Pendiente de decidir
 - 🟡 `skills` del YAML aún no se pasan al agente; `jira.read`/`sentry.read` se ignoran (sin MCP)
@@ -33,6 +38,12 @@ Spec: `PROMPT.md` + `specflow-kit/` (docs, mockups, workflows de ejemplo). Uso p
 - Artefactos con textos en español; código e identificadores en inglés
 - Gates por fase, no por requisito: dudas/huecos se responden con una nota que rehace la fase
 - Mermaid (dependencia) para diagramas; el LLM nunca escribe Mermaid
+- git por CLI (sin simple-git); `node_modules` vía `worktree.setup`, no enlazado
+- Tareas en secuencia; el agente informa (`task-report`), el motor compone `implementation` y las cifras del digest
+- Gate de fase fallida con el plan terminado → tarea de corrección (id 1001+)
+- Descartar tarea = reset de la rama a su base + dependientes descartados en cascada
+- Desvíos → `design.json` solo por acción humana («Actualizar diseño»)
+- Cerrar spec: merge --no-ff solo con checkout limpio, aborta en conflicto; worktree siempre se borra
 
 ## Trampas técnicas
 - El webview de VS Code intercepta `<a href="#…">`: usar `<Link>` (button)
@@ -40,5 +51,8 @@ Spec: `PROMPT.md` + `specflow-kit/` (docs, mockups, workflows de ejemplo). Uso p
 - Windows: códigos de salida llegan como uint32; `rename` atómico con reintentos
 - Windows: shims `.cmd` solo vía cmd.exe con escapado tipo cross-spawn; texto multilínea por fichero/stdin, nunca por argv
 - Mermaid: escapar etiquetas en una sola pasada (`#quot;`, `#59;`…) o se re-escapan las entidades
+- Line endings: `.gitattributes` con `eol=lf`; editar con Python usando `newline=''` (si no, escribe CRLF)
+- Commits internos del run con `--no-verify` y sin `node_modules`; el setup tiene su propio commit
+- Worktree borrado a mano sigue «registrado» hasta `git worktree prune`: comprobar la carpeta
 - Vistas dentro de `ErrorBoundary`: un artefacto raro no deja el panel en blanco
 - Repo de prueba: `scratchpad/demo-repo` (efímero), con `fake-test.mjs`
