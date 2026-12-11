@@ -11,7 +11,6 @@ import { designWithDeviations, digestStats, type DigestArtifact, type Implementa
 import { filesOutsideDesign } from '../spec/deviations.js';
 import type { DesignArtifact } from '../spec/diagrams.js';
 import type { GateEvaluator } from './gates.js';
-import { renderMarkdown } from './markdown.js';
 import { addFixupTask, composeImplementation, isTaskPhase, nextTask } from './task-runner.js';
 import type { ExecuteOptions, PhaseExecutor } from './phase-executor.js';
 
@@ -192,7 +191,7 @@ export class RunEngine {
     }
     const saveImplementation = async () => {
       const json = composeImplementation(plan, ps.tasks!);
-      const version = await store.saveArtifact(state.runId, phase.output.artifact, json, renderMarkdown(phase.name, json));
+      const version = await store.saveArtifact(state.runId, phase.output.artifact, json, await this.deps.executor.markdown.render(phase.name, json, phase.output.markdown));
       await this.event(state.runId, { type: 'artifact.saved', phase: phase.id, artifact: phase.output.artifact, version });
     };
 
@@ -325,14 +324,17 @@ export class RunEngine {
     const digest = (await store.loadArtifact(runId, 'digest')) as DigestArtifact;
     const design = (await store.loadArtifact(runId, 'design')) as DesignArtifact;
     const updated = designWithDeviations(design, digest.deviations);
-    const title = (id: string) => workflow.phases.find((p) => p.output.artifact === id)?.name ?? id;
+    const render = (id: string, json: unknown) => {
+      const phase = workflow.phases.find((p) => p.output.artifact === id);
+      return this.deps.executor.markdown.render(phase?.name ?? id, json, phase?.output.markdown);
+    };
     if (updated) {
-      const version = await store.saveArtifact(runId, 'design', updated, renderMarkdown(title('design'), updated));
+      const version = await store.saveArtifact(runId, 'design', updated, await render('design', updated));
       await this.event(runId, { type: 'artifact.saved', artifact: 'design', version, by: 'human', reason: 'deviations' });
     }
     if (digest.deviations.some((d) => !d.designUpdated)) {
       const marked = { ...digest, deviations: digest.deviations.map((d) => ({ ...d, designUpdated: true })) };
-      const version = await store.saveArtifact(runId, 'digest', marked, renderMarkdown(title('digest'), marked));
+      const version = await store.saveArtifact(runId, 'digest', marked, await render('digest', marked));
       await this.event(runId, { type: 'artifact.saved', artifact: 'digest', version, by: 'human', reason: 'design updated' });
     }
     this.deps.onChange?.(await store.loadState(runId));

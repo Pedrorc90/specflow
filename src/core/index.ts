@@ -5,6 +5,7 @@ import type { CommandRunner } from './engine/gates.js';
 import { DefaultGateEvaluator } from './engine/gates.js';
 import { NodeCommandRunner } from './engine/node-command-runner.js';
 import { PhaseExecutor } from './engine/phase-executor.js';
+import { MarkdownRenderer } from './engine/template.js';
 import { RunEngine } from './engine/run-engine.js';
 import { SchemaRegistry } from './schemas/registry.js';
 import { RunStore } from './store/run-store.js';
@@ -23,6 +24,8 @@ export interface SpecflowOptions {
   modelAliases?: Record<string, string>;
   /** Directory with the default `<role>.md` prompts shipped with the extension. */
   bundledPromptsDir?: string;
+  /** Directory with the default `*.md.hbs` templates; `<repoRoot>/.specflow/templates` overrides them. */
+  bundledTemplatesDir?: string;
   onChange?: (state: RunState) => void;
   /** Per-run git worktrees for code phases (default: git CLI). `null` runs them in the repo (demo). */
   worktrees?: Worktrees | null;
@@ -38,7 +41,7 @@ export async function createSpecflow(o: SpecflowOptions) {
   const store = new RunStore(root, o.onEvent);
   const schemas = new SchemaRegistry();
   const context = new ContextProvider(root);
-  const executor = new PhaseExecutor({ root, runtime: o.runtime, store, schemas, context, modelAliases: o.modelAliases, bundledPromptsDir: o.bundledPromptsDir });
+  const executor = new PhaseExecutor({ root, runtime: o.runtime, store, schemas, context, modelAliases: o.modelAliases, bundledPromptsDir: o.bundledPromptsDir, markdown: new MarkdownRenderer([join(root, 'templates'), o.bundledTemplatesDir]) });
   const commands = o.commands ?? new NodeCommandRunner();
   const gates = new DefaultGateEvaluator(commands);
   const worktrees = o.worktrees === null ? undefined : (o.worktrees ?? new GitWorktrees(o.repoRoot, commands));

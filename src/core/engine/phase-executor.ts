@@ -5,7 +5,7 @@ import type { ContextProvider } from '../context/context-provider.js';
 import type { SchemaRegistry } from '../schemas/registry.js';
 import type { RunStore } from '../store/run-store.js';
 import type { Phase, Workflow } from '../workflow/schema.js';
-import { renderMarkdown } from './markdown.js';
+import { MarkdownRenderer } from './template.js';
 
 export const DEFAULT_MODEL_ALIASES: Record<string, string> = {
   'claude-opus': 'claude-opus-5-5',
@@ -22,6 +22,8 @@ export interface PhaseExecutorDeps {
   modelAliases?: Record<string, string>;
   /** Prompts shipped with the extension; `<root>/prompts/<role>.md` overrides them. */
   bundledPromptsDir?: string;
+  /** Renders artifact `.md` files (default: generic render, no templates). */
+  markdown?: MarkdownRenderer;
 }
 
 export interface ExecuteOptions {
@@ -49,7 +51,11 @@ export type PhaseRun =
 
 /** Builds the agent request for one phase, validates the output against its schema (retrying with feedback) and saves it. */
 export class PhaseExecutor {
-  constructor(private readonly deps: PhaseExecutorDeps) {}
+  readonly markdown: MarkdownRenderer;
+
+  constructor(private readonly deps: PhaseExecutorDeps) {
+    this.markdown = deps.markdown ?? new MarkdownRenderer();
+  }
 
   async execute(runId: string, workflow: Workflow, phase: Phase, cwd: string, options: ExecuteOptions = {}): Promise<PhaseRun> {
     const { runtime, store, schemas } = this.deps;
@@ -112,7 +118,7 @@ export class PhaseExecutor {
       }
       if (validation.ok) {
         if (options.transform) json = await options.transform(json);
-        const version = await store.saveArtifact(runId, phase.output.artifact, json, renderMarkdown(phase.name, json));
+        const version = await store.saveArtifact(runId, phase.output.artifact, json, await this.markdown.render(phase.name, json, phase.output.markdown));
         await store.appendEvent(runId, { type: 'artifact.saved', phase: phase.id, artifact: phase.output.artifact, version });
         return { ok: true, artifact: json, version, attempts: attempt, ...usage, sessionId };
       }

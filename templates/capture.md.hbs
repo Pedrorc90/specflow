@@ -1,0 +1,41 @@
+# {{title}}
+
+**Objetivo:** {{goal}}
+
+**Claridad:** {{clarity}}
+
+## Usuarios
+{{#each users}}
+- {{this}}
+{{else}}
+_(ninguno)_
+{{/each}}
+
+## Restricciones
+{{#each constraints}}
+- {{this}}
+{{else}}
+_(ninguna)_
+{{/each}}
+
+## Fuera de alcance
+{{#each outOfScope}}
+- {{this}}
+{{else}}
+_(nada)_
+{{/each}}
+
+## Preguntas y respuestas
+{{#each answers}}
+**{{question}}**
+{{answer}}
+
+{{else}}
+_(sin preguntas)_
+{{/each}}
+{{#if gaps.length}}
+## Huecos abiertos
+{{#each gaps}}
+- {{this}}
+{{/each}}
+{{/if}}

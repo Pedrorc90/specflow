@@ -26,6 +26,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       repoRoot: folder.uri.fsPath,
       bundledWorkflowsDir: vscode.Uri.joinPath(context.extensionUri, 'workflows').fsPath,
       bundledPromptsDir: vscode.Uri.joinPath(context.extensionUri, 'prompts').fsPath,
+      bundledTemplatesDir: vscode.Uri.joinPath(context.extensionUri, 'templates').fsPath,
       runtime: createRuntime(),
       onChange: () => changed.fire(),
       onEvent: (runId, e) => logEvent(log, runId, e),
