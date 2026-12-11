@@ -17,11 +17,12 @@ Spec: `PROMPT.md` + `specflow-kit/` (docs, mockups, workflows de ejemplo). Uso p
 - [x] H4c — Revisión por tarea con diff, ficheros fuera del diseño, descartar en cascada
 - [x] H4d — Digest con cifras deterministas, copiar como PR, cerrar spec (fusionar/conservar/descartar rama)
 - [ ] H4 — `parallel > 1` real (sub-worktrees por tarea); hoy secuencial
-- [ ] H5a — Contexto: editor de `.specflow/context/*.md` + «Aprendido → contexto» del Digest ← siguiente (brief pendiente)
+- [x] H5a — Contexto: vista `.specflow/context/*.md` (abre en editor nativo) + «Aprendido → contexto» del Digest con confirmación — falta probar «Añadir» en real
 - [ ] H5 — Editor de workflows, hooks, métricas (KPIs del mockup)
-- [ ] H5 — Aprendido → contexto, «Crear spec con la deuda», «Pedir otro diagrama», diseño final vs. previsto
+- [ ] H5 — «Crear spec con la deuda», «Pedir otro diagrama», diseño final vs. previsto
 
 ## Pendiente de decidir
+- 🟡 Siguiente: H2 smoke test (`@vscode/test-electron`, ~45 min) o probar «Añadir» de H5a en un run real con Digest
 - 🟡 `skills` del YAML aún no se pasan al agente; `jira.read`/`sentry.read` se ignoran (sin MCP)
 - 🟡 Bundle del webview 5,7 MB por Mermaid: trocear (añadir `cspSource` a `script-src`) si el arranque del panel molesta
 - 🟡 Comando de gate que no puede ejecutarse (ENOENT): ¿pausar en vez de reintentar/goto? (descartado por ahora)
@@ -30,6 +31,7 @@ Spec: `PROMPT.md` + `specflow-kit/` (docs, mockups, workflows de ejemplo). Uso p
 - 2026-12-11 · run Feature «descuentos» con `claude` real: Captura→fusión en 1,66 €, 13/13 tests; 0 lecturas de `.specflow/runs|worktrees` (33 tool calls)
 
 ## Decisiones cerradas
+- Contexto se edita en el editor nativo de VS Code; «✓ Añadido» no se persiste en `digest.json` (duplicado posible, se ve en el `.md`)
 - «Aprendido → contexto» propone el texto (editable) y escribe en `context/*.md` solo al confirmar
 - Artefactos en JSON Schema + ajv; zod solo para tipos internos
 - Un solo paquete (`src/core`, `src/extension`, `src/webview`); core sin `vscode`
