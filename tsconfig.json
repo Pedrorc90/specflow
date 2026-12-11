@@ -10,5 +10,5 @@
     "resolveJsonModule": true,
     "types": ["node"]
   },
-  "include": ["src/core", "src/extension", "src/shared", "test/core", "scripts"]
+  "include": ["src/core", "src/extension", "src/shared", "test/core", "test/smoke", "scripts"]
 }

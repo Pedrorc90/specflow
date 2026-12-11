@@ -75,6 +75,7 @@
     "watch:ext": "node esbuild.mjs --watch",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.webview.json --noEmit",
     "test": "vitest run",
+    "test:smoke": "node esbuild.mjs --smoke && tsx test/smoke/runTest.ts",
     "demo": "tsx scripts/demo.ts"
   },
   "dependencies": {
@@ -91,6 +92,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/vscode": "~1.95.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "@vscode/test-electron": "^3.1.0",
     "esbuild": "^0.28.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
