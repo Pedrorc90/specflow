@@ -70,7 +70,7 @@ export function RunView({ runId, phaseId }: { runId: string; phaseId?: string })
         <PhaseStepper runId={runId} phases={run.phases} current={summary.currentPhase.id} selected={selected.id} />
         <span className="grow" />
         <GateBar
-          key={`${summary.currentPhase.id}:${summary.status}:${run.phases.find((p) => p.id === summary.currentPhase.id)?.attempts}`}
+          key={`${summary.currentPhase.id}:${summary.status}:${run.phases.find((p) => p.id === summary.currentPhase.id)?.attempts}:${summary.pendingGate?.subject ?? ''}`}
           run={run}
           markdown={markdown}
           onToggleMarkdown={artifact?.markdown ? () => setMarkdown(!markdown) : undefined}

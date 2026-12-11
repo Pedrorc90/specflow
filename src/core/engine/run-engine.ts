@@ -4,9 +4,12 @@ import { loadWorkflowOrThrow } from '../workflow/loader.js';
 import type { WorkflowRegistry } from '../workflow/registry.js';
 import type { Phase, Workflow } from '../workflow/schema.js';
 import type { RunStore } from '../store/run-store.js';
-import type { PhaseState, RunState } from '../store/types.js';
+import type { PhaseState, RunState, TaskReport } from '../store/types.js';
 import type { Worktrees } from '../git/worktree.js';
+import type { Task } from '../spec/coverage.js';
 import type { GateEvaluator } from './gates.js';
+import { renderMarkdown } from './markdown.js';
+import { addFixupTask, composeImplementation, isTaskPhase, nextTask } from './task-runner.js';
 import type { PhaseExecutor } from './phase-executor.js';
 
 export interface RunEngineDeps {
@@ -104,9 +107,27 @@ export class RunEngine {
     if (state.status !== 'awaiting_gate' || ps.status !== 'awaiting_gate') {
       throw new Error(`Run "${runId}" has no pending gate (status: ${state.status})`);
     }
+    const subject = ps.pendingGate?.subject ?? '';
     delete ps.pendingGate;
     state.status = 'running';
     const at = this.now().toISOString();
+
+    if (subject.startsWith('task:')) {
+      const taskId = subject.slice('task:'.length);
+      const ts = ps.tasks?.[taskId];
+      if (!ts) throw new Error(`Run "${runId}" has no task ${taskId}`);
+      ps.status = 'running'; // continue the task loop
+      if (decision.decision === 'approve') {
+        ts.status = 'done';
+        await this.event(runId, { type: 'task.accepted', phase: phase.id, task: Number(taskId), by });
+      } else {
+        ts.status = 'pending';
+        ts.feedback = decision.note;
+        await this.event(runId, { type: 'task.changes_requested', phase: phase.id, task: Number(taskId), by, note: decision.note });
+      }
+      await this.save(state);
+      return this.step(runId);
+    }
 
     if (decision.decision === 'approve') {
       ps.gate = { result: 'pass', by, at };
@@ -129,6 +150,106 @@ export class RunEngine {
 
   // ---------------------------------------------------------------------------
 
+  /**
+   * Runs tasks.json one task at a time in dependency order (one agent session per task), committing each
+   * to the run branch. Returns the composed artifact when every task is settled; undefined when it stopped
+   * for a task review or paused.
+   */
+  private async runTasks(state: RunState, workflow: Workflow, phase: Phase, cwd: string): Promise<{ artifact: unknown } | undefined> {
+    const { store, worktrees: wt } = this.deps;
+    const ps = state.phases[phase.id]!;
+    const plan = (await store.loadArtifact(state.runId, 'tasks') as { items: Task[] }).items;
+    const review = phase.options.mode === 'review_each';
+    if (!ps.tasks) {
+      ps.tasks = {};
+      if (Number(phase.options.parallel) > 1) {
+        await this.event(state.runId, { type: 'warning', phase: phase.id, text: 'parallel > 1 not supported yet: tasks run one at a time' });
+      }
+    }
+    const saveImplementation = async () => {
+      const json = composeImplementation(plan, ps.tasks!);
+      const version = await store.saveArtifact(state.runId, phase.output.artifact, json, renderMarkdown(phase.name, json));
+      await this.event(state.runId, { type: 'artifact.saved', phase: phase.id, artifact: phase.output.artifact, version });
+    };
+
+    for (;;) {
+      let next = nextTask(plan, ps.tasks);
+      if (!next && ps.feedback) {
+        // Plan finished but the phase got feedback (failed gate, change request): work it as one more task.
+        next = { task: addFixupTask(ps, ps.feedback) };
+        delete ps.feedback;
+      }
+      if (!next) break;
+      if ('blocked' in next) {
+        ps.status = 'failed';
+        ps.lastError = `Tareas bloqueadas (ciclo o dependencia inexistente): ${next.blocked.map((t) => t.id).join(', ')}`;
+        await this.finish(state, 'paused', ps.lastError);
+        return undefined;
+      }
+
+      const task = next.task;
+      const ts = (ps.tasks[String(task.id)] ??= { status: 'pending', attempts: 0 });
+      if (wt && state.worktree && !ts.base) ts.base = await wt.head(state.worktree);
+      ts.status = 'running';
+      ts.attempts += 1;
+      await this.save(state);
+      await this.event(state.runId, { type: 'task.started', phase: phase.id, task: task.id, attempt: ts.attempts });
+
+      const result = await this.deps.executor.execute(state.runId, workflow, phase, cwd, {
+        feedback: ts.feedback,
+        sessionId: ts.session,
+        runInput: state.input,
+        schemaId: 'task-report',
+        extraInputs: { task },
+        save: false,
+        eventTags: { task: task.id },
+      });
+      if (result.sessionId) ts.session = result.sessionId;
+      state.usage.costEur = round(state.usage.costEur + result.costEur);
+      state.usage.tokensIn += result.tokensIn;
+      state.usage.tokensOut += result.tokensOut;
+      if (!result.ok) {
+        ts.status = 'pending';
+        ps.status = 'failed';
+        ps.lastError = `Tarea ${task.id}: ${result.error}`;
+        await this.finish(state, 'paused', ps.lastError);
+        return undefined;
+      }
+
+      delete ts.feedback;
+      ts.report = result.artifact as TaskReport;
+      if (wt && state.worktree) {
+        ts.commit = await wt.commit(state.worktree, `specflow: task ${task.id} — ${task.title}`);
+        ts.files = await wt.numstat(state.worktree, ts.base!);
+      }
+      const blocked = ts.report.status === 'blocked';
+      ts.status = review || blocked ? 'review' : 'done';
+      await saveImplementation();
+      await this.event(state.runId, { type: 'task.finished', phase: phase.id, task: task.id, status: ts.report.status, commit: ts.commit });
+
+      if (ts.status === 'review') {
+        const deviations = ts.report.deviations.length;
+        ps.status = 'awaiting_gate';
+        ps.pendingGate = {
+          type: 'human',
+          subject: `task:${task.id}`,
+          reason: blocked ? `Bloqueada: ${ts.report.summary}` : deviations ? `${deviations} desvío(s) del diseño` : undefined,
+        };
+        state.status = 'awaiting_gate';
+        await this.save(state);
+        return undefined;
+      }
+      await this.save(state);
+      if (overBudget(state)) {
+        await this.finish(state, 'paused', `budget exceeded (${state.usage.costEur} € of ${state.usage.budgetEur} €)`);
+        return undefined;
+      }
+    }
+
+    await saveImplementation();
+    return { artifact: composeImplementation(plan, ps.tasks) };
+  }
+
   /** Code phases work in the run's worktree (created on first use); the rest in the repo. */
   private async cwdFor(state: RunState, workflow: Workflow, phase: Phase): Promise<string> {
     const wt = this.deps.worktrees;
@@ -145,11 +266,13 @@ export class RunEngine {
 
   private async runPhase(state: RunState, workflow: Workflow, phase: Phase): Promise<RunState> {
     const ps = state.phases[phase.id]!;
+    // A task-driven phase coming back from a task review (or a crash) continues; it is not a new attempt.
+    const continuing = ps.status === 'running' && ps.tasks !== undefined;
     ps.status = 'running';
-    ps.attempts += 1;
+    if (!continuing) ps.attempts += 1;
     delete ps.lastError;
     await this.save(state);
-    await this.event(state.runId, { type: 'phase.started', phase: phase.id, attempt: ps.attempts });
+    if (!continuing) await this.event(state.runId, { type: 'phase.started', phase: phase.id, attempt: ps.attempts });
 
     let cwd: string;
     try {
@@ -160,25 +283,33 @@ export class RunEngine {
       return this.finish(state, 'paused', ps.lastError);
     }
 
-    const result = await this.deps.executor.execute(state.runId, workflow, phase, cwd, {
-      feedback: ps.feedback,
-      sessionId: ps.session,
-      runInput: state.input,
-    });
-    if (result.sessionId) ps.session = result.sessionId;
-    state.usage.costEur = round(state.usage.costEur + result.costEur);
-    state.usage.tokensIn += result.tokensIn;
-    state.usage.tokensOut += result.tokensOut;
+    let artifact: unknown;
+    if (isTaskPhase(phase)) {
+      const done = await this.runTasks(state, workflow, phase, cwd);
+      if (!done) return state; // waiting for a task review, or paused
+      artifact = done.artifact;
+    } else {
+      const result = await this.deps.executor.execute(state.runId, workflow, phase, cwd, {
+        feedback: ps.feedback,
+        sessionId: ps.session,
+        runInput: state.input,
+      });
+      if (result.sessionId) ps.session = result.sessionId;
+      state.usage.costEur = round(state.usage.costEur + result.costEur);
+      state.usage.tokensIn += result.tokensIn;
+      state.usage.tokensOut += result.tokensOut;
 
-    if (!result.ok) {
-      // Output never validated (or the agent crashed): pause so a human can inspect and resume.
-      ps.status = 'failed';
-      ps.lastError = result.error;
-      return this.finish(state, 'paused', result.error);
+      if (!result.ok) {
+        // Output never validated (or the agent crashed): pause so a human can inspect and resume.
+        ps.status = 'failed';
+        ps.lastError = result.error;
+        return this.finish(state, 'paused', result.error);
+      }
+      delete ps.feedback;
+      artifact = result.artifact;
     }
-    delete ps.feedback;
 
-    const outcome = await this.deps.gates.evaluate({ gate: phase.gate, artifact: result.artifact, cwd });
+    const outcome = await this.deps.gates.evaluate({ gate: phase.gate, artifact, cwd });
     await this.event(state.runId, { type: 'gate.evaluated', phase: phase.id, gate: phase.gate.type, ...outcome });
 
     if (outcome.result === 'ask') {
@@ -241,6 +372,7 @@ export class RunEngine {
       s.failures = 0;
       delete s.pendingGate;
       delete s.session; // re-entered phases start a fresh session: no discarded reasoning carried over
+      delete s.tasks; // and a fresh task plan
     }
     state.phases[goto]!.feedback = gotoFeedback;
     state.phases[goto]!.reentry = { from: phase.id, failures, reason, at: this.now().toISOString() };

@@ -32,6 +32,35 @@ export interface PhaseState {
   reentry?: { from: string; failures: number; reason?: string; at: string };
   /** Agent provider session for this phase; resumed on retries and change requests, dropped on goto. */
   session?: string;
+  /** Per-task progress of an implement phase driven by tasks.json (key: task id). */
+  tasks?: Record<string, TaskState>;
+}
+
+export type TaskStatus = 'pending' | 'running' | 'review' | 'done' | 'discarded';
+
+export interface TaskReport {
+  status: 'done' | 'blocked';
+  summary: string;
+  acceptanceMet: number;
+  acceptanceTotal: number;
+  tests: { passed: number; failed: number };
+  deviations: { component?: string; file: string; line?: number; description: string; reason: string }[];
+  notes?: string[];
+}
+
+export interface TaskState {
+  status: TaskStatus;
+  attempts: number;
+  /** Agent session of this task: resumed when the human requests changes to it. */
+  session?: string;
+  feedback?: string;
+  /** Worktree HEAD before the task's first attempt; its files are diffed from here. */
+  base?: string;
+  commit?: string;
+  files?: { path: string; added: number; removed: number }[];
+  report?: TaskReport;
+  /** Engine-created task that fixes a failed phase gate (not in tasks.json). */
+  fixup?: { title: string; acceptance: string[] };
 }
 
 export interface Usage {

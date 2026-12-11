@@ -4,6 +4,7 @@ import { CaptureView } from './CaptureView';
 import { DesignView } from './DesignView';
 import { GenericArtifact } from './GenericArtifact';
 import { RequirementsView } from './RequirementsView';
+import { TaskQueueView } from './TaskQueueView';
 import { TasksView } from './TasksView';
 
 export interface ArtifactViewProps {
@@ -33,6 +34,7 @@ const VIEWS: Record<string, ArtifactView> = {
   'design-risks': { label: 'Diseño', component: DesignView },
   'spec-overview': { label: 'Spec', component: TasksView },
   'tasks-board': { label: 'Spec', component: TasksView },
+  'task-queue': { label: 'Cola de tareas', component: TaskQueueView },
 };
 
 /** Resolves a phase's view list to registered views, deduplicated, never empty. */

@@ -16,7 +16,8 @@ export interface RunSummary {
   status: 'running' | 'awaiting_gate' | 'paused' | 'done' | 'failed' | 'cancelled';
   currentPhase: { id: string; name: string };
   phases: PhaseSummary[];
-  pendingGate?: { type: string; reason?: string };
+  /** `subject` is `phase:<id>` or `task:<id>` (per-task review in implement). */
+  pendingGate?: { type: string; subject?: string; reason?: string };
   costEur: number;
   updatedAt: string;
 }

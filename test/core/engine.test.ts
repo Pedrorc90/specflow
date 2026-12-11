@@ -42,6 +42,17 @@ class FakeWorktrees implements Worktrees {
   resolve(info: WorktreeInfo) {
     return join(repo, info.path);
   }
+  commits: string[] = [];
+  async head() {
+    return `sha${this.commits.length}`;
+  }
+  async commit(_info: WorktreeInfo, message: string) {
+    this.commits.push(message);
+    return this.head();
+  }
+  async numstat() {
+    return [{ path: 'src/x.ts', added: 10, removed: 1 }];
+  }
 }
 
 const setup = (runtime = new FakeRuntime(), commands = new FakeCommands(), worktrees: Worktrees = new FakeWorktrees()) =>
@@ -64,11 +75,17 @@ describe('RunEngine · feature', () => {
       expect(s.currentPhase).toBe(phase);
       s = await engine.resolveGate(run.runId, { decision: 'approve' });
     }
+    // implement runs task by task (mode: review_each): one review per task.
+    for (const task of [1, 2]) {
+      expect(s.phases.implement!.pendingGate).toMatchObject({ type: 'human', subject: `task:${task}` });
+      s = await engine.resolveGate(run.runId, { decision: 'approve' });
+    }
 
     expect(s.status).toBe('done');
     expect(commands.calls).toEqual(['npm test']);
     expect(Object.values(s.phases).every((p) => p.status === 'passed')).toBe(true);
-    expect(s.usage.costEur).toBeCloseTo(0.6);
+    expect(s.phases.implement!.attempts).toBe(1);
+    expect(s.usage.costEur).toBeCloseTo(0.7); // 5 phases + 2 tasks
 
     const files = await readdir(join(store.runDir(run.runId), 'artifacts'));
     for (const a of ['capture', 'requirements', 'design', 'tasks', 'implementation', 'digest']) {
@@ -183,6 +200,9 @@ describe('RunEngine · worktree', () => {
         throw new Error('no es un repo git');
       },
       resolve: () => repo,
+      head: async () => '',
+      commit: async () => '',
+      numstat: async () => [],
     };
     const { engine } = await setup(new FakeRuntime(), new FakeCommands(), broken);
     let run = await engine.create('bugfix', { ticket: '7' });

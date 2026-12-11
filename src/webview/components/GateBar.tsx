@@ -10,6 +10,8 @@ export function GateBar({ run, onToggleMarkdown, markdown }: { run: RunDetail; o
   const index = phases.findIndex((p) => p.id === summary.currentPhase.id);
   const next: PhaseDetail | undefined = phases[index + 1];
   const passed = phases.filter((p) => p.status === 'passed').length;
+  const subject = summary.pendingGate?.subject ?? '';
+  const taskId = subject.startsWith('task:') ? subject.slice('task:'.length) : undefined;
 
   const send = (decision: 'approve' | 'request_changes') => {
     setMode('sent');
@@ -33,7 +35,7 @@ export function GateBar({ run, onToggleMarkdown, markdown }: { run: RunDetail; o
             Pedir cambios
           </button>
           <button type="button" className="primary small-btn" onClick={() => send('approve')}>
-            {next ? `Aprobar → ${next.name}` : 'Aprobar y cerrar'}
+            {taskId ? `Aceptar tarea ${taskId}` : next ? `Aprobar → ${next.name}` : 'Aprobar y cerrar'}
           </button>
         </>
       )}
@@ -51,9 +53,9 @@ export function GateBar({ run, onToggleMarkdown, markdown }: { run: RunDetail; o
           }}
         >
           <label htmlFor="changes-note" className="small strong">
-            ¿Qué debe cambiar en «{summary.currentPhase.name}»?
+            {taskId ? `¿Qué debe cambiar en la tarea ${taskId}?` : `¿Qué debe cambiar en «${summary.currentPhase.name}»?`}
           </label>
-          <textarea id="changes-note" autoFocus rows={5} value={note} onChange={(e) => setNote(e.target.value)} placeholder="El agente rehará la fase con esta nota como feedback." />
+          <textarea id="changes-note" autoFocus rows={5} value={note} onChange={(e) => setNote(e.target.value)} placeholder={taskId ? 'El agente rehará la tarea en su misma sesión, con esta nota.' : 'El agente rehará la fase con esta nota como feedback.'} />
           <div className="row">
             <span className="grow" />
             <button type="button" className="secondary small-btn" onClick={() => setMode('idle')}>

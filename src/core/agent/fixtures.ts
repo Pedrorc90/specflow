@@ -78,6 +78,15 @@ export const SAMPLE_ARTIFACTS: Record<string, Record<string, unknown>> = {
       },
     ],
   },
+  'task-report': {
+    schema: 'task-report@1',
+    status: 'done',
+    summary: 'Tarea implementada con sus tests',
+    acceptanceMet: 1,
+    acceptanceTotal: 1,
+    tests: { passed: 3, failed: 0 },
+    deviations: [],
+  },
   digest: {
     schema: 'digest@1',
     oneLiner: 'Google sign-in with protected /app routes',

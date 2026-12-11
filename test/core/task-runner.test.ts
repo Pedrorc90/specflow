@@ -1,0 +1,167 @@
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { SAMPLE_ARTIFACTS } from '../../src/core/agent/fixtures.js';
+import type { CommandRunner } from '../../src/core/engine/gates.js';
+import { nextTask } from '../../src/core/engine/task-runner.js';
+import type { WorktreeInfo, Worktrees } from '../../src/core/git/worktree.js';
+import { createSpecflow, FakeRuntime } from '../../src/core/index.js';
+import type { Task } from '../../src/core/spec/coverage.js';
+import type { TaskState } from '../../src/core/store/types.js';
+
+const BUNDLED = fileURLToPath(new URL('../../workflows', import.meta.url));
+const task = (id: number, dependsOn: number[] = []): Task => ({ id, title: `T${id}`, requirements: [], components: [], dependsOn, acceptance: ['ok'] });
+const st = (status: TaskState['status']): TaskState => ({ status, attempts: 1 });
+
+describe('nextTask', () => {
+  const plan = [task(3, [1, 2]), task(1), task(2, [1])];
+
+  it('follows dependency order', () => {
+    expect(nextTask(plan, {})).toEqual({ task: plan[1] });
+    expect(nextTask(plan, { 1: st('done') })).toEqual({ task: plan[2] });
+    expect(nextTask(plan, { 1: st('done'), 2: st('discarded') })).toEqual({ task: plan[0] });
+    expect(nextTask(plan, { 1: st('done'), 2: st('done'), 3: st('done') })).toBeUndefined();
+  });
+
+  it('resumes an interrupted task first and waits while one is in review', () => {
+    expect(nextTask(plan, { 1: st('done'), 2: st('running') })).toEqual({ task: plan[2] });
+    expect(nextTask(plan, { 1: st('review') })).toBeUndefined();
+  });
+
+  it('reports tasks that can never start', () => {
+    expect(nextTask([task(1, [2]), task(2, [1])], {})).toEqual({ blocked: [task(1, [2]), task(2, [1])] });
+  });
+});
+
+class Commands implements CommandRunner {
+  constructor(private readonly codes: number[] = [0]) {}
+  async run() {
+    return { exitCode: this.codes.length > 1 ? this.codes.shift()! : this.codes[0]!, output: 'FAIL auth.test.ts' };
+  }
+}
+
+class Worktree implements Worktrees {
+  commits: string[] = [];
+  async ensure(runId: string, o: { existing?: WorktreeInfo } = {}) {
+    return o.existing ?? { path: `wt/${runId}`, branch: `specflow/${runId}`, base: 'base' };
+  }
+  resolve(info: WorktreeInfo) {
+    return join(repo, info.path);
+  }
+  async head() {
+    return `c${this.commits.length}`;
+  }
+  async commit(_: WorktreeInfo, message: string) {
+    this.commits.push(message);
+    return this.head();
+  }
+  async numstat(_: WorktreeInfo, from: string) {
+    return [{ path: `since-${from}.ts`, added: 5, removed: 0 }];
+  }
+}
+
+let repo: string;
+beforeEach(async () => {
+  repo = await mkdtemp(join(tmpdir(), 'specflow-tasks-'));
+});
+afterEach(async () => {
+  await rm(repo, { recursive: true, force: true });
+});
+
+/** The bundled feature workflow, optionally with the implement mode switched (project workflows override bundled ones). */
+async function setup(opts: { mode?: string; codes?: number[] } = {}) {
+  if (opts.mode) {
+    const yaml = (await readFile(join(BUNDLED, 'feature.yaml'), 'utf8')).replace('mode: review_each', `mode: ${opts.mode}`);
+    await mkdir(join(repo, '.specflow', 'workflows'), { recursive: true });
+    await writeFile(join(repo, '.specflow', 'workflows', 'feature.yaml'), yaml);
+  }
+  const runtime = new FakeRuntime();
+  const worktrees = new Worktree();
+  const sf = await createSpecflow({ repoRoot: repo, bundledWorkflowsDir: BUNDLED, runtime, commands: new Commands(opts.codes), worktrees });
+  return { ...sf, runtime, worktrees };
+}
+
+/** Approves every phase gate up to implement. */
+async function toImplement(engine: Awaited<ReturnType<typeof setup>>['engine']) {
+  const run = await engine.create('feature', { slug: 'tasks' });
+  let s = await engine.step(run.runId);
+  while (s.status === 'awaiting_gate' && s.currentPhase !== 'implement') s = await engine.resolveGate(run.runId, { decision: 'approve' });
+  return s;
+}
+
+const implementCalls = (runtime: FakeRuntime) => runtime.calls.filter((c) => c.phaseId === 'implement');
+
+describe('RunEngine · implement task by task', () => {
+  it('autonomous: runs every task in order, commits each and composes the implementation', async () => {
+    const { engine, store, runtime, worktrees } = await setup({ mode: 'autonomous' });
+    const s = await toImplement(engine);
+
+    expect(s.status).toBe('done');
+    const calls = implementCalls(runtime);
+    expect(calls.map((c) => (c.inputs.task as Task).id)).toEqual([1, 2]);
+    expect(calls[0]!.outputSchema.$id).toBe('task-report');
+    expect(calls[0]!.inputs).toHaveProperty('design');
+    expect(worktrees.commits).toEqual(['specflow: task 1 — Create AuthService', 'specflow: task 2 — Add auth middleware']);
+
+    const impl = (await store.loadArtifact(s.runId, 'implementation')) as { tasks: { id: number; status: string; files: { path: string }[] }[] };
+    expect(impl.tasks.map((t) => [t.id, t.status, t.files[0]!.path])).toEqual([
+      [1, 'done', 'since-c0.ts'],
+      [2, 'done', 'since-c1.ts'],
+    ]);
+  });
+
+  it('review_each: a change request reruns the same task in its own session', async () => {
+    const { engine, runtime, worktrees } = await setup();
+    let s = await toImplement(engine);
+    expect(s.phases.implement!.pendingGate).toMatchObject({ subject: 'task:1' });
+
+    s = await engine.resolveGate(s.runId, { decision: 'request_changes', note: 'usa cookies httpOnly' });
+    expect(s.phases.implement!.pendingGate).toMatchObject({ subject: 'task:1' });
+    const second = implementCalls(runtime)[1]!;
+    expect(second.feedback).toBe('usa cookies httpOnly');
+    expect(second.resumeSession).toBeDefined();
+    expect(second.resumeSession).toBe(s.phases.implement!.tasks!['1']!.session);
+    expect(s.phases.implement!.tasks!['1']).toMatchObject({ status: 'review', attempts: 2, base: 'c0' });
+    expect(worktrees.commits).toHaveLength(2);
+
+    s = await engine.resolveGate(s.runId, { decision: 'approve' });
+    expect(s.phases.implement!.pendingGate).toMatchObject({ subject: 'task:2' });
+    expect(s.phases.implement!.attempts).toBe(1);
+  });
+
+  it('stops for a human when the agent reports the task as blocked', async () => {
+    const { engine, runtime } = await setup({ mode: 'autonomous' });
+    runtime.script('implement', { ...SAMPLE_ARTIFACTS['task-report'], status: 'blocked', summary: 'falta la clave de Google' });
+    const s = await toImplement(engine);
+    expect(s.status).toBe('awaiting_gate');
+    expect(s.phases.implement!.pendingGate).toMatchObject({ subject: 'task:1', reason: 'Bloqueada: falta la clave de Google' });
+  });
+
+  it('turns a failed phase gate into a fix-up task with the failure as feedback', async () => {
+    const { engine, store, runtime } = await setup({ mode: 'autonomous', codes: [1, 0] });
+    const s = await toImplement(engine);
+
+    expect(s.status).toBe('done');
+    const fix = implementCalls(runtime)[2]!;
+    expect(fix.inputs.task).toMatchObject({ id: 1001 });
+    expect(fix.feedback).toContain('FAIL auth.test.ts');
+    const impl = (await store.loadArtifact(s.runId, 'implementation')) as { tasks: { id: number }[] };
+    expect(impl.tasks.map((t) => t.id)).toEqual([1, 2, 1001]);
+  });
+
+  it('pauses on an agent crash and resumes at the same task', async () => {
+    const { engine, runtime } = await setup({ mode: 'autonomous' });
+    runtime.script('implement', SAMPLE_ARTIFACTS['task-report'], () => {
+      throw new Error('boom');
+    });
+    let s = await toImplement(engine);
+    expect(s.status).toBe('paused');
+    expect(s.phases.implement!.lastError).toMatch(/^Tarea 2: agent error: boom/);
+
+    s = await engine.resume(s.runId);
+    expect(s.status).toBe('done');
+    expect(implementCalls(runtime).map((c) => (c.inputs.task as Task).id)).toEqual([1, 2, 2]);
+  });
+});

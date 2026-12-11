@@ -22,6 +22,11 @@ export interface Worktrees {
   ensure(runId: string, opts?: { existing?: WorktreeInfo; setup?: string }): Promise<WorktreeInfo>;
   /** Absolute path of a worktree. */
   resolve(info: WorktreeInfo): string;
+  head(info: WorktreeInfo): Promise<string>;
+  /** Commits everything the agent changed (checkpoint per task); returns HEAD, unchanged if there was nothing to commit. */
+  commit(info: WorktreeInfo, message: string): Promise<string>;
+  /** Lines added/removed per file between `from` and HEAD. */
+  numstat(info: WorktreeInfo, from: string): Promise<{ path: string; added: number; removed: number }[]>;
 }
 
 export class WorktreeError extends Error {}
@@ -77,8 +82,45 @@ export class GitWorktrees implements Worktrees {
     if (opts.setup) {
       const { exitCode, output } = await this.commands.run(opts.setup, abs);
       if (exitCode !== 0) throw new WorktreeError(`El setup del worktree «${opts.setup}» falló (código ${exitCode}):\n${tail(output)}`);
+      // Files the setup creates (lockfiles…) get their own commit instead of landing in the first task's diff.
+      await this.commit(info, `specflow: worktree setup (${opts.setup})`);
     }
     return info;
+  }
+
+  head(info: WorktreeInfo): Promise<string> {
+    return this.git(['rev-parse', 'HEAD'], this.resolve(info));
+  }
+
+  async commit(info: WorktreeInfo, message: string): Promise<string> {
+    const cwd = this.resolve(info);
+    // node_modules is excluded explicitly: `setup` installs it and not every repo ignores it.
+    await this.git(['add', '-A', '--', '.', ':(exclude)node_modules'], cwd);
+    const staged = await this.git(['diff', '--cached', '--quiet'], cwd).then(
+      () => false,
+      () => true,
+    );
+    if (staged) {
+      const identity = await this.git(['config', 'user.email'], cwd).then(
+        () => [],
+        () => ['-c', 'user.name=Specflow', '-c', 'user.email=specflow@localhost'],
+      );
+      // Internal checkpoints on the run branch; the npm test gate validates, not the user's commit hooks.
+      await this.git([...identity, 'commit', '--no-verify', '-q', '-m', message], cwd);
+    }
+    return this.head(info);
+  }
+
+  async numstat(info: WorktreeInfo, from: string): Promise<{ path: string; added: number; removed: number }[]> {
+    const out = await this.git(['diff', '--numstat', from, 'HEAD'], this.resolve(info));
+    return out
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => {
+        const [added, removed, ...path] = line.split('\t');
+        // Binary files report "-": count them as 0 lines.
+        return { path: path.join('\t'), added: Number(added) || 0, removed: Number(removed) || 0 };
+      });
   }
 
   /** Keeps the nested worktrees out of `git status` without touching the user's .gitignore. */

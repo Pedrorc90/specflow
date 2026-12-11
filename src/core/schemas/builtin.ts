@@ -104,6 +104,23 @@ export const BUILTIN_SCHEMAS: Record<string, S> = {
     ),
   }),
 
+  // What the implementer reports for ONE task; the engine composes `implementation` from these + git.
+  'task-report': artifact(
+    'task-report',
+    {
+      status: { enum: ['done', 'blocked'] },
+      summary: str,
+      acceptanceMet: int,
+      acceptanceTotal: int,
+      tests: obj({ passed: int, failed: int }),
+      deviations: arr(
+        obj({ component: str, file: str, line: int, description: str, reason: str }, ['file', 'description', 'reason']),
+      ),
+      notes: strArr,
+    },
+    ['status', 'summary', 'acceptanceMet', 'acceptanceTotal', 'tests', 'deviations'],
+  ),
+
   digest: artifact('digest', {
     oneLiner: str,
     stats: obj({ tasks: str, requirements: str, added: int, removed: int, files: int, tests: int }),

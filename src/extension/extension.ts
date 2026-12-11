@@ -167,7 +167,7 @@ function toRunSummary(s: RunState, sf: Specflow, snapshot?: Workflow): RunSummar
     status: s.status,
     currentPhase: { id: s.currentPhase, name: nameOf(s.currentPhase) },
     phases: Object.entries(s.phases).map(([id, p]) => ({ id, name: nameOf(id), status: p.status })),
-    pendingGate: s.status === 'awaiting_gate' && pending ? { type: pending.type, reason: pending.reason } : undefined,
+    pendingGate: s.status === 'awaiting_gate' && pending ? { type: pending.type, subject: pending.subject, reason: pending.reason } : undefined,
     costEur: s.usage.costEur,
     updatedAt: s.updatedAt,
   };

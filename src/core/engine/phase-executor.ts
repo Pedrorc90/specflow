@@ -31,6 +31,14 @@ export interface ExecuteOptions {
   sessionId?: string;
   /** The run's own input (slug, description…), given to the agent as `input`. */
   runInput?: Record<string, string>;
+  /** Validate against this schema instead of the phase output (e.g. `task-report` for one task). */
+  schemaId?: string;
+  /** Inputs added to the phase's own (e.g. `{ task }`). */
+  extraInputs?: Record<string, unknown>;
+  /** Save the validated output as the phase artifact (default true). */
+  save?: boolean;
+  /** Merged into every event of this execution (e.g. `{ task: 4 }`). */
+  eventTags?: Record<string, unknown>;
 }
 
 export type PhaseRun =
@@ -43,9 +51,12 @@ export class PhaseExecutor {
 
   async execute(runId: string, workflow: Workflow, phase: Phase, cwd: string, options: ExecuteOptions = {}): Promise<PhaseRun> {
     const { runtime, store, schemas } = this.deps;
-    const outputSchema = schemas.get(phase.output.schema);
+    const schemaId = options.schemaId ?? phase.output.schema;
+    const outputSchema = schemas.get(schemaId);
     const inputs = await this.resolveInputs(runId, phase);
     if (options.runInput && Object.keys(options.runInput).length) inputs.input = options.runInput;
+    Object.assign(inputs, options.extraInputs);
+    const tags = options.eventTags ?? {};
     const shellAllow = [
       ...(Array.isArray(phase.options.shell_allow) ? phase.options.shell_allow.map(String) : []),
       ...(phase.gate.type === 'command' && phase.gate.command ? [phase.gate.command] : []),
@@ -61,7 +72,7 @@ export class PhaseExecutor {
     const maxAttempts = workflow.defaults.max_retries + 1;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-      await store.appendEvent(runId, { type: 'agent.started', phase: phase.id, attempt, model });
+      await store.appendEvent(runId, { type: 'agent.started', phase: phase.id, ...tags, attempt, model });
       let json: unknown;
       try {
         const result = await runtime.run({
@@ -78,7 +89,7 @@ export class PhaseExecutor {
           outputSchema,
           feedback: lastFeedback,
           resumeSession: sessionId,
-          onEvent: (e) => void store.appendEvent(runId, { phase: phase.id, ...e, type: `agent.${e.type}` }).catch(() => undefined),
+          onEvent: (e) => void store.appendEvent(runId, { phase: phase.id, ...tags, ...e, type: `agent.${e.type}` }).catch(() => undefined),
         });
         json = result.json;
         sessionId = result.sessionId ?? sessionId;
@@ -89,19 +100,22 @@ export class PhaseExecutor {
         };
       } catch (e) {
         const error = `agent error: ${(e as Error).message}`;
-        await store.appendEvent(runId, { type: 'agent.failed', phase: phase.id, attempt, error });
+        await store.appendEvent(runId, { type: 'agent.failed', phase: phase.id, ...tags, attempt, error });
         return { ok: false, error, attempts: attempt, ...usage, sessionId };
       }
 
-      const validation = schemas.validate(phase.output.schema, json);
+      const validation = schemas.validate(schemaId, json);
+      if (validation.ok && options.save === false) {
+        return { ok: true, artifact: json, version: 0, attempts: attempt, ...usage, sessionId };
+      }
       if (validation.ok) {
         const version = await store.saveArtifact(runId, phase.output.artifact, json, renderMarkdown(phase.name, json));
         await store.appendEvent(runId, { type: 'artifact.saved', phase: phase.id, artifact: phase.output.artifact, version });
         return { ok: true, artifact: json, version, attempts: attempt, ...usage, sessionId };
       }
 
-      lastFeedback = `Your previous output did not match the "${phase.output.schema}" schema:\n- ${validation.errors.join('\n- ')}`;
-      await store.appendEvent(runId, { type: 'artifact.invalid', phase: phase.id, attempt, errors: validation.errors });
+      lastFeedback = `Your previous output did not match the "${schemaId}" schema:\n- ${validation.errors.join('\n- ')}`;
+      await store.appendEvent(runId, { type: 'artifact.invalid', phase: phase.id, ...tags, attempt, errors: validation.errors });
     }
 
     return { ok: false, error: lastFeedback ?? 'invalid output', attempts: maxAttempts, ...usage, sessionId };
