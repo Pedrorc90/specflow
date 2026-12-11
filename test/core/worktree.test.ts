@@ -79,6 +79,43 @@ describe('GitWorktrees', () => {
     expect(existsSync(join(wt.resolve(again), 'a.txt'))).toBe(true);
   });
 
+  it('merges the run branch with --no-ff and removes the worktree, keeping the branch', async () => {
+    const wt = new GitWorktrees(repo, new RecordingCommands());
+    const info = await wt.ensure('m');
+    await writeFile(join(wt.resolve(info), 'new.txt'), 'x\n');
+    await wt.commit(info, 'task 1');
+
+    const merge = await wt.merge(info);
+    expect(git('log', '-1', '--format=%P')).toMatch(/^\w+ \w+$/); // two parents: --no-ff
+    expect(merge).toBe(git('rev-parse', 'HEAD'));
+    expect(existsSync(join(repo, 'new.txt'))).toBe(true);
+
+    await wt.remove(info, { deleteBranch: false });
+    expect(existsSync(wt.resolve(info))).toBe(false);
+    expect(git('branch', '--list', 'specflow/m')).toContain('specflow/m');
+  });
+
+  it('refuses to merge into a dirty checkout and aborts on conflicts', async () => {
+    const wt = new GitWorktrees(repo, new RecordingCommands());
+    const info = await wt.ensure('c');
+    await writeFile(join(wt.resolve(info), 'a.txt'), 'from branch\n');
+    await wt.commit(info, 'task 1');
+
+    await writeFile(join(repo, 'a.txt'), 'local edit\n');
+    await expect(wt.merge(info)).rejects.toThrow(/sin commitear/);
+
+    git('commit', '-qam', 'main diverges');
+    await expect(wt.merge(info)).rejects.toThrow(/conflictos[\s\S]*a\.txt/);
+    expect(git('status', '--porcelain')).toBe(''); // merge aborted, tree clean
+  });
+
+  it('removes the worktree and deletes the branch when discarding', async () => {
+    const wt = new GitWorktrees(repo, new RecordingCommands());
+    const info = await wt.ensure('d');
+    await wt.remove(info, { deleteBranch: true });
+    expect(git('branch', '--list', 'specflow/d')).toBe('');
+  });
+
   it('explains when the project is not a git repository', async () => {
     const plain = await mkdtemp(join(tmpdir(), 'specflow-nogit-'));
     try {

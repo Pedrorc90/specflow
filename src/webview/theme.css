@@ -291,3 +291,9 @@ pre.markdown { margin: 0; color: var(--sf-text); }
 .diff-add { background: var(--vscode-diffEditor-insertedLineBackground, rgba(155, 185, 85, 0.2)); }
 .diff-del { background: var(--vscode-diffEditor-removedLineBackground, rgba(255, 0, 0, 0.2)); }
 .diff-hunk td { color: var(--sf-muted); background: color-mix(in srgb, var(--sf-accent) 8%, transparent); padding: 2px 6px; }
+
+/* ---- Digest ---- */
+.one-liner { font-size: 15px; line-height: 1.5; margin: 4px 0 12px; }
+.checklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.close-options { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.close-options > button { margin-top: 6px; }

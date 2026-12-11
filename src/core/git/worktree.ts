@@ -31,6 +31,15 @@ export interface Worktrees {
   diff(info: WorktreeInfo, from: string, to: string): Promise<string>;
   /** Moves the run branch back to `commit`, dropping everything after it (only ever used on the run branch). */
   resetTo(info: WorktreeInfo, commit: string): Promise<void>;
+  /** Branch checked out in the main checkout (the merge target). */
+  currentBranch(): Promise<string>;
+  /**
+   * Merges the run branch into the main checkout's current branch with --no-ff. Refuses a dirty checkout and
+   * aborts on conflicts, so the user's tree is never left half-merged. Returns the merge commit.
+   */
+  merge(info: WorktreeInfo): Promise<string>;
+  /** Removes the worktree folder; deletes the branch too when asked. */
+  remove(info: WorktreeInfo, opts: { deleteBranch: boolean }): Promise<void>;
 }
 
 export class WorktreeError extends Error {}
@@ -133,6 +142,40 @@ export class GitWorktrees implements Worktrees {
 
   async resetTo(info: WorktreeInfo, commit: string): Promise<void> {
     await this.git(['reset', '--hard', '-q', commit], this.resolve(info));
+  }
+
+  currentBranch(): Promise<string> {
+    return this.git(['rev-parse', '--abbrev-ref', 'HEAD']);
+  }
+
+  async merge(info: WorktreeInfo): Promise<string> {
+    const target = await this.currentBranch();
+    if (target === 'HEAD') throw new WorktreeError('Tu checkout no está en ninguna rama (HEAD separado): cambia a una rama antes de fusionar.');
+    const dirty = await this.git(['status', '--porcelain', '--untracked-files=no']);
+    if (dirty) throw new WorktreeError(`Tu checkout tiene cambios sin commitear; haz commit o stash antes de fusionar:\n${dirty}`);
+    const identity = await this.git(['config', 'user.email']).then(
+      () => [],
+      () => ['-c', 'user.name=Specflow', '-c', 'user.email=specflow@localhost'],
+    );
+    try {
+      await this.git([...identity, 'merge', '--no-ff', '--no-edit', '-m', `Merge ${info.branch} (specflow)`, info.branch]);
+    } catch (e) {
+      const conflicts = await this.git(['diff', '--name-only', '--diff-filter=U']).catch(() => '');
+      await this.git(['merge', '--abort']).catch(() => undefined);
+      throw new WorktreeError(
+        conflicts
+          ? `La fusión en «${target}» tiene conflictos y se ha cancelado; tu rama queda como estaba:\n${conflicts}`
+          : `No se pudo fusionar en «${target}»: ${(e as Error).message}`,
+      );
+    }
+    return this.git(['rev-parse', 'HEAD']);
+  }
+
+  async remove(info: WorktreeInfo, opts: { deleteBranch: boolean }): Promise<void> {
+    const abs = this.resolve(info);
+    if (existsSync(abs)) await this.git(['worktree', 'remove', '--force', abs]);
+    await this.git(['worktree', 'prune']);
+    if (opts.deleteBranch) await this.git(['branch', '-D', info.branch]).catch(() => undefined);
   }
 
   /** Keeps the nested worktrees out of `git status` without touching the user's .gitignore. */

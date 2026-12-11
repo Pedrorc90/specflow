@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { ClaudeCliRuntime, createSpecflow, FakeRuntime, type AgentRuntime, type RunEvent, type RunState, type Workflow } from '../core/index.js';
+import { prMarkdown, type DigestArtifact } from '../core/spec/digest.js';
 import type { RunSummary } from '../shared/protocol.js';
 import { SpecflowPanel, type RpcHandlers } from './specflow-panel.js';
 
@@ -69,6 +70,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         summary: toRunSummary(state, sf, workflow),
         input: state.input,
         worktree: state.worktree,
+        closed: state.closed,
+        currentBranch: state.worktree && !state.closed ? await sf.worktrees?.currentBranch().catch(() => undefined) : undefined,
         phases: workflow.phases.map((p) => {
           const ps = state.phases[p.id] ?? { status: 'pending' as const, attempts: 0 };
           return {
@@ -102,6 +105,27 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       const gate = decision === 'request_changes' ? { decision, note: note?.trim() || 'Cambios solicitados' } : { decision };
       const label = { approve: 'Aprobado, continuando…', request_changes: 'Rehaciendo…', discard: 'Descartando la tarea…' }[decision];
       void withProgress(label, () => sf.engine.resolveGate(runId, gate)).then(undefined, (e: Error) => void vscode.window.showErrorMessage(e.message));
+    },
+    closeRun: async ({ runId, branch }) => {
+      const sf = await getSpecflow();
+      const label = { merge: 'Fusionando la rama…', keep: 'Cerrando el spec…', discard: 'Descartando la rama…' }[branch];
+      try {
+        await withProgress(label, () => sf.engine.close(runId, branch));
+      } catch (e) {
+        void vscode.window.showErrorMessage((e as Error).message, { modal: true });
+        throw e;
+      }
+    },
+    updateDesign: async ({ runId }) => {
+      const sf = await getSpecflow();
+      await sf.engine.updateDesignWithDeviations(runId);
+    },
+    copyPr: async ({ runId }) => {
+      const sf = await getSpecflow();
+      const state = await sf.store.loadState(runId);
+      const digest = (await sf.store.loadArtifact(runId, 'digest')) as DigestArtifact;
+      await vscode.env.clipboard.writeText(prMarkdown(state.title, digest, state.worktree?.branch));
+      void vscode.window.showInformationMessage('Descripción del PR copiada al portapapeles.');
     },
     getTaskDiff: async ({ runId, taskId }) => {
       const sf = await getSpecflow();

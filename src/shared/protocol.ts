@@ -40,6 +40,12 @@ export interface RpcMethods {
   getArtifact: { params: { runId: string; artifact: string }; result: ArtifactPayload | null };
   /** Returns immediately; the engine keeps running in the host and progress arrives as `runsChanged`. */
   resolveGate: { params: { runId: string; decision: 'approve' | 'request_changes' | 'discard'; note?: string }; result: void };
+  /** Close a finished run; rejects (with the reason) if the merge cannot be done cleanly. */
+  closeRun: { params: { runId: string; branch: 'merge' | 'keep' | 'discard' }; result: void };
+  /** Record the implementation deviations in design.json (new version). */
+  updateDesign: { params: { runId: string }; result: void };
+  /** Copy the digest as a PR description to the clipboard. */
+  copyPr: { params: { runId: string }; result: void };
   /** Unified diff of one task (base..commit in the run worktree); null before it produced a commit. */
   getTaskDiff: { params: { runId: string; taskId: number }; result: TaskDiff | null };
   resumeRun: { params: { runId: string }; result: void };
@@ -77,6 +83,10 @@ export interface RunDetail {
   input: Record<string, string>;
   /** Git worktree of the run, once a code phase created it. */
   worktree?: { path: string; branch: string; base: string; dirtyBase?: boolean };
+  /** Set once the human closed the finished run. */
+  closed?: { branch: 'merge' | 'keep' | 'discard'; at: string; into?: string; mergeCommit?: string };
+  /** Branch of the main checkout: where «Fusionar» would merge. */
+  currentBranch?: string;
   phases: PhaseDetail[];
 }
 

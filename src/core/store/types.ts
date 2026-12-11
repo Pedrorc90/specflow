@@ -83,6 +83,8 @@ export interface RunState {
   currentPhase: string;
   phases: Record<string, PhaseState>;
   worktree?: WorktreeInfo;
+  /** How the human closed a finished run: what happened to its branch. */
+  closed?: { branch: 'merge' | 'keep' | 'discard'; at: string; into?: string; mergeCommit?: string };
   usage: Usage;
 }
 

@@ -50,6 +50,18 @@ class FakeWorktrees implements Worktrees {
     this.commits.push(message);
     return this.head();
   }
+  async currentBranch() {
+    return 'main';
+  }
+  merged: string[] = [];
+  removed: { branch: string; deleteBranch: boolean }[] = [];
+  async merge(info: WorktreeInfo) {
+    this.merged.push(info.branch);
+    return 'merge-sha';
+  }
+  async remove(info: WorktreeInfo, opts: { deleteBranch: boolean }) {
+    this.removed.push({ branch: info.branch, ...opts });
+  }
   resets: string[] = [];
   async diff() {
     return '';
@@ -212,6 +224,9 @@ describe('RunEngine · worktree', () => {
       numstat: async () => [],
       diff: async () => '',
       resetTo: async () => undefined,
+      currentBranch: async () => 'main',
+      merge: async () => '',
+      remove: async () => undefined,
     };
     const { engine } = await setup(new FakeRuntime(), new FakeCommands(), broken);
     let run = await engine.create('bugfix', { ticket: '7' });

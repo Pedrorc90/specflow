@@ -57,6 +57,18 @@ class Worktree implements Worktrees {
     this.commits.push(message);
     return this.head();
   }
+  async currentBranch() {
+    return 'main';
+  }
+  merged: string[] = [];
+  removed: { branch: string; deleteBranch: boolean }[] = [];
+  async merge(info: WorktreeInfo) {
+    this.merged.push(info.branch);
+    return 'merge-sha';
+  }
+  async remove(info: WorktreeInfo, opts: { deleteBranch: boolean }) {
+    this.removed.push({ branch: info.branch, ...opts });
+  }
   resets: string[] = [];
   async diff() {
     return '';
@@ -99,6 +111,54 @@ async function toImplement(engine: Awaited<ReturnType<typeof setup>>['engine']) 
 }
 
 const implementCalls = (runtime: FakeRuntime) => runtime.calls.filter((c) => c.phaseId === 'implement');
+
+describe('RunEngine · digest and close', () => {
+  it('computes the digest numbers from artifacts and git, not the agent', async () => {
+    const { engine, store, runtime } = await setup({ mode: 'autonomous' });
+    runtime.script('digest', { ...SAMPLE_ARTIFACTS.digest, deviations: [{ description: 'Redis', reason: 'escala', designUpdated: true }] });
+    const s = await toImplement(engine);
+    expect(s.status).toBe('done');
+
+    const digestCall = runtime.calls.find((c) => c.phaseId === 'digest')!;
+    expect(digestCall.inputs.branch).toEqual({ name: `specflow/${s.runId}`, base: 'base', files: [{ path: 'since-base.ts', added: 5, removed: 0 }] });
+    const digest = (await store.loadArtifact(s.runId, 'digest')) as { stats: unknown; deviations: { designUpdated: boolean }[] };
+    expect(digest.stats).toEqual({ tasks: '2/2', requirements: '2/2', added: 5, removed: 0, files: 1, tests: 6 });
+    expect(digest.deviations[0]!.designUpdated).toBe(false);
+  });
+
+  it('writes deviations into the design as a new version and marks them in the digest', async () => {
+    const { engine, store, runtime } = await setup({ mode: 'autonomous' });
+    runtime.script('digest', { ...SAMPLE_ARTIFACTS.digest, deviations: [{ description: 'Redis', reason: 'escala', designUpdated: false }] });
+    const s = await toImplement(engine);
+    const before = await store.artifactVersions(s.runId, 'design');
+
+    await engine.updateDesignWithDeviations(s.runId);
+    await engine.updateDesignWithDeviations(s.runId); // idempotent
+    const design = (await store.loadArtifact(s.runId, 'design')) as { decisions: { title: string }[] };
+    expect(design.decisions.filter((d) => d.title === 'Desvío en implementación: Redis')).toHaveLength(1);
+    expect(await store.artifactVersions(s.runId, 'design')).toHaveLength(before.length + 1);
+    const digest = (await store.loadArtifact(s.runId, 'digest')) as { deviations: { designUpdated: boolean }[] };
+    expect(digest.deviations[0]!.designUpdated).toBe(true);
+  });
+
+  it('closes a finished run: merge keeps the branch, discard deletes it; the worktree always goes', async () => {
+    const merged = await setup({ mode: 'autonomous' });
+    const a = await toImplement(merged.engine);
+    const closed = await merged.engine.close(a.runId, 'merge');
+    expect(closed.closed).toMatchObject({ branch: 'merge', into: 'main', mergeCommit: 'merge-sha' });
+    expect(merged.worktrees.removed).toEqual([{ branch: `specflow/${a.runId}`, deleteBranch: false }]);
+    await expect(merged.engine.close(a.runId, 'keep')).rejects.toThrow(/already closed/);
+
+    const b = await merged.engine.create('feature', { slug: 'other' });
+    await expect(merged.engine.close(b.runId, 'keep')).rejects.toThrow(/not finished/);
+
+    const discarded = await setup({ mode: 'autonomous' });
+    const c = await toImplement(discarded.engine);
+    await discarded.engine.close(c.runId, 'discard');
+    expect(discarded.worktrees.removed).toEqual([{ branch: `specflow/${c.runId}`, deleteBranch: true }]);
+    expect(discarded.worktrees.merged).toEqual([]);
+  });
+});
 
 describe('RunEngine · implement task by task', () => {
   it('autonomous: runs every task in order, commits each and composes the implementation', async () => {

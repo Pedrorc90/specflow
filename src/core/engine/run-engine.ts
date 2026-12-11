@@ -6,13 +6,14 @@ import type { Phase, Workflow } from '../workflow/schema.js';
 import type { RunStore } from '../store/run-store.js';
 import type { PhaseState, RunState, TaskReport } from '../store/types.js';
 import type { Worktrees } from '../git/worktree.js';
-import type { Task } from '../spec/coverage.js';
+import type { Requirement, Task } from '../spec/coverage.js';
+import { designWithDeviations, digestStats, type DigestArtifact, type ImplementationArtifact } from '../spec/digest.js';
 import { filesOutsideDesign } from '../spec/deviations.js';
 import type { DesignArtifact } from '../spec/diagrams.js';
 import type { GateEvaluator } from './gates.js';
 import { renderMarkdown } from './markdown.js';
 import { addFixupTask, composeImplementation, isTaskPhase, nextTask } from './task-runner.js';
-import type { PhaseExecutor } from './phase-executor.js';
+import type { ExecuteOptions, PhaseExecutor } from './phase-executor.js';
 
 export interface RunEngineDeps {
   registry: WorkflowRegistry;
@@ -273,6 +274,70 @@ export class RunEngine {
     return { artifact: composeImplementation(plan, ps.tasks) };
   }
 
+  /** Digest: the agent gets the branch numstat; its numbers are replaced by computed ones. */
+  private async digestOptions(state: RunState): Promise<Pick<ExecuteOptions, 'extraInputs' | 'transform'>> {
+    const { store, worktrees: wt } = this.deps;
+    const load = async <T>(id: string) => ((await store.hasArtifact(state.runId, id)) ? ((await store.loadArtifact(state.runId, id)) as T) : undefined);
+    const branchFiles = wt && state.worktree ? await wt.numstat(state.worktree, state.worktree.base) : undefined;
+    const plan = (await load<{ items: Task[] }>('tasks'))?.items ?? [];
+    const impl = await load<ImplementationArtifact>('implementation');
+    const reqs = (await load<{ items: Requirement[] }>('requirements'))?.items ?? [];
+    return {
+      extraInputs: branchFiles && state.worktree ? { branch: { name: state.worktree.branch, base: state.worktree.base, files: branchFiles } } : {},
+      transform: (json) => {
+        const d = json as DigestArtifact;
+        return {
+          ...d,
+          ...(impl ? { stats: digestStats(plan, impl, reqs, branchFiles) } : {}),
+          deviations: d.deviations.map((x) => ({ ...x, designUpdated: false })), // only the human action sets it
+        };
+      },
+    };
+  }
+
+  /**
+   * Closes a finished run: merges, keeps or deletes its branch, and always removes the worktree.
+   * A failed merge (dirty checkout, conflicts) throws and leaves everything as it was.
+   */
+  async close(runId: string, branch: 'merge' | 'keep' | 'discard'): Promise<RunState> {
+    const state = await this.deps.store.loadState(runId);
+    if (state.status !== 'done') throw new Error(`Run "${runId}" is not finished (status: ${state.status})`);
+    if (state.closed) throw new Error(`Run "${runId}" is already closed`);
+    const wt = this.deps.worktrees;
+    const closed: NonNullable<RunState['closed']> = { branch, at: this.now().toISOString() };
+    if (wt && state.worktree) {
+      if (branch === 'merge') {
+        closed.into = await wt.currentBranch();
+        closed.mergeCommit = await wt.merge(state.worktree);
+      }
+      await wt.remove(state.worktree, { deleteBranch: branch === 'discard' });
+    }
+    state.closed = closed;
+    await this.save(state);
+    await this.event(runId, { type: 'run.closed', ...closed });
+    return state;
+  }
+
+  /** Writes the implementation's deviations into design.json as decisions (new version) and marks them in the digest. */
+  async updateDesignWithDeviations(runId: string): Promise<void> {
+    const { store } = this.deps;
+    const workflow = await this.workflowOf(runId);
+    const digest = (await store.loadArtifact(runId, 'digest')) as DigestArtifact;
+    const design = (await store.loadArtifact(runId, 'design')) as DesignArtifact;
+    const updated = designWithDeviations(design, digest.deviations);
+    const title = (id: string) => workflow.phases.find((p) => p.output.artifact === id)?.name ?? id;
+    if (updated) {
+      const version = await store.saveArtifact(runId, 'design', updated, renderMarkdown(title('design'), updated));
+      await this.event(runId, { type: 'artifact.saved', artifact: 'design', version, by: 'human', reason: 'deviations' });
+    }
+    if (digest.deviations.some((d) => !d.designUpdated)) {
+      const marked = { ...digest, deviations: digest.deviations.map((d) => ({ ...d, designUpdated: true })) };
+      const version = await store.saveArtifact(runId, 'digest', marked, renderMarkdown(title('digest'), marked));
+      await this.event(runId, { type: 'artifact.saved', artifact: 'digest', version, by: 'human', reason: 'design updated' });
+    }
+    this.deps.onChange?.(await store.loadState(runId));
+  }
+
   private async filesOutsideDesign(runId: string, files: { path: string }[]): Promise<string[]> {
     if (!(await this.deps.store.hasArtifact(runId, 'design'))) return [];
     return filesOutsideDesign(files, (await this.deps.store.loadArtifact(runId, 'design')) as DesignArtifact);
@@ -321,6 +386,7 @@ export class RunEngine {
         feedback: ps.feedback,
         sessionId: ps.session,
         runInput: state.input,
+        ...(phase.kind === 'digest' ? await this.digestOptions(state) : {}),
       });
       if (result.sessionId) ps.session = result.sessionId;
       state.usage.costEur = round(state.usage.costEur + result.costEur);

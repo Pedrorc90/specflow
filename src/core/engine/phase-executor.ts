@@ -39,6 +39,8 @@ export interface ExecuteOptions {
   save?: boolean;
   /** Merged into every event of this execution (e.g. `{ task: 4 }`). */
   eventTags?: Record<string, unknown>;
+  /** Applied to the validated output before saving (e.g. replace LLM numbers with computed ones). */
+  transform?: (json: unknown) => unknown | Promise<unknown>;
 }
 
 export type PhaseRun =
@@ -109,6 +111,7 @@ export class PhaseExecutor {
         return { ok: true, artifact: json, version: 0, attempts: attempt, ...usage, sessionId };
       }
       if (validation.ok) {
+        if (options.transform) json = await options.transform(json);
         const version = await store.saveArtifact(runId, phase.output.artifact, json, renderMarkdown(phase.name, json));
         await store.appendEvent(runId, { type: 'artifact.saved', phase: phase.id, artifact: phase.output.artifact, version });
         return { ok: true, artifact: json, version, attempts: attempt, ...usage, sessionId };

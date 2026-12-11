@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import type { PhaseDetail, RunDetail } from '../../shared/protocol';
 import { CaptureView } from './CaptureView';
 import { DesignView } from './DesignView';
+import { DigestView } from './DigestView';
 import { GenericArtifact } from './GenericArtifact';
 import { RequirementsView } from './RequirementsView';
 import { TaskQueueView } from './TaskQueueView';
@@ -35,6 +36,7 @@ const VIEWS: Record<string, ArtifactView> = {
   'spec-overview': { label: 'Spec', component: TasksView },
   'tasks-board': { label: 'Spec', component: TasksView },
   'task-queue': { label: 'Cola de tareas', component: TaskQueueView },
+  digest: { label: 'Digest', component: DigestView },
 };
 
 /** Resolves a phase's view list to registered views, deduplicated, never empty. */
