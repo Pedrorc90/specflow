@@ -1,0 +1,20 @@
+# {{title}}
+
+{{#each items}}
+## {{id}}. {{title}}
+
+- **Requisitos:** {{#each requirements}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}
+- **Componentes:** {{#each components}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}
+- **Depende de:** {{#each dependsOn}}{{this}}{{#unless @last}}, {{/unless}}{{else}}—{{/each}}
+
+{{#each acceptance}}
+- [ ] {{this}}
+{{/each}}
+{{#if tests.length}}
+
+**Tests:** {{#each tests}}`{{this}}`{{#unless @last}}, {{/unless}}{{/each}}
+{{/if}}
+
+{{else}}
+_(sin tareas)_
+{{/each}}

@@ -1,0 +1,14 @@
+# {{title}}
+
+{{summary}}
+
+## Pasos
+{{#each steps}}
+1. {{this}}
+{{/each}}
+
+**Esperado:** {{expected}}
+
+**Obtenido:** {{actual}}
+
+**Test:** `{{testFile}}`{{#if testCommand}} · `{{testCommand}}`{{/if}}

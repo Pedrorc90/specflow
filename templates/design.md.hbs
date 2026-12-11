@@ -1,0 +1,53 @@
+# {{title}}
+
+{{summary}}
+
+## Decisiones
+{{#each decisions}}
+- **{{title}}**: {{rationale}}
+{{else}}
+_(ninguna)_
+{{/each}}
+
+## Componentes
+| Componente | Tipo | Nuevo | Ficheros | Requisitos |
+|---|---|---|---|---|
+{{#each components}}
+| {{name}} (`{{id}}`) | {{kind}} | {{#if isNew}}sí{{else}}no{{/if}} | {{#each files}}`{{this}}` {{/each}}| {{#each requirements}}{{this}} {{/each}}|
+{{/each}}
+{{#if flows.length}}
+
+## Flujos
+{{#each flows}}
+### {{name}}
+{{#each steps}}
+1. {{from}} → {{to}}: {{message}}
+{{/each}}
+{{/each}}
+{{/if}}
+{{#if entities.length}}
+
+## Entidades
+{{#each entities}}
+- **{{name}}**: {{#each fields}}{{name}}: {{type}}{{#unless @last}}, {{/unless}}{{/each}}
+{{/each}}
+{{/if}}
+{{#if states.length}}
+
+## Estados
+{{#each states}}
+- **{{name}}**: {{#each transitions}}{{from}} → {{to}} ({{on}}){{#unless @last}}; {{/unless}}{{/each}}
+{{/each}}
+{{/if}}
+
+## Impacto
+- Ficheros nuevos: {{impact.newFiles}}
+- Ficheros modificados: {{impact.modifiedFiles}}
+- Dependencias nuevas: {{#each impact.newDependencies}}`{{this}}` {{else}}ninguna{{/each}}
+{{#if risks.length}}
+
+## Riesgos
+{{#each risks}}
+- {{this}}
+{{/each}}
+{{/if}}

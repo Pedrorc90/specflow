@@ -1,0 +1,19 @@
+# {{title}}
+
+| Tarea | Estado | Aceptación | Tests | Ficheros |
+|---|---|---|---|---|
+{{#each tasks}}
+| {{id}} | {{status}} | {{acceptanceMet}}/{{acceptanceTotal}} | ✓{{tests.passed}} ✗{{tests.failed}} | {{files.length}} |
+{{/each}}
+{{#each tasks}}
+{{#if files.length}}
+
+## Tarea {{id}}
+{{#each files}}
+- `{{path}}` +{{added}} −{{removed}}
+{{/each}}
+{{#each deviations}}
+- ⚠ **Desvío** `{{file}}{{#if line}}:{{line}}{{/if}}`: {{description}} ({{reason}})
+{{/each}}
+{{/if}}
+{{/each}}

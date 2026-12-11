@@ -1,0 +1,26 @@
+# {{title}}
+
+{{#each items}}
+## {{id}} · {{title}} `{{priority}}` · {{status}}
+
+{{story}}
+
+{{#each criteria}}
+- **Cuando** {{when}} → **entonces** {{then}}
+{{/each}}
+{{#if question}}
+
+> ❓ {{question}}
+{{/if}}
+
+_Origen: {{#each sourceCapture}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}_
+
+{{else}}
+_(sin requisitos)_
+{{/each}}
+{{#if conflicts.length}}
+## Conflictos con el contexto
+{{#each conflicts}}
+- **{{requirement}}** vs `{{contextFile}}`: {{description}}
+{{/each}}
+{{/if}}

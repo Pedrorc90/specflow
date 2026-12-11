@@ -1,0 +1,48 @@
+# {{title}}
+
+{{oneLiner}}
+
+- **Tareas:** {{stats.tasks}} · **Requisitos:** {{stats.requirements}}
+- **Ficheros:** {{stats.files}} (+{{stats.added}} −{{stats.removed}}) · **Tests:** {{stats.tests}}
+{{#if deviations.length}}
+
+## Desvíos
+{{#each deviations}}
+- {{description}} ({{reason}}){{#if designUpdated}} · diseño actualizado{{/if}}
+{{/each}}
+{{/if}}
+{{#if reviewerNotes.length}}
+
+## Para el revisor
+{{#each reviewerNotes}}
+- {{this}}
+{{/each}}
+{{/if}}
+{{#if risks.length}}
+
+## Riesgos
+{{#each risks}}
+- {{this}}
+{{/each}}
+{{/if}}
+{{#if debt.length}}
+
+## Deuda
+{{#each debt}}
+- {{title}}{{#if outOfScope}} _(fuera de alcance)_{{/if}}
+{{/each}}
+{{/if}}
+{{#if learnings.length}}
+
+## Aprendizajes
+{{#each learnings}}
+- {{text}} → `{{targetContextFile}}`
+{{/each}}
+{{/if}}
+
+## Trazabilidad
+{{#each traceability}}
+- **{{requirement}}**: {{#each files}}`{{this}}`{{#unless @last}}, {{/unless}}{{/each}}
+{{else}}
+_(sin datos)_
+{{/each}}

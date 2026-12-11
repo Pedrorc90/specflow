@@ -17,6 +17,7 @@ const commands = { run: async (cmd: string) => ({ exitCode: cmd.includes('repro'
 const { engine, registry, store } = await createSpecflow({
   repoRoot: repo,
   bundledWorkflowsDir: fileURLToPath(new URL('../workflows', import.meta.url)),
+  bundledTemplatesDir: fileURLToPath(new URL('../templates', import.meta.url)),
   runtime: new FakeRuntime(),
   commands,
   worktrees: null, // the demo dir is not a git repo

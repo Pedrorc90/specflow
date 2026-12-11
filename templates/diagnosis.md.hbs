@@ -1,0 +1,20 @@
+# {{title}}
+
+**Causa raíz:** {{rootCause}}
+
+**Confianza:** {{confidence}}
+
+## Hipótesis
+{{#each hypotheses}}
+### {{text}} ({{confidence}})
+{{#each evidence}}
+- {{this}}
+{{/each}}
+
+{{/each}}
+## Afectado
+{{#each affected}}
+- `{{this}}`
+{{else}}
+_(nada)_
+{{/each}}
