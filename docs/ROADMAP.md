@@ -10,7 +10,7 @@ Spec: `PROMPT.md` + `specflow-kit/` (docs, mockups, workflows de ejemplo). Uso p
 - [x] H3b — Pantalla Captura: responder los `gaps` en la UI (rehace la fase en la misma sesión)
 - [x] H3c — Vistas Requisitos y Tareas; trazabilidad captura→req→tarea en `core/spec/coverage.ts`
 - [x] H3d — Vista Diseño: diagramas Mermaid derivados de `design.json` (`core/spec/diagrams.ts`)
-- [ ] H3 — Plantillas `.md.hbs` (hoy render genérico JSON→md)
+- [x] H3 — Plantillas `.md.hbs` para los 8 artefactos (`templates/`; `.specflow/templates` las sobrescribe; sin plantilla → render genérico)
 - [ ] H3 — «Pedir otro diagrama» (necesita agente; se movió a H5)
 - [x] H4a — Worktree por run (`specflow/<runId>`), `worktree.setup` en el YAML
 - [x] H4b — Implementación tarea a tarea por DAG, commit por tarea, `task-report@1`
@@ -22,7 +22,6 @@ Spec: `PROMPT.md` + `specflow-kit/` (docs, mockups, workflows de ejemplo). Uso p
 - [ ] H5 — «Crear spec con la deuda», «Pedir otro diagrama», diseño final vs. previsto
 
 ## Pendiente de decidir
-- 🟡 Siguiente: H3 plantillas `.md.hbs`
 - 🟡 `skills` del YAML aún no se pasan al agente; `jira.read`/`sentry.read` se ignoran (sin MCP)
 - 🟡 Comando de gate que no puede ejecutarse (ENOENT): ¿pausar en vez de reintentar/goto? (descartado por ahora)
 - ⚪ Baja prioridad, puede no hacerse: bundle del webview 5,7 MB por Mermaid; trocear (añadir `cspSource` a `script-src`) solo si el arranque del panel molesta
