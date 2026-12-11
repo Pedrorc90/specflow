@@ -53,6 +53,8 @@ export const WorkflowSpec = z
       })
       .strict()
       .default({ model: 'claude-sonnet', max_retries: 2 }),
+    /** Code phases (implement, digest) run in a per-run git worktree; `setup` runs once when it is created. */
+    worktree: z.object({ setup: z.string().min(1).optional() }).strict().optional(),
     phases: z.array(PhaseSpec).min(1),
   })
   .strict();

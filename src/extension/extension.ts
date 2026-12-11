@@ -68,6 +68,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       return {
         summary: toRunSummary(state, sf, workflow),
         input: state.input,
+        worktree: state.worktree,
         phases: workflow.phases.map((p) => {
           const ps = state.phases[p.id] ?? { status: 'pending' as const, attempts: 0 };
           return {

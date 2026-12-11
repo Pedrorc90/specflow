@@ -5,6 +5,7 @@ import type { WorkflowRegistry } from '../workflow/registry.js';
 import type { Phase, Workflow } from '../workflow/schema.js';
 import type { RunStore } from '../store/run-store.js';
 import type { PhaseState, RunState } from '../store/types.js';
+import type { Worktrees } from '../git/worktree.js';
 import type { GateEvaluator } from './gates.js';
 import type { PhaseExecutor } from './phase-executor.js';
 
@@ -13,13 +14,17 @@ export interface RunEngineDeps {
   store: RunStore;
   executor: PhaseExecutor;
   gates: GateEvaluator;
-  /** Working directory for agents and gate commands (the repo; a worktree from H4). */
+  /** Repo root: working directory for agents and gate commands of non-code phases. */
   cwd: string;
+  /** Per-run git worktree for code phases; without it they run in `cwd` (demo, tests). */
+  worktrees?: Worktrees;
   /** Safety net against goto loops: max phase executions per run. */
   maxPhaseExecutions?: number;
   now?: () => Date;
   onChange?: (state: RunState) => void;
 }
+
+const CODE_PHASES: ReadonlySet<string> = new Set(['implement', 'digest']);
 
 export type GateDecision = { decision: 'approve' } | { decision: 'request_changes'; note: string };
 
@@ -124,6 +129,20 @@ export class RunEngine {
 
   // ---------------------------------------------------------------------------
 
+  /** Code phases work in the run's worktree (created on first use); the rest in the repo. */
+  private async cwdFor(state: RunState, workflow: Workflow, phase: Phase): Promise<string> {
+    const wt = this.deps.worktrees;
+    if (!wt || !CODE_PHASES.has(phase.kind)) return this.deps.cwd;
+    const created = !state.worktree;
+    const info = await wt.ensure(state.runId, { existing: state.worktree, setup: workflow.worktree?.setup });
+    if (created) {
+      state.worktree = info;
+      await this.save(state);
+      await this.event(state.runId, { type: 'worktree.created', phase: phase.id, ...info });
+    }
+    return wt.resolve(info);
+  }
+
   private async runPhase(state: RunState, workflow: Workflow, phase: Phase): Promise<RunState> {
     const ps = state.phases[phase.id]!;
     ps.status = 'running';
@@ -132,7 +151,16 @@ export class RunEngine {
     await this.save(state);
     await this.event(state.runId, { type: 'phase.started', phase: phase.id, attempt: ps.attempts });
 
-    const result = await this.deps.executor.execute(state.runId, workflow, phase, this.deps.cwd, {
+    let cwd: string;
+    try {
+      cwd = await this.cwdFor(state, workflow, phase);
+    } catch (e) {
+      ps.status = 'failed';
+      ps.lastError = e instanceof Error ? e.message : String(e);
+      return this.finish(state, 'paused', ps.lastError);
+    }
+
+    const result = await this.deps.executor.execute(state.runId, workflow, phase, cwd, {
       feedback: ps.feedback,
       sessionId: ps.session,
       runInput: state.input,
@@ -150,7 +178,7 @@ export class RunEngine {
     }
     delete ps.feedback;
 
-    const outcome = await this.deps.gates.evaluate({ gate: phase.gate, artifact: result.artifact, cwd: this.deps.cwd });
+    const outcome = await this.deps.gates.evaluate({ gate: phase.gate, artifact: result.artifact, cwd });
     await this.event(state.runId, { type: 'gate.evaluated', phase: phase.id, gate: phase.gate.type, ...outcome });
 
     if (outcome.result === 'ask') {

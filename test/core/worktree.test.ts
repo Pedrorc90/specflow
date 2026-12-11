@@ -1,0 +1,90 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { CommandRunner } from '../../src/core/engine/gates.js';
+import { GitWorktrees, WorktreeError } from '../../src/core/git/worktree.js';
+
+class RecordingCommands implements CommandRunner {
+  readonly calls: { command: string; cwd: string }[] = [];
+  constructor(private readonly exitCode = 0) {}
+  async run(command: string, cwd: string) {
+    this.calls.push({ command, cwd });
+    return { exitCode: this.exitCode, output: 'setup output' };
+  }
+}
+
+let repo: string;
+const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
+
+beforeEach(async () => {
+  repo = await mkdtemp(join(tmpdir(), 'specflow-wt-'));
+  git('init', '-q', '-b', 'main');
+  git('config', 'user.email', 'test@example.com');
+  git('config', 'user.name', 'test');
+  await writeFile(join(repo, 'a.txt'), 'hello\n');
+  git('add', '.');
+  git('commit', '-q', '-m', 'init');
+});
+afterEach(async () => {
+  await rm(repo, { recursive: true, force: true, maxRetries: 3 });
+});
+
+describe('GitWorktrees', () => {
+  it('creates a worktree on its own branch from HEAD and runs setup once inside it', async () => {
+    const commands = new RecordingCommands();
+    const wt = new GitWorktrees(repo, commands);
+    const info = await wt.ensure('2026-12-11-x', { setup: 'npm install' });
+
+    expect(info).toEqual({ path: '.specflow/worktrees/2026-12-11-x', branch: 'specflow/2026-12-11-x', base: git('rev-parse', 'HEAD') });
+    expect(existsSync(join(wt.resolve(info), 'a.txt'))).toBe(true);
+    expect(git('branch', '--list', 'specflow/*')).toContain('specflow/2026-12-11-x');
+    expect(commands.calls).toEqual([{ command: 'npm install', cwd: wt.resolve(info) }]);
+
+    // Resume: same info back, no second setup.
+    expect(await wt.ensure('2026-12-11-x', { existing: info, setup: 'npm install' })).toBe(info);
+    expect(commands.calls).toHaveLength(1);
+  });
+
+  it('keeps the worktree out of git status via info/exclude, once', async () => {
+    const wt = new GitWorktrees(repo, new RecordingCommands());
+    await wt.ensure('r1');
+    await wt.ensure('r2');
+    expect(git('status', '--porcelain')).toBe('');
+    const exclude = await readFile(join(repo, '.git', 'info', 'exclude'), 'utf8');
+    expect(exclude.match(/\/\.specflow\/worktrees\//g)).toHaveLength(1);
+  });
+
+  it('flags uncommitted changes in the main checkout', async () => {
+    await writeFile(join(repo, 'a.txt'), 'changed\n');
+    const info = await new GitWorktrees(repo, new RecordingCommands()).ensure('r');
+    expect(info.dirtyBase).toBe(true);
+  });
+
+  it('redoes setup when a previous setup failed', async () => {
+    await expect(new GitWorktrees(repo, new RecordingCommands(1)).ensure('r', { setup: 'npm install' })).rejects.toThrow(/setup.*falló/s);
+    const ok = new RecordingCommands();
+    const info = await new GitWorktrees(repo, ok).ensure('r', { setup: 'npm install' });
+    expect(info.branch).toBe('specflow/r');
+    expect(ok.calls).toHaveLength(1);
+  });
+
+  it('recreates a worktree deleted by hand, reusing its branch', async () => {
+    const wt = new GitWorktrees(repo, new RecordingCommands());
+    const info = await wt.ensure('r');
+    await rm(wt.resolve(info), { recursive: true, force: true });
+    const again = await wt.ensure('r');
+    expect(existsSync(join(wt.resolve(again), 'a.txt'))).toBe(true);
+  });
+
+  it('explains when the project is not a git repository', async () => {
+    const plain = await mkdtemp(join(tmpdir(), 'specflow-nogit-'));
+    try {
+      await expect(new GitWorktrees(plain, new RecordingCommands()).ensure('r')).rejects.toThrow(WorktreeError);
+    } finally {
+      await rm(plain, { recursive: true, force: true });
+    }
+  });
+});

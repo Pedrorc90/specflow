@@ -56,6 +56,17 @@ export function RunView({ runId, phaseId }: { runId: string; phaseId?: string })
         <span className="run-workflow muted small">
           Workflow <span className="pill">{summary.workflow.name}</span>
         </span>
+        {run.worktree && (
+          <span
+            className={`pill mono xsmall ${run.worktree.dirtyBase ? 'tone-warn' : ''}`}
+            title={`Worktree ${run.worktree.path} · desde ${run.worktree.base.slice(0, 7)}${
+              run.worktree.dirtyBase ? '\n⚠ Tenías cambios sin commitear al crearla: no están en esta rama.' : ''
+            }`}
+          >
+            ⎇ {run.worktree.branch}
+            {run.worktree.dirtyBase && ' ⚠'}
+          </span>
+        )}
         <PhaseStepper runId={runId} phases={run.phases} current={summary.currentPhase.id} selected={selected.id} />
         <span className="grow" />
         <GateBar

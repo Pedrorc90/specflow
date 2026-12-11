@@ -1,3 +1,5 @@
+import type { WorktreeInfo } from '../git/worktree.js';
+
 export type RunStatus = 'running' | 'awaiting_gate' | 'paused' | 'done' | 'failed' | 'cancelled';
 export type PhaseStatus = 'pending' | 'running' | 'awaiting_gate' | 'passed' | 'failed';
 export type GateResult = 'pass' | 'fail' | 'ask';
@@ -49,7 +51,7 @@ export interface RunState {
   status: RunStatus;
   currentPhase: string;
   phases: Record<string, PhaseState>;
-  worktree?: { path: string; branch: string };
+  worktree?: WorktreeInfo;
   usage: Usage;
 }
 

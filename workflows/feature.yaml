@@ -9,6 +9,8 @@ defaults:
   max_retries: 2
   budget_eur: 10
 
+worktree: { setup: "npm install" }
+
 phases:
   - id: capture
     name: Captura

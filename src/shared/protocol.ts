@@ -64,6 +64,8 @@ export interface RunDetail {
   summary: RunSummary;
   /** The run's own input (slug, description…). */
   input: Record<string, string>;
+  /** Git worktree of the run, once a code phase created it. */
+  worktree?: { path: string; branch: string; base: string; dirtyBase?: boolean };
   phases: PhaseDetail[];
 }
 

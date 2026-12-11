@@ -19,6 +19,7 @@ const { engine, registry, store } = await createSpecflow({
   bundledWorkflowsDir: fileURLToPath(new URL('../workflows', import.meta.url)),
   runtime: new FakeRuntime(),
   commands,
+  worktrees: null, // the demo dir is not a git repo
 });
 
 const workflow = registry.get(workflowId).workflow;

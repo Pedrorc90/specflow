@@ -6,15 +6,18 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SAMPLE_ARTIFACTS } from '../../src/core/agent/fixtures.js';
 import { createSpecflow, FakeRuntime } from '../../src/core/index.js';
 import type { CommandRunner } from '../../src/core/engine/gates.js';
+import type { WorktreeInfo, Worktrees } from '../../src/core/git/worktree.js';
 
 const BUNDLED = fileURLToPath(new URL('../../workflows', import.meta.url));
 
 /** Returns scripted exit codes per command (consumed in order; the last one repeats). */
 class FakeCommands implements CommandRunner {
   readonly calls: string[] = [];
+  readonly cwds: string[] = [];
   constructor(private readonly codes: Record<string, number[]> = {}) {}
-  async run(command: string) {
+  async run(command: string, cwd: string) {
     this.calls.push(command);
+    this.cwds.push(cwd);
     const queue = this.codes[command] ?? [0];
     const exitCode = queue.length > 1 ? queue.shift()! : queue[0]!;
     return { exitCode, output: `ran ${command}` };
@@ -29,8 +32,20 @@ afterEach(async () => {
   await rm(repo, { recursive: true, force: true });
 });
 
-const setup = (runtime = new FakeRuntime(), commands = new FakeCommands()) =>
-  createSpecflow({ repoRoot: repo, bundledWorkflowsDir: BUNDLED, runtime, commands }).then((sf) => ({ ...sf, runtime, commands }));
+/** Hands out `<repo>/wt/<runId>` without git; counts ensure calls. */
+class FakeWorktrees implements Worktrees {
+  ensures = 0;
+  async ensure(runId: string, opts: { existing?: WorktreeInfo; setup?: string } = {}) {
+    this.ensures++;
+    return opts.existing ?? { path: `wt/${runId}`, branch: `specflow/${runId}`, base: 'abc123' };
+  }
+  resolve(info: WorktreeInfo) {
+    return join(repo, info.path);
+  }
+}
+
+const setup = (runtime = new FakeRuntime(), commands = new FakeCommands(), worktrees: Worktrees = new FakeWorktrees()) =>
+  createSpecflow({ repoRoot: repo, bundledWorkflowsDir: BUNDLED, runtime, commands, worktrees }).then((sf) => ({ ...sf, runtime, commands, worktrees }));
 
 const withField = (schema: string, patch: Record<string, unknown>) => ({ ...SAMPLE_ARTIFACTS[schema], ...patch });
 
@@ -140,6 +155,40 @@ describe('RunEngine · feature', () => {
     expect(s.usage.costEur).toBe(12);
     const resumed = await engine.resume(run.runId, { budgetEur: 50 });
     expect(resumed).toMatchObject({ status: 'awaiting_gate', currentPhase: 'design' });
+  });
+});
+
+describe('RunEngine · worktree', () => {
+  it('runs code phases and their gates in the run worktree, the rest in the repo', async () => {
+    const worktrees = new FakeWorktrees();
+    const { engine, store, commands, runtime } = await setup(new FakeRuntime(), new FakeCommands(), worktrees);
+    let run = await engine.create('feature', { slug: 'wt' });
+    for (let i = 0; i < 10 && run.status !== 'done'; i++) {
+      run = run.status === 'awaiting_gate' ? await engine.resolveGate(run.runId, { decision: 'approve' }) : await engine.step(run.runId);
+    }
+    expect(run.status).toBe('done');
+    const wt = join(repo, 'wt', run.runId);
+    const cwdOf = (phase: string) => runtime.calls.find((c) => c.phaseId === phase)!.cwd;
+    expect(cwdOf('design')).toBe(repo);
+    expect(cwdOf('implement')).toBe(wt);
+    expect(cwdOf('digest')).toBe(wt);
+    expect(commands.cwds).toEqual([wt]); // npm test
+    expect((await store.loadState(run.runId)).worktree).toEqual({ path: `wt/${run.runId}`, branch: `specflow/${run.runId}`, base: 'abc123' });
+    expect((await store.readEvents(run.runId)).filter((e) => e.type === 'worktree.created')).toHaveLength(1);
+  });
+
+  it('pauses the run with the reason when the worktree cannot be created', async () => {
+    const broken: Worktrees = {
+      ensure: async () => {
+        throw new Error('no es un repo git');
+      },
+      resolve: () => repo,
+    };
+    const { engine } = await setup(new FakeRuntime(), new FakeCommands(), broken);
+    let run = await engine.create('bugfix', { ticket: '7' });
+    run = await engine.step(run.runId);
+    expect(run.status).toBe('paused');
+    expect(run.phases.reproduce).toMatchObject({ status: 'failed', lastError: 'no es un repo git' });
   });
 });
 
