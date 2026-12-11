@@ -17,7 +17,8 @@ Spec: `PROMPT.md` + `specflow-kit/` (docs, mockups, workflows de ejemplo). Uso p
 - [x] H4c — Revisión por tarea con diff, ficheros fuera del diseño, descartar en cascada
 - [x] H4d — Digest con cifras deterministas, copiar como PR, cerrar spec (fusionar/conservar/descartar rama)
 - [ ] H4 — `parallel > 1` real (sub-worktrees por tarea); hoy secuencial
-- [ ] H5 — Editor de workflows, Contexto/hooks, métricas (KPIs del mockup) ← siguiente
+- [ ] H5a — Contexto: editor de `.specflow/context/*.md` + «Aprendido → contexto» del Digest ← siguiente (brief pendiente)
+- [ ] H5 — Editor de workflows, hooks, métricas (KPIs del mockup)
 - [ ] H5 — Aprendido → contexto, «Crear spec con la deuda», «Pedir otro diagrama», diseño final vs. previsto
 
 ## Pendiente de decidir
@@ -29,6 +30,7 @@ Spec: `PROMPT.md` + `specflow-kit/` (docs, mockups, workflows de ejemplo). Uso p
 - 2026-12-11 · run Feature «descuentos» con `claude` real: Captura→fusión en 1,66 €, 13/13 tests; 0 lecturas de `.specflow/runs|worktrees` (33 tool calls)
 
 ## Decisiones cerradas
+- «Aprendido → contexto» propone el texto (editable) y escribe en `context/*.md` solo al confirmar
 - Artefactos en JSON Schema + ajv; zod solo para tipos internos
 - Un solo paquete (`src/core`, `src/extension`, `src/webview`); core sin `vscode`
 - `expect_fail` vive en la gate, no en `options`
