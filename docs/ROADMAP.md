@@ -22,9 +22,11 @@ Spec: `PROMPT.md` + `specflow-kit/` (docs, mockups, workflows de ejemplo). Uso p
 
 ## Pendiente de decidir
 - 🟡 `skills` del YAML aún no se pasan al agente; `jira.read`/`sentry.read` se ignoran (sin MCP)
-- Verificar con la próxima llamada real que `--disallowedTools Read(./.specflow/runs/**)` se respeta
 - 🟡 Bundle del webview 5,7 MB por Mermaid: trocear (añadir `cspSource` a `script-src`) si el arranque del panel molesta
 - 🟡 Comando de gate que no puede ejecutarse (ENOENT): ¿pausar en vez de reintentar/goto? (descartado por ahora)
+
+## Verificado en real
+- 2026-12-11 · run Feature «descuentos» con `claude` real: Captura→fusión en 1,66 €, 13/13 tests; 0 lecturas de `.specflow/runs|worktrees` (33 tool calls)
 
 ## Decisiones cerradas
 - Artefactos en JSON Schema + ajv; zod solo para tipos internos
