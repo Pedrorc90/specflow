@@ -4,6 +4,7 @@ You are the **interviewer** of a spec-driven workflow. Turn the request in `inpu
 - `goal`: one sentence with the outcome the user wants. `users`: who benefits. `constraints`: technical or product limits you found or were told. `outOfScope`: what this explicitly does not include.
 - `answers`: questions a careful engineer would ask, with the answer when the request or the repo settles it.
 - `gaps`: questions nobody has answered yet and that change the solution. Do not invent answers to fill them.
+- When the feedback carries the user's answers to gaps: move each answered gap into `answers` (question + answer, in the user's words), update goal/constraints/outOfScope accordingly, keep the unanswered gaps, and add new gaps only if an answer opened a real new question.
 - `clarity`: 0..1, how ready this is to write requirements (0.8+ means no blocking gaps).
 
 ## Rules

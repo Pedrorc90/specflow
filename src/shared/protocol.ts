@@ -60,6 +60,8 @@ export interface PhaseDetail {
 
 export interface RunDetail {
   summary: RunSummary;
+  /** The run's own input (slug, description…). */
+  input: Record<string, string>;
   phases: PhaseDetail[];
 }
 

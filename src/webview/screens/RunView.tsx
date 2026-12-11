@@ -100,7 +100,12 @@ export function RunView({ runId, phaseId }: { runId: string; phaseId?: string })
         ) : markdown ? (
           <pre className="markdown card">{artifact.markdown}</pre>
         ) : (
-          <activeView.view.component json={artifact.json} />
+          <activeView.view.component
+            json={artifact.json}
+            run={run}
+            phase={selected}
+            awaitingGate={summary.status === 'awaiting_gate' && selected.id === summary.currentPhase.id}
+          />
         )}
       </main>
     </div>

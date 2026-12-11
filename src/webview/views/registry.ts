@@ -1,8 +1,14 @@
 import type { ComponentType } from 'react';
+import type { PhaseDetail, RunDetail } from '../../shared/protocol';
+import { CaptureView } from './CaptureView';
 import { GenericArtifact } from './GenericArtifact';
 
 export interface ArtifactViewProps {
   json: unknown;
+  run: RunDetail;
+  phase: PhaseDetail;
+  /** True when this phase is the run's current one and its gate waits for a human. */
+  awaitingGate: boolean;
 }
 
 export interface ArtifactView {
@@ -13,17 +19,21 @@ export interface ArtifactView {
 /** View ids referenced by workflow YAML (`views: [...]`). Unknown ids fall back to `generic`. */
 const VIEWS: Record<string, ArtifactView> = {
   generic: { label: 'Artefacto', component: GenericArtifact },
+  // One screen covers both ids the feature workflow declares for Captura.
+  interview: { label: 'Entrevista', component: CaptureView },
+  'capture-summary': { label: 'Entrevista', component: CaptureView },
 };
 
 /** Resolves a phase's view list to registered views, deduplicated, never empty. */
 export function resolveViews(ids: string[]): { id: string; view: ArtifactView }[] {
-  const seen = new Set<string>();
   const out: { id: string; view: ArtifactView }[] = [];
   for (const id of ids) {
     const key = VIEWS[id] ? id : 'generic';
-    if (seen.has(key)) continue;
-    seen.add(key);
+    const component = VIEWS[key]!.component;
+    if (out.some((v) => v.view.component === component)) continue;
     out.push({ id: key, view: VIEWS[key]! });
   }
-  return out.length ? out : [{ id: 'generic', view: VIEWS.generic! }];
+  // The raw artifact stays one click away behind every specialised view.
+  if (!out.some((v) => v.id === 'generic')) out.push({ id: 'generic', view: VIEWS.generic! });
+  return out;
 }
