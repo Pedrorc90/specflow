@@ -22,7 +22,6 @@ Spec: `PROMPT.md` + `specflow-kit/` (docs, mockups, workflows de ejemplo). Uso p
 - [ ] H5 — «Crear spec con la deuda», «Pedir otro diagrama», diseño final vs. previsto
 
 ## Pendiente de decidir
-- 🟡 `skills` del YAML aún no se pasan al agente; `jira.read`/`sentry.read` se ignoran (sin MCP)
 - 🟡 Comando de gate que no puede ejecutarse (ENOENT): ¿pausar en vez de reintentar/goto? (descartado por ahora)
 - ⚪ Baja prioridad, puede no hacerse: bundle del webview 5,7 MB por Mermaid; trocear (añadir `cspSource` a `script-src`) solo si el arranque del panel molesta
 
@@ -31,6 +30,7 @@ Spec: `PROMPT.md` + `specflow-kit/` (docs, mockups, workflows de ejemplo). Uso p
 - 2026-12-11 · «Añadir» de H5a sobre el Digest de «descuentos»: escribe en `context/*.md` (existente y nuevo) y la vista Contexto lo lista
 
 ## Decisiones cerradas
+- `skills` del YAML y `jira.read`/`sentry.read`: aplazado a H5 (las 3 skills no existen; hoy solo avisan, no rompen)
 - Contexto se edita en el editor nativo de VS Code; «✓ Añadido» no se persiste en `digest.json` (duplicado posible, se ve en el `.md`)
 - «Aprendido → contexto» propone el texto (editable) y escribe en `context/*.md` solo al confirmar
 - Artefactos en JSON Schema + ajv; zod solo para tipos internos
