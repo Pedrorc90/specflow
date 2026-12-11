@@ -122,7 +122,7 @@ describe('RunEngine · digest and close', () => {
     const digestCall = runtime.calls.find((c) => c.phaseId === 'digest')!;
     expect(digestCall.inputs.branch).toEqual({ name: `specflow/${s.runId}`, base: 'base', files: [{ path: 'since-base.ts', added: 5, removed: 0 }] });
     const digest = (await store.loadArtifact(s.runId, 'digest')) as { stats: unknown; deviations: { designUpdated: boolean }[] };
-    expect(digest.stats).toEqual({ tasks: '2/2', requirements: '2/2', added: 5, removed: 0, files: 1, tests: 6 });
+    expect(digest.stats).toEqual({ tasks: '2/2', requirements: '2/2', added: 5, removed: 0, files: 1, tests: 3 }); // last task's suite count
     expect(digest.deviations[0]!.designUpdated).toBe(false);
   });
 

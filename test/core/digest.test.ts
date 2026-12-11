@@ -12,7 +12,8 @@ const t = (id: number, status: string, files: [string, number, number][] = [], p
 
 describe('digestStats', () => {
   it('counts done tasks, covered requirements, lines, unique files and tests', () => {
-    const impl: ImplementationArtifact = { tasks: [t(1, 'done', [['a.ts', 10, 1], ['b.ts', 2, 0]], 3), t(2, 'done', [['a.ts', 5, 2]], 2)] };
+    // Tests are cumulative per task report (suite after the change): the last done task wins, not the sum.
+    const impl: ImplementationArtifact = { tasks: [t(1, 'done', [['a.ts', 10, 1], ['b.ts', 2, 0]], 3), t(2, 'done', [['a.ts', 5, 2]], 5)] };
     expect(digestStats(plan, impl, reqs)).toEqual({ tasks: '2/2', requirements: '2/2', added: 17, removed: 3, files: 2, tests: 5 });
   });
 

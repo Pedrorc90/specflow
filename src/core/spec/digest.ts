@@ -37,13 +37,15 @@ export function digestStats(
   const done = new Set(impl.tasks.filter((t) => t.status === 'done').map((t) => t.id));
   const covered = requirements.filter((r) => plan.some((t) => done.has(t.id) && t.requirements.includes(r.id)));
   const files = branchFiles ?? mergeFiles(impl.tasks.flatMap((t) => t.files));
+  // Each task reports the whole suite after its change: the last finished task holds the final count.
+  const last = impl.tasks.filter((t) => t.status === 'done').at(-1);
   return {
     tasks: `${planned.filter((t) => done.has(t.id)).length}/${planned.length}`,
     requirements: `${covered.length}/${requirements.length}`,
     added: files.reduce((n, f) => n + f.added, 0),
     removed: files.reduce((n, f) => n + f.removed, 0),
     files: files.length,
-    tests: impl.tasks.reduce((n, t) => n + t.tests.passed, 0),
+    tests: last?.tests.passed ?? 0,
   };
 }
 
