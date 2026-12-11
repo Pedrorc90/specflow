@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { createSpecflow, FakeRuntime, type RunState, type Workflow } from '../core/index.js';
+import { ClaudeCliRuntime, createSpecflow, FakeRuntime, type AgentRuntime, type RunEvent, type RunState, type Workflow } from '../core/index.js';
 import type { RunSummary } from '../shared/protocol.js';
 import { SpecflowPanel, type RpcHandlers } from './specflow-panel.js';
 
@@ -8,7 +8,14 @@ type Specflow = Awaited<ReturnType<typeof createSpecflow>>;
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
   let specflow: Promise<Specflow> | undefined;
   const changed = new vscode.EventEmitter<void>();
-  context.subscriptions.push(changed);
+  const log = vscode.window.createOutputChannel('Specflow · agente');
+  context.subscriptions.push(changed, log);
+
+  const createRuntime = (): AgentRuntime => {
+    const cfg = vscode.workspace.getConfiguration('specflow');
+    if (cfg.get<string>('runtime') === 'fake') return new FakeRuntime();
+    return new ClaudeCliRuntime({ claudePath: cfg.get<string>('claudePath') || 'claude', eurPerUsd: cfg.get<number>('eurPerUsd') ?? 0.9 });
+  };
 
   // Lazily wire the core for the first workspace folder.
   const getSpecflow = (): Promise<Specflow> => {
@@ -17,8 +24,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     specflow ??= createSpecflow({
       repoRoot: folder.uri.fsPath,
       bundledWorkflowsDir: vscode.Uri.joinPath(context.extensionUri, 'workflows').fsPath,
-      runtime: new FakeRuntime(), // real ClaudeAgentRuntime arrives in H3
+      bundledPromptsDir: vscode.Uri.joinPath(context.extensionUri, 'prompts').fsPath,
+      runtime: createRuntime(),
       onChange: () => changed.fire(),
+      onEvent: (runId, e) => logEvent(log, runId, e),
     });
     return specflow;
   };
@@ -28,7 +37,14 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   watcher.onDidChange(() => changed.fire());
   watcher.onDidCreate(() => changed.fire());
   context.subscriptions.push(watcher);
-  context.subscriptions.push(vscode.workspace.onDidChangeConfiguration((e) => e.affectsConfiguration('specflow') && changed.fire()));
+  context.subscriptions.push(
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (!e.affectsConfiguration('specflow')) return;
+      // Runtime settings apply to the next phase that starts; runs already executing keep their runtime.
+      if (['runtime', 'claudePath', 'eurPerUsd'].some((k) => e.affectsConfiguration(`specflow.${k}`))) specflow = undefined;
+      changed.fire();
+    }),
+  );
 
   const handlers: RpcHandlers = {
     listRuns: async () => {
@@ -165,6 +181,15 @@ export async function newRun(sf: Specflow, workflowId?: string): Promise<string 
     input[key] = value.trim();
   }
 
+  const description = await vscode.window.showInputBox({
+    prompt: `${workflow.name}: describe la idea o el bug (lo leen los agentes)`,
+    placeHolder: 'Ej.: los usuarios deben poder entrar con su cuenta de Google…',
+    ignoreFocusOut: true,
+    validateInput: (v) => (v.trim().length >= 10 ? undefined : 'Escribe al menos una frase'),
+  });
+  if (description === undefined) return undefined;
+  input.description = description.trim();
+
   const run = await sf.engine.create(id, input);
   void withProgress(`Running ${run.title}`, () => sf.engine.step(run.runId));
   return run.runId;
@@ -175,4 +200,41 @@ function withProgress<T>(title: string, task: () => Promise<T>): Thenable<T> {
     void vscode.window.showErrorMessage(`Specflow: ${e.message}`);
     throw e;
   });
+}
+
+/** One readable line per event in the "Specflow · agente" output channel. */
+function logEvent(log: vscode.OutputChannel, runId: string, e: RunEvent): void {
+  const time = e.at.slice(11, 19);
+  const where = e.phase ? `${runId} · ${e.phase}` : runId;
+  const detail = (() => {
+    switch (e.type) {
+      case 'agent.tool_call': {
+        const input = e.input as Record<string, unknown> | undefined;
+        const arg = input?.command ?? input?.file_path ?? input?.pattern ?? input?.path ?? '';
+        return `🔧 ${String(e.tool)} ${String(arg)}`.trim();
+      }
+      case 'agent.step':
+        return `💬 ${String(e.text).replace(/\s+/g, ' ').slice(0, 200)}`;
+      case 'agent.permission_denied':
+        return `⛔ denegado ${String(e.tool)} ${JSON.stringify(e.input ?? '')}`;
+      case 'agent.warning':
+        return `⚠ ${String(e.text)}`;
+      case 'agent.tokens':
+        return undefined; // folded into phase cost
+      case 'agent.started':
+        return `▶ agente (intento ${String(e.attempt)}, ${String(e.model)})`;
+      case 'agent.failed':
+        return `✕ ${String(e.error)}`;
+      case 'artifact.invalid':
+        return `✕ salida inválida: ${(e.errors as string[]).join('; ')}`;
+      case 'artifact.saved':
+        return `✓ ${String(e.artifact)} v${String(e.version)}`;
+      case 'gate.evaluated':
+        return `⏸ gate ${String(e.gate)} → ${String(e.result)}${e.reason ? ` (${String(e.reason).split('\n')[0]})` : ''}`;
+      default:
+        return e.type.startsWith('run.') || e.type.startsWith('phase.') ? `· ${e.type}${e.reason ? `: ${String(e.reason)}` : ''}` : undefined;
+    }
+  })();
+  if (detail) log.appendLine(`[${time}] ${where}  ${detail}`);
+  if (e.type === 'agent.started') log.show(true);
 }

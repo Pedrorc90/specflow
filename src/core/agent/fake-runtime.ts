@@ -30,7 +30,8 @@ export class FakeRuntime implements AgentRuntime {
     if (json === undefined) throw new Error(`FakeRuntime has no sample for schema "${schemaId(req)}"`);
 
     req.onEvent({ type: 'tokens', tokensIn: 1000, tokensOut: 500 });
-    return { json, usage: { tokensIn: 1000, tokensOut: 500, costEur: this.costPerCall } };
+    const sessionId = req.resumeSession ?? `fake-${req.phaseId}-${this.calls.length}`;
+    return { json, usage: { tokensIn: 1000, tokensOut: 500, costEur: this.costPerCall }, sessionId };
   }
 }
 

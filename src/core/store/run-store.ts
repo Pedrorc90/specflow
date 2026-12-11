@@ -10,7 +10,11 @@ import type { RunEvent, RunState } from './types.js';
 export class RunStore {
   private eventQueue: Promise<void> = Promise.resolve();
 
-  constructor(readonly root: string) {}
+  /** `listener` sees every appended event (e.g. to stream agent activity to a UI log). */
+  constructor(
+    readonly root: string,
+    private readonly listener?: (runId: string, event: RunEvent) => void,
+  ) {}
 
   runDir(runId: string): string {
     return join(this.root, 'runs', runId);
@@ -44,7 +48,13 @@ export class RunStore {
 
   /** Appends are serialized so fire-and-forget callers (agent events) keep order and never interleave. */
   appendEvent(runId: string, event: Omit<RunEvent, 'at'>): Promise<void> {
-    const line = JSON.stringify({ at: new Date().toISOString(), ...event }) + '\n';
+    const full = { at: new Date().toISOString(), ...event } as RunEvent;
+    const line = JSON.stringify(full) + '\n';
+    try {
+      this.listener?.(runId, full);
+    } catch {
+      // a failing listener must never break persistence
+    }
     const dir = this.runDir(runId);
     this.eventQueue = this.eventQueue
       .catch(() => undefined)

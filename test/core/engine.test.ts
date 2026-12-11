@@ -82,7 +82,7 @@ describe('RunEngine · feature', () => {
     const s = await b.engine.resolveGate(run.runId, { decision: 'approve' });
     expect(s).toMatchObject({ status: 'awaiting_gate', currentPhase: 'design' });
     expect(b.runtime.calls.map((c) => c.phaseId)).toEqual(['design']);
-    expect(Object.keys(b.runtime.calls[0]!.inputs)).toEqual(['requirements']);
+    expect(Object.keys(b.runtime.calls[0]!.inputs)).toEqual(['requirements', 'input']);
   });
 
   it('re-runs a phase interrupted mid-execution', async () => {
@@ -106,6 +106,10 @@ describe('RunEngine · feature', () => {
     expect(s).toMatchObject({ status: 'awaiting_gate', currentPhase: 'requirements' });
     expect(s.phases.requirements!.attempts).toBe(2);
     expect(runtime.calls.at(-1)!.feedback).toBe('Add R3 for logout');
+    // Same phase: the agent resumes its own session and gets the run input.
+    expect(runtime.calls.at(-1)!.resumeSession).toBe(s.phases.requirements!.session);
+    expect(runtime.calls.at(-1)!.resumeSession).toMatch(/^fake-requirements-/);
+    expect(runtime.calls[0]!.inputs.input).toEqual({ slug: 'changes' });
     expect(await store.artifactVersions(run.runId, 'requirements')).toEqual([1]);
   });
 
@@ -168,6 +172,11 @@ describe('RunEngine · bugfix', () => {
     expect(s).toMatchObject({ status: 'awaiting_gate', currentPhase: 'diagnosis' });
     expect(s.phases.fix).toMatchObject({ status: 'pending', failures: 0 });
     expect(runtime.calls.at(-1)!.feedback).toContain('Phase "fix" failed 4 time(s)');
+    // goto re-enters diagnosis with a fresh session; fix retries reused theirs.
+    expect(runtime.calls.at(-1)!.resumeSession).toBeUndefined();
+    const fixCalls = runtime.calls.filter((c) => c.phaseId === 'fix');
+    expect(fixCalls[0]!.resumeSession).toBeUndefined();
+    expect(new Set(fixCalls.slice(1).map((c) => c.resumeSession)).size).toBe(1);
     expect(s.phases.diagnosis!.reentry).toMatchObject({ from: 'fix', failures: 4, reason: expect.stringContaining('npm test exited 1') });
 
     s = await engine.resolveGate(run.runId, { decision: 'approve' });

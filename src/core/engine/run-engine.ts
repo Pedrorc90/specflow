@@ -132,7 +132,12 @@ export class RunEngine {
     await this.save(state);
     await this.event(state.runId, { type: 'phase.started', phase: phase.id, attempt: ps.attempts });
 
-    const result = await this.deps.executor.execute(state.runId, workflow, phase, this.deps.cwd, ps.feedback);
+    const result = await this.deps.executor.execute(state.runId, workflow, phase, this.deps.cwd, {
+      feedback: ps.feedback,
+      sessionId: ps.session,
+      runInput: state.input,
+    });
+    if (result.sessionId) ps.session = result.sessionId;
     state.usage.costEur = round(state.usage.costEur + result.costEur);
     state.usage.tokensIn += result.tokensIn;
     state.usage.tokensOut += result.tokensOut;
@@ -207,6 +212,7 @@ export class RunEngine {
       s.status = 'pending';
       s.failures = 0;
       delete s.pendingGate;
+      delete s.session; // re-entered phases start a fresh session: no discarded reasoning carried over
     }
     state.phases[goto]!.feedback = gotoFeedback;
     state.phases[goto]!.reentry = { from: phase.id, failures, reason, at: this.now().toISOString() };

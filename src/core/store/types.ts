@@ -28,6 +28,8 @@ export interface PhaseState {
   feedback?: string;
   /** Set when a later phase's on_fail.goto sent the run back here; cleared when this phase passes. */
   reentry?: { from: string; failures: number; reason?: string; at: string };
+  /** Agent provider session for this phase; resumed on retries and change requests, dropped on goto. */
+  session?: string;
 }
 
 export interface Usage {

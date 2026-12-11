@@ -20,27 +20,44 @@ export interface PhaseExecutorDeps {
   schemas: SchemaRegistry;
   context: ContextProvider;
   modelAliases?: Record<string, string>;
+  /** Prompts shipped with the extension; `<root>/prompts/<role>.md` overrides them. */
+  bundledPromptsDir?: string;
+}
+
+export interface ExecuteOptions {
+  /** Feedback for the first attempt (gate failure, human change request). */
+  feedback?: string;
+  /** Provider session of this phase, resumed so the agent remembers earlier attempts. */
+  sessionId?: string;
+  /** The run's own input (slug, description…), given to the agent as `input`. */
+  runInput?: Record<string, string>;
 }
 
 export type PhaseRun =
-  | { ok: true; artifact: unknown; version: number; attempts: number; costEur: number; tokensIn: number; tokensOut: number }
-  | { ok: false; error: string; attempts: number; costEur: number; tokensIn: number; tokensOut: number };
+  | { ok: true; artifact: unknown; version: number; attempts: number; costEur: number; tokensIn: number; tokensOut: number; sessionId?: string }
+  | { ok: false; error: string; attempts: number; costEur: number; tokensIn: number; tokensOut: number; sessionId?: string };
 
 /** Builds the agent request for one phase, validates the output against its schema (retrying with feedback) and saves it. */
 export class PhaseExecutor {
   constructor(private readonly deps: PhaseExecutorDeps) {}
 
-  async execute(runId: string, workflow: Workflow, phase: Phase, cwd: string, feedback?: string): Promise<PhaseRun> {
+  async execute(runId: string, workflow: Workflow, phase: Phase, cwd: string, options: ExecuteOptions = {}): Promise<PhaseRun> {
     const { runtime, store, schemas } = this.deps;
     const outputSchema = schemas.get(phase.output.schema);
     const inputs = await this.resolveInputs(runId, phase);
+    if (options.runInput && Object.keys(options.runInput).length) inputs.input = options.runInput;
+    const shellAllow = [
+      ...(Array.isArray(phase.options.shell_allow) ? phase.options.shell_allow.map(String) : []),
+      ...(phase.gate.type === 'command' && phase.gate.command ? [phase.gate.command] : []),
+    ];
     const systemPrompt = await this.loadPrompt(phase.agent.role);
     const aliases = { ...DEFAULT_MODEL_ALIASES, ...this.deps.modelAliases };
     const modelName = phase.agent.model ?? workflow.defaults.model;
     const model = aliases[modelName] ?? modelName;
 
     let usage = { costEur: 0, tokensIn: 0, tokensOut: 0 };
-    let lastFeedback = feedback;
+    let lastFeedback = options.feedback;
+    let sessionId = options.sessionId;
     const maxAttempts = workflow.defaults.max_retries + 1;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -55,13 +72,16 @@ export class PhaseExecutor {
           systemPrompt,
           inputs,
           tools: phase.tools,
+          shellAllow,
           skills: phase.skills,
           cwd,
           outputSchema,
           feedback: lastFeedback,
+          resumeSession: sessionId,
           onEvent: (e) => void store.appendEvent(runId, { phase: phase.id, ...e, type: `agent.${e.type}` }).catch(() => undefined),
         });
         json = result.json;
+        sessionId = result.sessionId ?? sessionId;
         usage = {
           costEur: usage.costEur + result.usage.costEur,
           tokensIn: usage.tokensIn + result.usage.tokensIn,
@@ -70,21 +90,21 @@ export class PhaseExecutor {
       } catch (e) {
         const error = `agent error: ${(e as Error).message}`;
         await store.appendEvent(runId, { type: 'agent.failed', phase: phase.id, attempt, error });
-        return { ok: false, error, attempts: attempt, ...usage };
+        return { ok: false, error, attempts: attempt, ...usage, sessionId };
       }
 
       const validation = schemas.validate(phase.output.schema, json);
       if (validation.ok) {
         const version = await store.saveArtifact(runId, phase.output.artifact, json, renderMarkdown(phase.name, json));
         await store.appendEvent(runId, { type: 'artifact.saved', phase: phase.id, artifact: phase.output.artifact, version });
-        return { ok: true, artifact: json, version, attempts: attempt, ...usage };
+        return { ok: true, artifact: json, version, attempts: attempt, ...usage, sessionId };
       }
 
       lastFeedback = `Your previous output did not match the "${phase.output.schema}" schema:\n- ${validation.errors.join('\n- ')}`;
       await store.appendEvent(runId, { type: 'artifact.invalid', phase: phase.id, attempt, errors: validation.errors });
     }
 
-    return { ok: false, error: lastFeedback ?? 'invalid output', attempts: maxAttempts, ...usage };
+    return { ok: false, error: lastFeedback ?? 'invalid output', attempts: maxAttempts, ...usage, sessionId };
   }
 
   private async resolveInputs(runId: string, phase: Phase): Promise<Record<string, unknown>> {
@@ -97,7 +117,8 @@ export class PhaseExecutor {
   }
 
   private async loadPrompt(role: string): Promise<string> {
-    const custom = await readFile(join(this.deps.root, 'prompts', `${role}.md`), 'utf8').catch(() => undefined);
+    const read = (dir?: string) => (dir ? readFile(join(dir, `${role}.md`), 'utf8').catch(() => undefined) : Promise.resolve(undefined));
+    const custom = (await read(join(this.deps.root, 'prompts'))) ?? (await read(this.deps.bundledPromptsDir));
     return custom ?? `You are the "${role}" agent of a spec-driven workflow. Return only a JSON artifact that matches the output schema.`;
   }
 }
