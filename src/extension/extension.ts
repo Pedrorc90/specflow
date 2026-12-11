@@ -160,6 +160,27 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         void vscode.window.showInformationMessage(`«${path}» todavía no existe (lo creará la implementación).`);
       }
     },
+    listContext: async () => (await getSpecflow()).context.list(),
+    openContext: async ({ file }) => {
+      const sf = await getSpecflow();
+      const uri = vscode.Uri.file(sf.context.path(file));
+      try {
+        await vscode.workspace.fs.stat(uri);
+      } catch {
+        await vscode.workspace.fs.writeFile(uri, new Uint8Array());
+      }
+      await vscode.window.showTextDocument(uri, { viewColumn: vscode.ViewColumn.Beside });
+    },
+    appendContext: async ({ file, text }) => {
+      const sf = await getSpecflow();
+      try {
+        await sf.context.append(file, text);
+      } catch (e) {
+        void vscode.window.showErrorMessage((e as Error).message);
+        throw e;
+      }
+      void vscode.window.showInformationMessage(`Añadido a ${vscode.workspace.asRelativePath(sf.context.path(file))}.`);
+    },
   };
 
   const open = () => SpecflowPanel.show(context.extensionUri, handlers, changed.event);

@@ -5,6 +5,7 @@ import { RunsTable } from '../components/RunsTable';
 import { formatEur, StatTile } from '../components/ui';
 import { WorkflowCatalog } from '../components/WorkflowCatalog';
 import { call, onHostMessage } from '../rpc';
+import { navigate } from '../router';
 
 const WEEK_MS = 7 * 86_400_000;
 const ACTIVE = new Set<RunSummary['status']>(['running', 'awaiting_gate', 'paused']);
@@ -60,6 +61,9 @@ export function Factory({ runs }: { runs: RunSummary[] }) {
         </button>
         <button type="button" className="nav-item" onClick={() => document.getElementById('runs')?.scrollIntoView({ behavior: 'smooth' })}>
           Runs <span className="muted">{runs.length}</span>
+        </button>
+        <button type="button" className="nav-item" onClick={() => navigate('/context')}>
+          Contexto
         </button>
         <span className="grow" />
         {budget !== undefined && (

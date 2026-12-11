@@ -161,6 +161,7 @@ button.runs-row:last-child { border-bottom: 0; }
 .changes-popover { position: absolute; top: calc(100% + 8px); right: 0; width: 380px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
 textarea { font: inherit; color: var(--vscode-input-foreground, var(--sf-text)); background: var(--vscode-input-background, var(--sf-bg)); border: 1px solid var(--vscode-input-border, var(--sf-border)); border-radius: 6px; padding: 8px; resize: vertical; }
 textarea:focus { outline: 1px solid var(--sf-accent); }
+select { font: inherit; color: var(--vscode-dropdown-foreground, var(--sf-text)); background: var(--vscode-dropdown-background, var(--sf-bg)); border: 1px solid var(--vscode-dropdown-border, var(--sf-border)); border-radius: 6px; padding: 2px 6px; }
 button:disabled { opacity: 0.5; cursor: default; }
 
 .run-main { padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; max-width: 1100px; }

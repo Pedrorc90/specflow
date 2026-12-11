@@ -37,12 +37,13 @@ export async function createSpecflow(o: SpecflowOptions) {
   await registry.loadDir(join(root, 'workflows'));
   const store = new RunStore(root, o.onEvent);
   const schemas = new SchemaRegistry();
-  const executor = new PhaseExecutor({ root, runtime: o.runtime, store, schemas, context: new ContextProvider(root), modelAliases: o.modelAliases, bundledPromptsDir: o.bundledPromptsDir });
+  const context = new ContextProvider(root);
+  const executor = new PhaseExecutor({ root, runtime: o.runtime, store, schemas, context, modelAliases: o.modelAliases, bundledPromptsDir: o.bundledPromptsDir });
   const commands = o.commands ?? new NodeCommandRunner();
   const gates = new DefaultGateEvaluator(commands);
   const worktrees = o.worktrees === null ? undefined : (o.worktrees ?? new GitWorktrees(o.repoRoot, commands));
   const engine = new RunEngine({ registry, store, executor, gates, cwd: o.repoRoot, worktrees, onChange: o.onChange });
-  return { engine, registry, store, schemas, worktrees };
+  return { engine, registry, store, schemas, worktrees, context };
 }
 
 export * from './agent/runtime.js';

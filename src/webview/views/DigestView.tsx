@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { DigestArtifact } from '../../core/spec/digest';
 import { StatTile } from '../components/ui';
 import { call } from '../rpc';
@@ -85,19 +85,7 @@ export function DigestView({ json, run }: ArtifactViewProps) {
             </ul>
           )}
         </div>
-        {d.learnings.length > 0 && (
-          <div className="card">
-            <h2>Aprendido → contexto</h2>
-            <ul className="gaps">
-              {d.learnings.map((l, i) => (
-                <li key={i} className="small">
-                  «{l.text}» <span className="muted xsmall">→ {l.targetContextFile}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="muted xsmall">Se podrá añadir a los ficheros de contexto con un clic en H5.</p>
-          </div>
-        )}
+        {d.learnings.length > 0 && <Learnings learnings={d.learnings} />}
       </section>
 
       <aside className="split-side">
@@ -117,6 +105,70 @@ export function DigestView({ json, run }: ArtifactViewProps) {
         <List title="Riesgos" items={d.risks} tone="warn" empty="✓ Ninguno señalado" />
       </aside>
     </div>
+  );
+}
+
+/** Learnings proposed by the agent: editable text + target file; written to context/ only on «Añadir». */
+function Learnings({ learnings }: { learnings: DigestArtifact['learnings'] }) {
+  const [files, setFiles] = useState<string[]>([]);
+  useEffect(() => {
+    call('listContext').then(setFiles, () => setFiles([]));
+  }, []);
+
+  return (
+    <div className="card">
+      <h2>Aprendido → contexto</h2>
+      <p className="muted xsmall">Revisa el texto: lo que añadas lo recibirá el agente en todos los runs.</p>
+      <ul className="gaps">
+        {learnings.map((l, i) => (
+          <Learning key={i} learning={l} files={files} onAdded={(f) => setFiles((fs) => (fs.includes(f) ? fs : [...fs, f].sort()))} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Learning({ learning, files, onAdded }: { learning: DigestArtifact['learnings'][number]; files: string[]; onAdded: (file: string) => void }) {
+  const proposed = learning.targetContextFile.replace(/^context\//, '');
+  const [text, setText] = useState(learning.text);
+  const [file, setFile] = useState(proposed);
+  const [state, setState] = useState<'idle' | 'busy' | 'added'>('idle');
+  const options = files.includes(proposed) ? files : [proposed, ...files];
+
+  const add = () => {
+    setState('busy');
+    call('appendContext', { file, text }).then(
+      () => {
+        setState('added');
+        onAdded(file);
+      },
+      () => setState('idle'),
+    );
+  };
+
+  return (
+    <li className="small">
+      <textarea rows={2} value={text} disabled={state !== 'idle'} onChange={(e) => setText(e.target.value)} />
+      <div className="row">
+        <span className="muted xsmall">→</span>
+        <select value={file} disabled={state !== 'idle'} onChange={(e) => setFile(e.target.value)}>
+          {options.map((f) => (
+            <option key={f} value={f}>
+              {f}
+              {files.includes(f) ? '' : ' (nuevo)'}
+            </option>
+          ))}
+        </select>
+        <span className="grow" />
+        {state === 'added' ? (
+          <span className="tone-ok xsmall">✓ Añadido</span>
+        ) : (
+          <button type="button" className="secondary small-btn" disabled={state === 'busy' || !text.trim()} onClick={add}>
+            Añadir
+          </button>
+        )}
+      </div>
+    </li>
   );
 }
 

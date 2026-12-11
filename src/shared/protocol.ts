@@ -52,6 +52,12 @@ export interface RpcMethods {
   openArtifact: { params: { runId: string; artifact: string }; result: void };
   /** Opens a repo-relative file (e.g. a design component's file) in the editor. */
   openFile: { params: { path: string }; result: void };
+  /** `.md` file names in `.specflow/context/`, sorted. */
+  listContext: { params: void; result: string[] };
+  /** Opens `.specflow/context/<file>` in the editor (creates it empty if missing). */
+  openContext: { params: { file: string }; result: void };
+  /** Appends a confirmed learning to `.specflow/context/<file>`; rejects on an invalid name. */
+  appendContext: { params: { file: string; text: string }; result: void };
 }
 
 export interface TaskDiff {
