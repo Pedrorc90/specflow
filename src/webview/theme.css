@@ -242,3 +242,29 @@ pre.markdown { margin: 0; color: var(--sf-text); }
 .task-running { border-color: var(--sf-accent); }
 .task details ul { margin: 4px 0 0; padding-left: 18px; }
 @media (max-width: 900px) { .split { grid-template-columns: 1fr; } .split-side { position: static; } }
+
+/* ---- Diseño ---- */
+.design { display: grid; grid-template-columns: 240px minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
+.design-left, .design-right { display: flex; flex-direction: column; gap: 12px; position: sticky; top: 64px; }
+.design-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.design h2 { margin-bottom: 8px; }
+.diagram-list { display: flex; flex-direction: column; gap: 6px; }
+.diagram-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--sf-border); background: transparent; color: inherit; cursor: pointer; }
+.diagram-pick[aria-selected='true'] { border-color: var(--sf-accent); background: color-mix(in srgb, var(--sf-accent) 12%, transparent); }
+.decisions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.files { list-style: none; margin: 6px 0 0; padding: 0; }
+.mono { font-family: var(--vscode-editor-font-family, monospace); }
+.chip-warn { background: var(--sf-warn-bg); color: var(--sf-warn); }
+.mermaid-host { overflow-x: auto; padding: 8px 0; }
+.mermaid-host svg { max-width: 100%; height: auto; }
+.mermaid-host g.node.clickable { cursor: pointer; }
+.mermaid-host g.node.clickable:hover > * { filter: brightness(1.25); }
+.mermaid-host g.node.done > rect { stroke: var(--sf-ok) !important; }
+.mermaid-host g.node.running > rect { stroke: var(--sf-accent) !important; }
+.mermaid-host g.node.new > rect { stroke-dasharray: 5 4 !important; }
+.legend { display: flex; gap: 14px; margin-top: 6px; }
+.lg::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; border: 2px solid var(--sf-border); border-radius: 2px; }
+.lg-done::before { border-color: var(--sf-ok); }
+.lg-running::before { border-color: var(--sf-accent); }
+.lg-new::before { border-style: dashed; }
+@media (max-width: 1100px) { .design { grid-template-columns: 1fr; } .design-left, .design-right { position: static; } }

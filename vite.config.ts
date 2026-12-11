@@ -10,7 +10,8 @@ export default defineConfig({
     sourcemap: true,
     rollupOptions: {
       input: 'src/webview/main.tsx',
-      output: { entryFileNames: 'main.js', assetFileNames: 'main[extname]' },
+      // Mermaid lazy-loads its diagram types; one file keeps the CSP/asset setup simple.
+      output: { entryFileNames: 'main.js', assetFileNames: 'main[extname]', inlineDynamicImports: true },
     },
   },
 });

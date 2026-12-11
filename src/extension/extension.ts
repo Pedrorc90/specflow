@@ -110,6 +110,18 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       const doc = await vscode.workspace.openTextDocument(store.artifactPath(runId, artifact, 'md'));
       await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.Beside, preview: true });
     },
+    openFile: async ({ path }) => {
+      const root = vscode.workspace.workspaceFolders?.[0]?.uri;
+      if (!root) return;
+      const uri = vscode.Uri.joinPath(root, path);
+      // Never leave the workspace: the path comes from an LLM-written artifact.
+      if (!uri.fsPath.toLowerCase().startsWith(root.fsPath.toLowerCase())) return;
+      try {
+        await vscode.window.showTextDocument(uri, { viewColumn: vscode.ViewColumn.Beside, preview: true });
+      } catch {
+        void vscode.window.showInformationMessage(`«${path}» todavía no existe (lo creará la implementación).`);
+      }
+    },
   };
 
   const open = () => SpecflowPanel.show(context.extensionUri, handlers, changed.event);

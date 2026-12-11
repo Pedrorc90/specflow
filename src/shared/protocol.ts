@@ -41,6 +41,8 @@ export interface RpcMethods {
   resolveGate: { params: { runId: string; decision: 'approve' | 'request_changes'; note?: string }; result: void };
   resumeRun: { params: { runId: string }; result: void };
   openArtifact: { params: { runId: string; artifact: string }; result: void };
+  /** Opens a repo-relative file (e.g. a design component's file) in the editor. */
+  openFile: { params: { path: string }; result: void };
 }
 
 export interface PhaseDetail {

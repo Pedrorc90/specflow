@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import type { PhaseDetail, RunDetail } from '../../shared/protocol';
 import { CaptureView } from './CaptureView';
+import { DesignView } from './DesignView';
 import { GenericArtifact } from './GenericArtifact';
 import { RequirementsView } from './RequirementsView';
 import { TasksView } from './TasksView';
@@ -27,6 +28,9 @@ const VIEWS: Record<string, ArtifactView> = {
   'requirements-cards': { label: 'Requisitos', component: RequirementsView },
   'capture-coverage': { label: 'Requisitos', component: RequirementsView },
   'context-conflicts': { label: 'Requisitos', component: RequirementsView },
+  diagrams: { label: 'Diseño', component: DesignView },
+  'design-impact': { label: 'Diseño', component: DesignView },
+  'design-risks': { label: 'Diseño', component: DesignView },
   'spec-overview': { label: 'Spec', component: TasksView },
   'tasks-board': { label: 'Spec', component: TasksView },
 };
