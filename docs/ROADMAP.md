@@ -5,7 +5,7 @@ Spec: `PROMPT.md` + `specflow-kit/` (docs, mockups, workflows de ejemplo). Uso p
 ## Hitos
 - [x] H1 — Motor y modelo: loader YAML, expr `auto_if`, esquemas JSON (ajv), RunStore, RunEngine, FakeRuntime, demo (`npm run demo -- feature|bugfix`)
 - [x] H2 — Extensión y UI base: comandos, webview React (Factory, vista de run, stepper, GateBar, vista genérica)
-- [ ] H2 — Smoke test con `@vscode/test-electron`
+- [x] H2 — Smoke test con `@vscode/test-electron` (`npm run test:smoke`: activación + 3 comandos)
 - [x] H3a — ClaudeCliRuntime (`claude -p`), prompts por rol, sesión por fase, log «Specflow · agente»
 - [x] H3b — Pantalla Captura: responder los `gaps` en la UI (rehace la fase en la misma sesión)
 - [x] H3c — Vistas Requisitos y Tareas; trazabilidad captura→req→tarea en `core/spec/coverage.ts`
@@ -22,10 +22,10 @@ Spec: `PROMPT.md` + `specflow-kit/` (docs, mockups, workflows de ejemplo). Uso p
 - [ ] H5 — «Crear spec con la deuda», «Pedir otro diagrama», diseño final vs. previsto
 
 ## Pendiente de decidir
-- 🟡 Siguiente: H2 smoke test (`@vscode/test-electron`, ~45 min)
+- 🟡 Siguiente: H3 plantillas `.md.hbs`
 - 🟡 `skills` del YAML aún no se pasan al agente; `jira.read`/`sentry.read` se ignoran (sin MCP)
-- 🟡 Bundle del webview 5,7 MB por Mermaid: trocear (añadir `cspSource` a `script-src`) si el arranque del panel molesta
 - 🟡 Comando de gate que no puede ejecutarse (ENOENT): ¿pausar en vez de reintentar/goto? (descartado por ahora)
+- ⚪ Baja prioridad, puede no hacerse: bundle del webview 5,7 MB por Mermaid; trocear (añadir `cspSource` a `script-src`) solo si el arranque del panel molesta
 
 ## Verificado en real
 - 2026-12-11 · run Feature «descuentos» con `claude` real: Captura→fusión en 1,66 €, 13/13 tests; 0 lecturas de `.specflow/runs|worktrees` (33 tool calls)
