@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ArtifactPayload, PhaseDetail, RunDetail } from '../../shared/protocol';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 import { GateBar } from '../components/GateBar';
 import { PhaseStepper } from '../components/PhaseStepper';
 import { runStatus } from '../components/ui';
@@ -100,12 +101,23 @@ export function RunView({ runId, phaseId }: { runId: string; phaseId?: string })
         ) : markdown ? (
           <pre className="markdown card">{artifact.markdown}</pre>
         ) : (
-          <activeView.view.component
-            json={artifact.json}
-            run={run}
-            phase={selected}
-            awaitingGate={summary.status === 'awaiting_gate' && selected.id === summary.currentPhase.id}
-          />
+          <ErrorBoundary
+            key={`${selected.id}:${activeView.id}:${selected.attempts}`}
+            fallback={
+              activeView.id !== 'generic' && (
+                <button type="button" className="secondary small-btn" onClick={() => setViewId('generic')}>
+                  Ver el artefacto en bruto
+                </button>
+              )
+            }
+          >
+            <activeView.view.component
+              json={artifact.json}
+              run={run}
+              phase={selected}
+              awaitingGate={summary.status === 'awaiting_gate' && selected.id === summary.currentPhase.id}
+            />
+          </ErrorBoundary>
         )}
       </main>
     </div>

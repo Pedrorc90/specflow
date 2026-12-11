@@ -39,7 +39,7 @@ export function CaptureView({ json, run, phase, awaitingGate }: ArtifactViewProp
   return (
     <div className="capture">
       <section className="chat" aria-label="Entrevista">
-        {run.input.description && <Bubble who="user">{run.input.description}</Bubble>}
+        {run.input?.description && <Bubble who="user">{run.input.description}</Bubble>}
         {capture.answers.map((qa, i) => (
           <div key={i} className="qa">
             <Bubble who="agent">{qa.question}</Bubble>

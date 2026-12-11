@@ -2,6 +2,8 @@ import type { ComponentType } from 'react';
 import type { PhaseDetail, RunDetail } from '../../shared/protocol';
 import { CaptureView } from './CaptureView';
 import { GenericArtifact } from './GenericArtifact';
+import { RequirementsView } from './RequirementsView';
+import { TasksView } from './TasksView';
 
 export interface ArtifactViewProps {
   json: unknown;
@@ -22,6 +24,11 @@ const VIEWS: Record<string, ArtifactView> = {
   // One screen covers both ids the feature workflow declares for Captura.
   interview: { label: 'Entrevista', component: CaptureView },
   'capture-summary': { label: 'Entrevista', component: CaptureView },
+  'requirements-cards': { label: 'Requisitos', component: RequirementsView },
+  'capture-coverage': { label: 'Requisitos', component: RequirementsView },
+  'context-conflicts': { label: 'Requisitos', component: RequirementsView },
+  'spec-overview': { label: 'Spec', component: TasksView },
+  'tasks-board': { label: 'Spec', component: TasksView },
 };
 
 /** Resolves a phase's view list to registered views, deduplicated, never empty. */
