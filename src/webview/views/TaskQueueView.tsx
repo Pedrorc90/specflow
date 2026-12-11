@@ -1,5 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Task } from '../../core/spec/coverage';
+import { filesOutsideDesign } from '../../core/spec/deviations';
+import type { DesignArtifact } from '../../core/spec/diagrams';
+import type { TaskDiff } from '../../shared/protocol';
+import { DiffView } from '../components/DiffView';
+import { call } from '../rpc';
 import type { ArtifactViewProps } from './registry';
 import { useRunArtifact } from './useRunArtifact';
 
@@ -26,12 +31,16 @@ const STATUS: Record<Status, { icon: string; text: string; tone: string }> = {
 export function TaskQueueView({ json, run }: ArtifactViewProps) {
   const impl = (json as { tasks: ImplTask[] }).tasks;
   const plan = useRunArtifact<{ items: Task[] }>(run.summary.runId, 'tasks')?.items ?? [];
+  const design = useRunArtifact<DesignArtifact>(run.summary.runId, 'design');
+  const [tab, setTab] = useState<'summary' | 'diff'>('summary');
   const titleOf = (id: number) => plan.find((t) => t.id === id)?.title ?? (id > 1000 ? 'Corrección tras fallo de la gate' : `Tarea ${id}`);
   const subject = run.summary.pendingGate?.subject ?? '';
   const inReview = subject.startsWith('task:') ? Number(subject.slice(5)) : undefined;
   const [selected, setSelected] = useState<number>();
   const current = impl.find((t) => t.id === (selected ?? inReview)) ?? impl.find((t) => t.status === 'running') ?? [...impl].reverse().find((t) => t.status === 'done') ?? impl[0];
   const done = impl.filter((t) => t.status === 'done').length;
+  const outside = current && design ? filesOutsideDesign(current.files, design) : [];
+  const diff = useTaskDiff(run.summary.runId, tab === 'diff' ? current : undefined);
 
   return (
     <div className="split split-left">
@@ -76,6 +85,14 @@ export function TaskQueueView({ json, run }: ArtifactViewProps) {
                 {current.id > 1000 ? '↻' : current.id} · {titleOf(current.id)}
               </h2>
               <span className={`small tone-${STATUS[current.status].tone}`}>{STATUS[current.status].text}</span>
+              <div className="tabs" role="tablist">
+                <button type="button" role="tab" className="tab" aria-selected={tab === 'summary'} onClick={() => setTab('summary')}>
+                  Resumen
+                </button>
+                <button type="button" role="tab" className="tab" aria-selected={tab === 'diff'} onClick={() => setTab('diff')}>
+                  Diff
+                </button>
+              </div>
             </div>
             {current.status === 'review' && <p className="small tone-warn">Revisa los cambios y acepta la tarea o pide cambios desde la barra superior.</p>}
             <div className="stats">
@@ -85,6 +102,19 @@ export function TaskQueueView({ json, run }: ArtifactViewProps) {
             </div>
           </div>
 
+          {tab === 'diff' && (
+            <div className="card">
+              {diff === undefined ? (
+                <p className="muted small">Cargando diff…</p>
+              ) : diff === null ? (
+                <p className="muted small">Esta tarea todavía no tiene commit en la rama del run.</p>
+              ) : (
+                <DiffView diff={diff.diff} worktreePath={diff.worktreePath} outside={outside} />
+              )}
+            </div>
+          )}
+
+          {tab === 'summary' && (
           <div className="card">
             <h2>Ficheros</h2>
             {current.files.length === 0 ? (
@@ -94,6 +124,7 @@ export function TaskQueueView({ json, run }: ArtifactViewProps) {
                 {current.files.map((f) => (
                   <li key={f.path} className="row small">
                     <span className="mono grow">{f.path}</span>
+                    {outside.includes(f.path) && <span className="chip chip-warn">fuera del diseño</span>}
                     <span className="tone-ok">+{f.added}</span>
                     <span className="tone-err">−{f.removed}</span>
                   </li>
@@ -102,9 +133,16 @@ export function TaskQueueView({ json, run }: ArtifactViewProps) {
             )}
           </div>
 
-          {current.deviations.length > 0 && (
+          )}
+
+          {tab === 'summary' && (current.deviations.length > 0 || outside.length > 0) && (
             <div className="card">
               <h2>Desvíos del diseño</h2>
+              {outside.length > 0 && (
+                <p className="small tone-warn">
+                  ⚠ Tocó {outside.length} fichero(s) que ningún componente del diseño menciona: <span className="mono">{outside.join(', ')}</span>
+                </p>
+              )}
               <ul className="gaps">
                 {current.deviations.map((d, i) => (
                   <li key={i} className="small">
@@ -135,4 +173,24 @@ function Stat({ label, value, tone, hint }: { label: string; value: string; tone
       {hint && <div className="xsmall tone-warn">{hint}</div>}
     </div>
   );
+}
+
+/** Loads a task's diff when asked; reloads when the task gets a new commit (its files change). */
+function useTaskDiff(runId: string, task: ImplTask | undefined): TaskDiff | null | undefined {
+  const [diff, setDiff] = useState<TaskDiff | null>();
+  const key = task ? `${task.id}:${task.status}:${task.files.map((f) => `${f.path}${f.added}${f.removed}`).join()}` : '';
+  useEffect(() => {
+    if (!task) return;
+    let alive = true;
+    setDiff(undefined);
+    call('getTaskDiff', { runId, taskId: task.id }).then(
+      (d) => alive && setDiff(d),
+      () => alive && setDiff(null),
+    );
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runId, key]);
+  return diff;
 }

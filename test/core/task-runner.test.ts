@@ -57,6 +57,13 @@ class Worktree implements Worktrees {
     this.commits.push(message);
     return this.head();
   }
+  resets: string[] = [];
+  async diff() {
+    return '';
+  }
+  async resetTo(_info: WorktreeInfo, commit: string) {
+    this.resets.push(commit);
+  }
   async numstat(_: WorktreeInfo, from: string) {
     return [{ path: `since-${from}.ts`, added: 5, removed: 0 }];
   }
@@ -129,6 +136,36 @@ describe('RunEngine · implement task by task', () => {
     s = await engine.resolveGate(s.runId, { decision: 'approve' });
     expect(s.phases.implement!.pendingGate).toMatchObject({ subject: 'task:2' });
     expect(s.phases.implement!.attempts).toBe(1);
+  });
+
+  it('review_each: flags files outside the design in the gate reason', async () => {
+    const { engine } = await setup();
+    const s = await toImplement(engine);
+    expect(s.phases.implement!.pendingGate!.reason).toBe('1 fichero(s) fuera del diseño'); // since-c0.ts
+  });
+
+  it('discarding a task resets the branch to its base and discards its dependents', async () => {
+    const { engine, runtime, worktrees, store } = await setup();
+    let s = await toImplement(engine);
+    s = await engine.resolveGate(s.runId, { decision: 'discard' });
+
+    expect(worktrees.resets).toEqual(['c0']);
+    expect(s.phases.implement!.tasks).toMatchObject({ 1: { status: 'discarded' }, 2: { status: 'discarded', discardedBecause: 1 } });
+    expect(implementCalls(runtime)).toHaveLength(1); // task 2 never ran
+    expect(s.status).toBe('done'); // nothing left: phase gate (npm test) then digest
+    const impl = (await store.loadArtifact(s.runId, 'implementation')) as { tasks: { id: number; status: string; files: unknown[] }[] };
+    expect(impl.tasks.map((t) => [t.id, t.status, t.files.length])).toEqual([
+      [1, 'discarded', 0],
+      [2, 'discarded', 0],
+    ]);
+    expect((await store.readEvents(s.runId)).find((e) => e.type === 'task.discarded')).toMatchObject({ task: 1, cascade: [2] });
+  });
+
+  it('refuses to discard a whole phase', async () => {
+    const { engine } = await setup();
+    const run = await engine.create('feature', { slug: 'x' });
+    const s = await engine.step(run.runId); // waits at requirements
+    await expect(engine.resolveGate(s.runId, { decision: 'discard' })).rejects.toThrow(/Only a task/);
   });
 
   it('stops for a human when the agent reports the task as blocked', async () => {

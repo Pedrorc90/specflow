@@ -99,8 +99,21 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     },
     resolveGate: async ({ runId, decision, note }) => {
       const sf = await getSpecflow();
-      const gate = decision === 'approve' ? { decision } : { decision, note: note?.trim() || 'Cambios solicitados' };
-      void withProgress(decision === 'approve' ? 'Aprobado, continuando…' : 'Rehaciendo la fase…', () => sf.engine.resolveGate(runId, gate)).then(undefined, () => undefined);
+      const gate = decision === 'request_changes' ? { decision, note: note?.trim() || 'Cambios solicitados' } : { decision };
+      const label = { approve: 'Aprobado, continuando…', request_changes: 'Rehaciendo…', discard: 'Descartando la tarea…' }[decision];
+      void withProgress(label, () => sf.engine.resolveGate(runId, gate)).then(undefined, (e: Error) => void vscode.window.showErrorMessage(e.message));
+    },
+    getTaskDiff: async ({ runId, taskId }) => {
+      const sf = await getSpecflow();
+      const state = await sf.store.loadState(runId);
+      const ts = Object.values(state.phases).find((p) => p.tasks?.[String(taskId)])?.tasks?.[String(taskId)];
+      if (!sf.worktrees || !state.worktree || !ts?.base || !ts.commit) return null;
+      return {
+        diff: await sf.worktrees.diff(state.worktree, ts.base, ts.commit),
+        worktreePath: state.worktree.path,
+        base: ts.base,
+        commit: ts.commit,
+      };
     },
     resumeRun: async ({ runId }) => {
       const sf = await getSpecflow();

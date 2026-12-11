@@ -27,6 +27,10 @@ export interface Worktrees {
   commit(info: WorktreeInfo, message: string): Promise<string>;
   /** Lines added/removed per file between `from` and HEAD. */
   numstat(info: WorktreeInfo, from: string): Promise<{ path: string; added: number; removed: number }[]>;
+  /** Unified diff between two commits of the worktree. */
+  diff(info: WorktreeInfo, from: string, to: string): Promise<string>;
+  /** Moves the run branch back to `commit`, dropping everything after it (only ever used on the run branch). */
+  resetTo(info: WorktreeInfo, commit: string): Promise<void>;
 }
 
 export class WorktreeError extends Error {}
@@ -123,6 +127,14 @@ export class GitWorktrees implements Worktrees {
       });
   }
 
+  diff(info: WorktreeInfo, from: string, to: string): Promise<string> {
+    return this.git(['diff', '--no-color', '--find-renames', from, to], this.resolve(info), false);
+  }
+
+  async resetTo(info: WorktreeInfo, commit: string): Promise<void> {
+    await this.git(['reset', '--hard', '-q', commit], this.resolve(info));
+  }
+
   /** Keeps the nested worktrees out of `git status` without touching the user's .gitignore. */
   private async excludeWorktreesDir(): Promise<void> {
     const rel = await this.git(['rev-parse', '--git-path', 'info/exclude']);
@@ -133,7 +145,7 @@ export class GitWorktrees implements Worktrees {
     await appendFile(file, `${current && !current.endsWith('\n') ? '\n' : ''}# specflow\n${line}\n`);
   }
 
-  private git(args: string[], cwd = this.repoRoot): Promise<string> {
+  private git(args: string[], cwd = this.repoRoot, trim = true): Promise<string> {
     return new Promise((done, fail) => {
       const child = spawn('git', args, { cwd, windowsHide: true });
       let out = '';
@@ -142,7 +154,7 @@ export class GitWorktrees implements Worktrees {
       child.stderr.on('data', (d) => (err += d));
       child.on('error', (e) => fail(new WorktreeError(`No se pudo ejecutar git: ${e.message}`)));
       child.on('close', (code) =>
-        code === 0 ? done(out.trim()) : fail(new WorktreeError(`git ${args.join(' ')} → ${code}: ${err.trim() || out.trim()}`)),
+        code === 0 ? done(trim ? out.trim() : out) : fail(new WorktreeError(`git ${args.join(' ')} → ${code}: ${err.trim() || out.trim()}`)),
       );
     });
   }

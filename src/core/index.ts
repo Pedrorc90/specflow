@@ -42,7 +42,7 @@ export async function createSpecflow(o: SpecflowOptions) {
   const gates = new DefaultGateEvaluator(commands);
   const worktrees = o.worktrees === null ? undefined : (o.worktrees ?? new GitWorktrees(o.repoRoot, commands));
   const engine = new RunEngine({ registry, store, executor, gates, cwd: o.repoRoot, worktrees, onChange: o.onChange });
-  return { engine, registry, store, schemas };
+  return { engine, registry, store, schemas, worktrees };
 }
 
 export * from './agent/runtime.js';

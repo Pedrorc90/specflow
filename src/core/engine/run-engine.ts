@@ -7,6 +7,8 @@ import type { RunStore } from '../store/run-store.js';
 import type { PhaseState, RunState, TaskReport } from '../store/types.js';
 import type { Worktrees } from '../git/worktree.js';
 import type { Task } from '../spec/coverage.js';
+import { filesOutsideDesign } from '../spec/deviations.js';
+import type { DesignArtifact } from '../spec/diagrams.js';
 import type { GateEvaluator } from './gates.js';
 import { renderMarkdown } from './markdown.js';
 import { addFixupTask, composeImplementation, isTaskPhase, nextTask } from './task-runner.js';
@@ -29,7 +31,11 @@ export interface RunEngineDeps {
 
 const CODE_PHASES: ReadonlySet<string> = new Set(['implement', 'digest']);
 
-export type GateDecision = { decision: 'approve' } | { decision: 'request_changes'; note: string };
+export type GateDecision =
+  | { decision: 'approve' }
+  | { decision: 'request_changes'; note: string }
+  /** Task gates only: drop the task's commits and every task that depends on it. */
+  | { decision: 'discard' };
 
 /**
  * State machine per run: pending → running → awaiting_gate → passed/failed → next.
@@ -117,7 +123,22 @@ export class RunEngine {
       const ts = ps.tasks?.[taskId];
       if (!ts) throw new Error(`Run "${runId}" has no task ${taskId}`);
       ps.status = 'running'; // continue the task loop
-      if (decision.decision === 'approve') {
+      if (decision.decision === 'discard') {
+        const plan = ((await this.deps.store.loadArtifact(runId, 'tasks')) as { items: Task[] }).items;
+        // The task under review is always the tip of the run branch: resetting to its base drops only its work.
+        if (this.deps.worktrees && state.worktree && ts.base) await this.deps.worktrees.resetTo(state.worktree, ts.base);
+        ts.status = 'discarded';
+        ts.files = [];
+        delete ts.commit;
+        const cascade = dependentsOf(Number(taskId), plan).filter((id) => {
+          const s = (ps.tasks![String(id)] ??= { status: 'pending', attempts: 0 });
+          if (s.status === 'done' || s.status === 'discarded') return false;
+          s.status = 'discarded';
+          s.discardedBecause = Number(taskId);
+          return true;
+        });
+        await this.event(runId, { type: 'task.discarded', phase: phase.id, task: Number(taskId), cascade, by });
+      } else if (decision.decision === 'approve') {
         ts.status = 'done';
         await this.event(runId, { type: 'task.accepted', phase: phase.id, task: Number(taskId), by });
       } else {
@@ -133,6 +154,8 @@ export class RunEngine {
       ps.gate = { result: 'pass', by, at };
       await this.event(runId, { type: 'gate.resolved', phase: phase.id, result: 'pass', by });
       await this.advance(state, workflow, phase);
+    } else if (decision.decision === 'discard') {
+      throw new Error('Only a task can be discarded, not a whole phase');
     } else {
       // "Request changes" re-runs the same phase with the note as feedback; it does not count as on_fail.
       ps.gate = { result: 'fail', by, at, note: decision.note };
@@ -228,12 +251,12 @@ export class RunEngine {
       await this.event(state.runId, { type: 'task.finished', phase: phase.id, task: task.id, status: ts.report.status, commit: ts.commit });
 
       if (ts.status === 'review') {
-        const deviations = ts.report.deviations.length;
+        const outside = await this.filesOutsideDesign(state.runId, ts.files ?? []);
         ps.status = 'awaiting_gate';
         ps.pendingGate = {
           type: 'human',
           subject: `task:${task.id}`,
-          reason: blocked ? `Bloqueada: ${ts.report.summary}` : deviations ? `${deviations} desvío(s) del diseño` : undefined,
+          reason: blocked ? `Bloqueada: ${ts.report.summary}` : deviationReason(ts.report.deviations.length, outside.length),
         };
         state.status = 'awaiting_gate';
         await this.save(state);
@@ -248,6 +271,11 @@ export class RunEngine {
 
     await saveImplementation();
     return { artifact: composeImplementation(plan, ps.tasks) };
+  }
+
+  private async filesOutsideDesign(runId: string, files: { path: string }[]): Promise<string[]> {
+    if (!(await this.deps.store.hasArtifact(runId, 'design'))) return [];
+    return filesOutsideDesign(files, (await this.deps.store.loadArtifact(runId, 'design')) as DesignArtifact);
   }
 
   /** Code phases work in the run's worktree (created on first use); the rest in the repo. */
@@ -423,6 +451,21 @@ function phaseById(workflow: Workflow, id: string): Phase {
   const phase = workflow.phases.find((p) => p.id === id);
   if (!phase) throw new Error(`Phase "${id}" not found in workflow "${workflow.id}"`);
   return phase;
+}
+
+/** Transitive dependents of a task in the plan. */
+function dependentsOf(id: number, plan: Task[]): number[] {
+  const out = new Set<number>();
+  const visit = (of: number) => {
+    for (const t of plan) if (t.dependsOn.includes(of) && !out.has(t.id)) (out.add(t.id), visit(t.id));
+  };
+  visit(id);
+  return [...out];
+}
+
+function deviationReason(declared: number, outside: number): string | undefined {
+  const parts = [declared && `${declared} desvío(s) declarado(s)`, outside && `${outside} fichero(s) fuera del diseño`].filter(Boolean);
+  return parts.length ? parts.join(' · ') : undefined;
 }
 
 const overBudget = (s: RunState) => s.usage.budgetEur !== undefined && s.usage.costEur > s.usage.budgetEur;

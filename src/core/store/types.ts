@@ -59,6 +59,8 @@ export interface TaskState {
   commit?: string;
   files?: { path: string; added: number; removed: number }[];
   report?: TaskReport;
+  /** Discarded automatically because the task it depends on was discarded. */
+  discardedBecause?: number;
   /** Engine-created task that fixes a failed phase gate (not in tasks.json). */
   fixup?: { title: string; acceptance: string[] };
 }

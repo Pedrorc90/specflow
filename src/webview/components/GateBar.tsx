@@ -4,7 +4,7 @@ import { call } from '../rpc';
 
 /** Actions for the run's pending gate. Always acts on the current phase, whichever phase is being viewed. */
 export function GateBar({ run, onToggleMarkdown, markdown }: { run: RunDetail; onToggleMarkdown?: () => void; markdown: boolean }) {
-  const [mode, setMode] = useState<'idle' | 'changes' | 'sent'>('idle');
+  const [mode, setMode] = useState<'idle' | 'changes' | 'discard' | 'sent'>('idle');
   const [note, setNote] = useState('');
   const { summary, phases } = run;
   const index = phases.findIndex((p) => p.id === summary.currentPhase.id);
@@ -13,7 +13,7 @@ export function GateBar({ run, onToggleMarkdown, markdown }: { run: RunDetail; o
   const subject = summary.pendingGate?.subject ?? '';
   const taskId = subject.startsWith('task:') ? subject.slice('task:'.length) : undefined;
 
-  const send = (decision: 'approve' | 'request_changes') => {
+  const send = (decision: 'approve' | 'request_changes' | 'discard') => {
     setMode('sent');
     void call('resolveGate', { runId: summary.runId, decision, note: decision === 'request_changes' ? note : undefined });
     setNote('');
@@ -34,6 +34,16 @@ export function GateBar({ run, onToggleMarkdown, markdown }: { run: RunDetail; o
           <button type="button" className="secondary small-btn" aria-expanded={mode === 'changes'} onClick={() => setMode(mode === 'changes' ? 'idle' : 'changes')}>
             Pedir cambios
           </button>
+          {taskId &&
+            (mode === 'discard' ? (
+              <button type="button" className="danger small-btn" title="Deshace sus cambios en la rama del run y descarta las tareas que dependen de ella" onClick={() => send('discard')}>
+                ¿Seguro? Descartar
+              </button>
+            ) : (
+              <button type="button" className="secondary small-btn" onClick={() => setMode('discard')}>
+                Descartar tarea
+              </button>
+            ))}
           <button type="button" className="primary small-btn" onClick={() => send('approve')}>
             {taskId ? `Aceptar tarea ${taskId}` : next ? `Aprobar → ${next.name}` : 'Aprobar y cerrar'}
           </button>

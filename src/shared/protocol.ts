@@ -39,11 +39,21 @@ export interface RpcMethods {
   getRun: { params: { runId: string }; result: RunDetail };
   getArtifact: { params: { runId: string; artifact: string }; result: ArtifactPayload | null };
   /** Returns immediately; the engine keeps running in the host and progress arrives as `runsChanged`. */
-  resolveGate: { params: { runId: string; decision: 'approve' | 'request_changes'; note?: string }; result: void };
+  resolveGate: { params: { runId: string; decision: 'approve' | 'request_changes' | 'discard'; note?: string }; result: void };
+  /** Unified diff of one task (base..commit in the run worktree); null before it produced a commit. */
+  getTaskDiff: { params: { runId: string; taskId: number }; result: TaskDiff | null };
   resumeRun: { params: { runId: string }; result: void };
   openArtifact: { params: { runId: string; artifact: string }; result: void };
   /** Opens a repo-relative file (e.g. a design component's file) in the editor. */
   openFile: { params: { path: string }; result: void };
+}
+
+export interface TaskDiff {
+  diff: string;
+  /** Repo-relative worktree folder, to open the task's files from the run branch. */
+  worktreePath: string;
+  base: string;
+  commit: string;
 }
 
 export interface PhaseDetail {
