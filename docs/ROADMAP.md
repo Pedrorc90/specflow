@@ -24,6 +24,7 @@ Spec: `PROMPT.md` + `specflow-kit/` (docs, mockups, workflows de ejemplo). Uso p
 
 ## Pendiente de decidir
 - 🟡 Comando de gate que no puede ejecutarse (ENOENT): ¿pausar en vez de reintentar/goto? (descartado por ahora)
+- 🟡 Digest de Refactor: `stats.requirements` sale «0/0» (`digestStats` solo cuenta `requirements`, no los `P…` del análisis)
 - 🟡 `npm test` como comando de gate: ¿configurable por proyecto (Java/Maven en el futuro)? Hoy fijo en los 3 workflows
 - ⚪ Baja prioridad, puede no hacerse: bundle del webview 5,7 MB por Mermaid; trocear (añadir `cspSource` a `script-src`) solo si el arranque del panel molesta
 
