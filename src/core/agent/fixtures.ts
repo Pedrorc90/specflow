@@ -113,4 +113,32 @@ export const SAMPLE_ARTIFACTS: Record<string, Record<string, unknown>> = {
     actual: 'UTC dates',
     testFile: 'test/export/csv.repro.test.ts',
   },
+  'refactor-analysis': {
+    schema: 'refactor-analysis@1',
+    target: 'Exportación CSV',
+    files: ['src/export/csv.ts'],
+    goal: 'Separar el formateo de fechas de la generación del CSV para poder testearlo',
+    problems: [
+      {
+        id: 'P1',
+        title: 'Formateo de fechas mezclado con la escritura',
+        description: 'toCsv() formatea fechas inline en un bucle de 80 líneas',
+        files: ['src/export/csv.ts'],
+        severity: 'medium',
+      },
+    ],
+    behaviourToPreserve: ['El CSV conserva el orden y nombre de columnas', 'Las fechas salen en ISO UTC'],
+    currentCoverage: 'Sin tests sobre src/export',
+    risks: ['Separadores con comas en los valores'],
+    outOfScope: ['Exportación a Excel'],
+  },
+  'safety-net': {
+    schema: 'safety-net@1',
+    summary: 'Tests de caracterización del CSV actual',
+    tests: [{ file: 'test/export/csv.characterization.test.ts', covers: ['El CSV conserva el orden y nombre de columnas', 'Las fechas salen en ISO UTC'] }],
+    uncovered: [],
+    testCommand: 'npm test',
+    passed: 4,
+    failed: 0,
+  },
 };

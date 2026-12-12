@@ -2,6 +2,7 @@
  * H1 demo: runs a bundled workflow with FakeRuntime in a temp repo, approving every human gate.
  *   npm run demo -- feature
  *   npm run demo -- bugfix
+ *   npm run demo -- refactor
  */
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

@@ -1,0 +1,18 @@
+# {{title}}
+
+{{summary}}
+
+**Resultado:** {{passed}} ✓ · {{failed}} ✗ · `{{testCommand}}`
+
+| Test | Comportamientos cubiertos |
+|---|---|
+{{#each tests}}
+| `{{file}}` | {{#each covers}}{{this}}{{#unless @last}}; {{/unless}}{{/each}} |
+{{/each}}
+{{#if uncovered.length}}
+
+## ⚠ Sin cubrir
+{{#each uncovered}}
+- {{this}}
+{{/each}}
+{{/if}}

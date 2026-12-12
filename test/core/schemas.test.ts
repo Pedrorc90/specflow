@@ -10,6 +10,12 @@ describe('SchemaRegistry', () => {
     expect(registry.validate(id, SAMPLE_ARTIFACTS[id])).toEqual({ ok: true });
   });
 
+  it('rejects refactor problems with a requirement id', () => {
+    const analysis = SAMPLE_ARTIFACTS['refactor-analysis'] as { problems: Record<string, unknown>[] };
+    const bad = { ...analysis, problems: [{ ...analysis.problems[0], id: 'R1' }] };
+    expect(registry.validate('refactor-analysis', bad).ok).toBe(false);
+  });
+
   it('accepts id@version and file-name references', () => {
     expect(registry.has('design@1')).toBe(true);
     expect(registry.has('diagnosis.schema.json')).toBe(true);

@@ -1,0 +1,75 @@
+id: refactor
+version: 1
+name: Refactor seguro
+description: Mejorar la estructura sin cambiar el comportamiento, con tests de caracterización antes de tocar nada.
+run_naming: "refactor-{{input.slug}}"
+
+defaults:
+  model: claude-sonnet
+  max_retries: 2
+  budget_eur: 6
+
+worktree: { setup: "npm install" }
+
+phases:
+  - id: analysis
+    name: Análisis
+    kind: generate
+    agent: { role: refactor-analyst }
+    inputs: [context/*]
+    tools: [fs.read, search]
+    output: { artifact: analysis, schema: refactor-analysis, markdown: refactor-analysis.md.hbs }
+    views: [generic]
+    gate: { type: human }
+
+  - id: safety-net
+    name: Red de seguridad
+    kind: implement
+    agent: { role: characterizer }
+    inputs: [analysis, context/*]
+    tools: [fs.read, fs.write, shell.allowlisted]
+    output: { artifact: safety-net, schema: safety-net, markdown: safety-net.md.hbs }
+    views: [generic]
+    gate: { type: command, command: "npm test" }
+    on_fail: { retry: 2 }
+
+  - id: proposal
+    name: Propuesta
+    kind: generate
+    agent: { role: refactor-architect, model: claude-opus }
+    inputs: [analysis, safety-net, context/*]
+    tools: [fs.read, search]
+    output: { artifact: design, schema: design, markdown: design.md.hbs }
+    views: [diagrams, design-impact, design-risks]
+    gate: { type: human }
+
+  - id: tasks
+    name: Tareas
+    kind: plan
+    agent: { role: refactor-planner }
+    inputs: [analysis, design]
+    output: { artifact: tasks, schema: tasks, markdown: tasks.md.hbs }
+    views: [spec-overview, tasks-board]
+    gate: { type: human }
+
+  - id: implement
+    name: Implementación
+    kind: implement
+    agent: { role: implementer }
+    inputs: [analysis, safety-net, design, tasks, context/*]
+    tools: [fs.read, fs.write, shell.allowlisted]
+    output: { artifact: implementation, schema: implementation, markdown: implementation.md.hbs }
+    views: [task-queue, diff-review, agent-activity]
+    gate: { type: command, command: "npm test" }
+    options: { mode: review_each }
+    on_fail: { retry: 3, goto: proposal }
+
+  - id: digest
+    name: Digest
+    kind: digest
+    agent: { role: digester }
+    inputs: [analysis, safety-net, design, tasks, implementation]
+    tools: [git.diff]
+    output: { artifact: digest, schema: digest, markdown: digest.md.hbs }
+    views: [digest]
+    gate: { type: none }

@@ -1,0 +1,38 @@
+# {{title}}
+
+**Objetivo:** {{target}} — {{goal}}
+
+## Ficheros
+{{#each files}}
+- `{{this}}`
+{{else}}
+_(ninguno)_
+{{/each}}
+
+## Problemas
+{{#each problems}}
+- **{{id}} · {{title}}** ({{severity}}) — {{description}}{{#each files}} `{{this}}`{{/each}}
+{{else}}
+_(ninguno)_
+{{/each}}
+
+## Comportamiento a preservar
+{{#each behaviourToPreserve}}
+- {{this}}
+{{/each}}
+
+**Cobertura actual:** {{currentCoverage}}
+
+## Riesgos
+{{#each risks}}
+- {{this}}
+{{else}}
+_(ninguno)_
+{{/each}}
+
+## Fuera de alcance
+{{#each outOfScope}}
+- {{this}}
+{{else}}
+_(nada)_
+{{/each}}

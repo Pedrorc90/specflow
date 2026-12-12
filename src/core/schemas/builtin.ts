@@ -152,5 +152,35 @@ export const BUILTIN_SCHEMAS: Record<string, S> = {
     },
     ['summary', 'steps', 'expected', 'actual', 'testFile'],
   ),
+
+  // Refactor workflow: what to restructure and which observable behaviour must survive it.
+  'refactor-analysis': artifact('refactor-analysis', {
+    target: str,
+    files: strArr,
+    goal: str,
+    problems: arr(
+      obj({
+        id: { type: 'string', pattern: '^P\\d+$' },
+        title: str,
+        description: str,
+        files: strArr,
+        severity: { enum: ['high', 'medium', 'low'] },
+      }),
+    ),
+    behaviourToPreserve: strArr,
+    currentCoverage: str,
+    risks: strArr,
+    outOfScope: strArr,
+  }),
+
+  // Characterization tests written before the refactor; `covers` cites entries of behaviourToPreserve.
+  'safety-net': artifact('safety-net', {
+    summary: str,
+    tests: arr(obj({ file: str, covers: strArr })),
+    uncovered: strArr,
+    testCommand: str,
+    passed: int,
+    failed: int,
+  }),
 };
 

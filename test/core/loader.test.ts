@@ -5,7 +5,7 @@ import { loadWorkflow } from '../../src/core/workflow/loader.js';
 const read = (name: string) => readFileSync(new URL(`../../workflows/${name}`, import.meta.url), 'utf8');
 
 describe('loadWorkflow', () => {
-  it.each(['feature.yaml', 'bugfix.yaml'])('loads bundled %s', (file) => {
+  it.each(['feature.yaml', 'bugfix.yaml', 'refactor.yaml'])('loads bundled %s', (file) => {
     const r = loadWorkflow(read(file));
     expect(r.ok, JSON.stringify(!r.ok && r.errors)).toBe(true);
   });
