@@ -18,11 +18,13 @@ Spec: `PROMPT.md` + `specflow-kit/` (docs, mockups, workflows de ejemplo). Uso p
 - [x] H4d — Digest con cifras deterministas, copiar como PR, cerrar spec (fusionar/conservar/descartar rama)
 - [ ] H4 — `parallel > 1` real (sub-worktrees por tarea); hoy secuencial
 - [x] H5a — Contexto: vista `.specflow/context/*.md` (abre en editor nativo) + «Aprendido → contexto» del Digest con confirmación
+- [x] H5b — Workflow `refactor` («Refactor seguro»): análisis → red de seguridad (tests de caracterización) → propuesta (`design`) → tareas → implementación → digest; sin vistas ni motor nuevos salvo el commit de fase
 - [ ] H5 — Editor de workflows, hooks, métricas (KPIs del mockup)
 - [ ] H5 — «Crear spec con la deuda», «Pedir otro diagrama», diseño final vs. previsto
 
 ## Pendiente de decidir
 - 🟡 Comando de gate que no puede ejecutarse (ENOENT): ¿pausar en vez de reintentar/goto? (descartado por ahora)
+- 🟡 `npm test` como comando de gate: ¿configurable por proyecto (Java/Maven en el futuro)? Hoy fijo en los 3 workflows
 - ⚪ Baja prioridad, puede no hacerse: bundle del webview 5,7 MB por Mermaid; trocear (añadir `cspSource` a `script-src`) solo si el arranque del panel molesta
 
 ## Verificado en real
@@ -46,6 +48,7 @@ Spec: `PROMPT.md` + `specflow-kit/` (docs, mockups, workflows de ejemplo). Uso p
 - Gates por fase, no por requisito: dudas/huecos se responden con una nota que rehace la fase
 - Mermaid (dependencia) para diagramas; el LLM nunca escribe Mermaid
 - git por CLI (sin simple-git); `node_modules` vía `worktree.setup`, no enlazado
+- Fases de código sin tareas (`reproduce`, `fix`, `safety-net`) se commitean al pasar su gate (`phase.committed`): descartar tareas no las borra
 - Tareas en secuencia; el agente informa (`task-report`), el motor compone `implementation` y las cifras del digest
 - Gate de fase fallida con el plan terminado → tarea de corrección (id 1001+)
 - Descartar tarea = reset de la rama a su base + dependientes descartados en cascada
