@@ -426,6 +426,13 @@ export class RunEngine {
   private async advance(state: RunState, workflow: Workflow, phase: Phase): Promise<void> {
     state.phases[phase.id]!.status = 'passed';
     delete state.phases[phase.id]!.reentry;
+    // Task phases commit per task; any other code phase is checkpointed here, so a later task reset
+    // (discard) can never drop its work. With nothing to commit, `commit` just returns HEAD.
+    const wt = this.deps.worktrees;
+    if (wt && state.worktree && phase.kind === 'implement' && !isTaskPhase(phase)) {
+      const commit = await wt.commit(state.worktree, `specflow: ${phase.name}`);
+      await this.event(state.runId, { type: 'phase.committed', phase: phase.id, commit });
+    }
     const index = workflow.phases.indexOf(phase);
     const next = phase.next ?? workflow.phases[index + 1]?.id;
     await this.event(state.runId, { type: 'phase.passed', phase: phase.id, next: next ?? null });

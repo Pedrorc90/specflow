@@ -278,6 +278,15 @@ describe('RunEngine · bugfix', () => {
     expect(s.phases.diagnosis!.reentry).toBeUndefined();
   });
 
+  it('commits reproduce when it passes its gate', async () => {
+    const worktrees = new FakeWorktrees();
+    const { engine, store } = await setup(undefined, new FakeCommands({ 'npm test -- --run repro': [1] }), worktrees);
+    const run = await engine.create('bugfix', { ticket: '9' });
+    await engine.step(run.runId);
+    expect(worktrees.commits).toEqual(['specflow: Reproducir']);
+    expect((await store.readEvents(run.runId)).find((e) => e.type === 'phase.committed')).toMatchObject({ phase: 'reproduce', commit: 'sha1' });
+  });
+
   it('stops goto loops with the execution guard', async () => {
     const commands = new FakeCommands({ 'npm test -- --run repro': [1], 'npm test': [1] });
     const runtime = new FakeRuntime(0).script('diagnosis', ...Array(20).fill(withField('diagnosis', { confidence: 0.95 })));
@@ -285,5 +294,37 @@ describe('RunEngine · bugfix', () => {
     const run = await engine.create('bugfix', { ticket: 'loop' });
     const s = await engine.step(run.runId);
     expect(s.status).toBe('failed');
+  });
+});
+
+describe('RunEngine · refactor', () => {
+  it('runs end to end with the fake runtime', async () => {
+    const { engine, store, commands } = await setup();
+    const run = await engine.create('refactor', { slug: 'CSV export' });
+    expect(run.title).toBe('refactor-CSV export');
+    let s = await engine.step(run.runId);
+    for (let i = 0; i < 10 && s.status === 'awaiting_gate'; i++) s = await engine.resolveGate(run.runId, { decision: 'approve' });
+    expect(s.status).toBe('done');
+    expect(commands.calls).toEqual(['npm test', 'npm test']); // safety-net, implement
+    expect(Object.values(s.phases).every((p) => p.status === 'passed')).toBe(true);
+    const files = await readdir(join(store.runDir(run.runId), 'artifacts'));
+    for (const a of ['analysis', 'safety-net', 'design', 'tasks', 'implementation', 'digest']) expect(files).toContain(`${a}.json`);
+  });
+
+  it('commits the safety net before the first task, so discarding task 1 keeps it', async () => {
+    const worktrees = new FakeWorktrees();
+    const { engine } = await setup(undefined, undefined, worktrees);
+    const run = await engine.create('refactor', { slug: 'net' });
+    let s = await engine.step(run.runId); // analysis gate
+    for (const phase of ['analysis', 'proposal', 'tasks']) {
+      expect(s.currentPhase).toBe(phase);
+      s = await engine.resolveGate(run.runId, { decision: 'approve' });
+    }
+    expect(worktrees.commits[0]).toBe('specflow: Red de seguridad');
+    expect(s.phases.implement!.tasks!['1']!.base).toBe('sha1'); // HEAD with the safety-net commit
+
+    s = await engine.resolveGate(run.runId, { decision: 'discard' }); // task 1 (task 2 depends on it)
+    expect(worktrees.resets).toEqual(['sha1']);
+    expect(s.status).toBe('done');
   });
 });
