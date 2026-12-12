@@ -26,6 +26,7 @@ Spec: `PROMPT.md` + `specflow-kit/` (docs, mockups, workflows de ejemplo). Uso p
 - ⚪ Baja prioridad, puede no hacerse: bundle del webview 5,7 MB por Mermaid; trocear (añadir `cspSource` a `script-src`) solo si el arranque del panel molesta
 
 ## Verificado en real
+- 2026-12-12 · Plantillas `.md.hbs`: run Feature en la extensión (runtime `fake`, repo sandbox) hasta Digest; los `.md` salen de `templates/`
 - 2026-12-11 · run Feature «descuentos» con `claude` real: Captura→fusión en 1,66 €, 13/13 tests; 0 lecturas de `.specflow/runs|worktrees` (33 tool calls)
 - 2026-12-11 · «Añadir» de H5a sobre el Digest de «descuentos»: escribe en `context/*.md` (existente y nuevo) y la vista Contexto lo lista
 
