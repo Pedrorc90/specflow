@@ -7,7 +7,7 @@ export class NodeCommandRunner implements CommandRunner {
 
   run(command: string, cwd: string): Promise<{ exitCode: number; output: string }> {
     return new Promise((resolve) => {
-      const child = spawn(command, { cwd, shell: true, timeout: this.timeoutMs });
+      const child = spawn(command, { cwd, shell: true, timeout: this.timeoutMs, windowsHide: true });
       let output = '';
       child.stdout.on('data', (d) => (output += d));
       child.stderr.on('data', (d) => (output += d));

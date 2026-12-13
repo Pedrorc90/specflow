@@ -95,6 +95,12 @@ export class RunEngine {
 
   /** Continue a run from disk: re-runs an interrupted phase, un-pauses a paused run. Pending gates stay pending. */
   async resume(runId: string, options: { budgetEur?: number } = {}): Promise<RunState> {
+    await this.unpause(runId, options);
+    return this.step(runId);
+  }
+
+  /** The persisted half of `resume`: marks a paused run as running without executing it (hosts that schedule `step`). */
+  async unpause(runId: string, options: { budgetEur?: number } = {}): Promise<RunState> {
     const state = await this.deps.store.loadState(runId);
     if (options.budgetEur !== undefined) state.usage.budgetEur = options.budgetEur;
     if (state.status === 'paused') {
@@ -102,10 +108,16 @@ export class RunEngine {
       await this.save(state);
       await this.event(runId, { type: 'run.resumed' });
     }
-    return this.step(runId);
+    return state;
   }
 
   async resolveGate(runId: string, decision: GateDecision, by = 'human'): Promise<RunState> {
+    await this.applyGate(runId, decision, by);
+    return this.step(runId);
+  }
+
+  /** The persisted half of `resolveGate`: records the decision without executing what comes next. */
+  async applyGate(runId: string, decision: GateDecision, by = 'human'): Promise<RunState> {
     const workflow = await this.workflowOf(runId);
     const state = await this.deps.store.loadState(runId);
     const phase = phaseById(workflow, state.currentPhase);
@@ -147,7 +159,7 @@ export class RunEngine {
         await this.event(runId, { type: 'task.changes_requested', phase: phase.id, task: Number(taskId), by, note: decision.note });
       }
       await this.save(state);
-      return this.step(runId);
+      return state;
     }
 
     if (decision.decision === 'approve') {
@@ -164,7 +176,7 @@ export class RunEngine {
       await this.event(runId, { type: 'gate.resolved', phase: phase.id, result: 'changes_requested', by, note: decision.note });
       await this.save(state);
     }
-    return this.step(runId);
+    return state;
   }
 
   async cancel(runId: string): Promise<RunState> {
