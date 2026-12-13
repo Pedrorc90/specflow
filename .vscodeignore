@@ -1,0 +1,10 @@
+# Ship only what the extension loads at runtime.
+**
+!package.json
+!dist/extension.cjs
+!dist/webview/main.js
+!dist/webview/main.css
+!media/**
+!prompts/**
+!templates/**
+!workflows/**
