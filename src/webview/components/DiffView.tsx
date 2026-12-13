@@ -65,7 +65,7 @@ const STATUS_LABEL: Record<FileDiff['status'], string> = {
 };
 
 /** Unified diff, one collapsible block per file. `outside` marks files no design component lists. */
-export function DiffView({ diff, worktreePath, outside = [] }: { diff: string; worktreePath: string; outside?: string[] }) {
+export function DiffView({ repoId, diff, worktreePath, outside = [] }: { repoId: string; diff: string; worktreePath: string; outside?: string[] }) {
   const files = parseUnifiedDiff(diff);
   if (!files.length) return <p className="muted small">La tarea no cambió ningún fichero.</p>;
   return (
@@ -89,7 +89,7 @@ export function DiffView({ diff, worktreePath, outside = [] }: { diff: string; w
                   className="link xsmall"
                   onClick={(e) => {
                     e.preventDefault();
-                    void call('openFile', { path: `${worktreePath}/${f.path}` });
+                    void call('openFile', { repoId, path: `${worktreePath}/${f.path}` });
                   }}
                 >
                   abrir

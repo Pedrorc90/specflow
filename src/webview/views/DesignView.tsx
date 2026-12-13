@@ -7,12 +7,11 @@ import type { ArtifactViewProps } from './registry';
 import { useRunArtifact } from './useRunArtifact';
 
 /** Diagrams derived from design.json (suggested by content, never drawn by the LLM) plus decisions, impact and risks. */
-export function DesignView({ json, run }: ArtifactViewProps) {
+export function DesignView({ json, runRef }: ArtifactViewProps) {
   const design = json as DesignArtifact;
-  const runId = run.summary.runId;
-  const requirements = useRunArtifact<RequirementsArtifact>(runId, 'requirements');
-  const tasks = useRunArtifact<{ items: Task[] }>(runId, 'tasks');
-  const implementation = useRunArtifact<{ tasks: { id: number; status: string }[] }>(runId, 'implementation');
+  const requirements = useRunArtifact<RequirementsArtifact>(runRef, 'requirements');
+  const tasks = useRunArtifact<{ items: Task[] }>(runRef, 'tasks');
+  const implementation = useRunArtifact<{ tasks: { id: number; status: string }[] }>(runRef, 'implementation');
 
   const suggestions = useMemo(() => suggestDiagrams(design), [design]);
   const [diagramId, setDiagramId] = useState<string>();
@@ -108,7 +107,7 @@ export function DesignView({ json, run }: ArtifactViewProps) {
               <ul className="files">
                 {component.files.map((f) => (
                   <li key={f}>
-                    <button type="button" className="link small mono" onClick={() => void call('openFile', { path: f })}>
+                    <button type="button" className="link small mono" onClick={() => void call('openFile', { repoId: runRef.repoId, path: f })}>
                       {f}
                     </button>
                   </li>

@@ -5,13 +5,14 @@ import { GateBar } from '../components/GateBar';
 import { PhaseStepper } from '../components/PhaseStepper';
 import { runStatus } from '../components/ui';
 import { Link } from '../link';
+import { factoryPath, type RunRef } from '../router';
 import { call, onHostMessage } from '../rpc';
 import { resolveViews } from '../views/registry';
 
-function useRunDetail(runId: string) {
+function useRunDetail({ repoId, runId }: RunRef) {
   const [run, setRun] = useState<RunDetail>();
   const [error, setError] = useState<string>();
-  const load = useCallback(() => call('getRun', { runId }).then((r) => (setRun(r), setError(undefined)), (e: Error) => setError(e.message)), [runId]);
+  const load = useCallback(() => call('getRun', { repoId, runId }).then((r) => (setRun(r), setError(undefined)), (e: Error) => setError(e.message)), [repoId, runId]);
   useEffect(() => {
     void load();
     return onHostMessage((m) => {
@@ -21,29 +22,30 @@ function useRunDetail(runId: string) {
   return { run, error };
 }
 
-function useArtifact(runId: string, phase: PhaseDetail | undefined) {
+function useArtifact({ repoId, runId }: RunRef, phase: PhaseDetail | undefined) {
   const [artifact, setArtifact] = useState<ArtifactPayload | null>();
   // Reload when the phase is re-executed (attempts) or changes status.
   const key = phase ? `${phase.id}:${phase.attempts}:${phase.status}` : '';
   useEffect(() => {
     if (!phase) return;
     setArtifact(undefined);
-    void call('getArtifact', { runId, artifact: phase.artifact }).then(setArtifact, () => setArtifact(null));
+    void call('getArtifact', { repoId, runId, artifact: phase.artifact }).then(setArtifact, () => setArtifact(null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [runId, key]);
+  }, [repoId, runId, key]);
   return artifact;
 }
 
-export function RunView({ runId, phaseId }: { runId: string; phaseId?: string }) {
-  const { run, error } = useRunDetail(runId);
+export function RunView({ repoId, runId, phaseId }: RunRef & { phaseId?: string }) {
+  const runRef = { repoId, runId };
+  const { run, error } = useRunDetail(runRef);
   const [markdown, setMarkdown] = useState(false);
   const selected = run?.phases.find((p) => p.id === (phaseId ?? run.summary.currentPhase.id));
-  const artifact = useArtifact(runId, selected);
+  const artifact = useArtifact(runRef, selected);
   const views = resolveViews(selected?.views ?? []);
   const [viewId, setViewId] = useState<string>();
   const activeView = views.find((v) => v.id === viewId) ?? views[0]!;
 
-  if (error) return <div className="page" role="alert">⚠ {error}</div>;
+  if (error && !run) return <div className="page" role="alert">⚠ {error}</div>;
   if (!run || !selected) return <div className="page muted">Cargando…</div>;
 
   const { summary } = run;
@@ -52,7 +54,10 @@ export function RunView({ runId, phaseId }: { runId: string; phaseId?: string })
   return (
     <div className="run">
       <header className="run-header">
-        <Link to="/">← Factory</Link>
+        <Link to={factoryPath(repoId)}>← Factory</Link>
+        <span className="pill" title="Repo">
+          {summary.repo.name}
+        </span>
         <span className="run-workflow muted small">
           Workflow <span className="pill">{summary.workflow.name}</span>
         </span>
@@ -67,11 +72,12 @@ export function RunView({ runId, phaseId }: { runId: string; phaseId?: string })
             {run.worktree.dirtyBase && ' ⚠'}
           </span>
         )}
-        <PhaseStepper runId={runId} phases={run.phases} current={summary.currentPhase.id} selected={selected.id} />
+        <PhaseStepper runRef={runRef} phases={run.phases} current={summary.currentPhase.id} selected={selected.id} />
         <span className="grow" />
         <GateBar
           key={`${summary.currentPhase.id}:${summary.status}:${run.phases.find((p) => p.id === summary.currentPhase.id)?.attempts}:${summary.pendingGate?.subject ?? ''}`}
           run={run}
+          runRef={runRef}
           markdown={markdown}
           onToggleMarkdown={artifact?.markdown ? () => setMarkdown(!markdown) : undefined}
         />
@@ -97,7 +103,7 @@ export function RunView({ runId, phaseId }: { runId: string; phaseId?: string })
             </div>
           )}
           {artifact?.markdown && (
-            <button type="button" className="link small" onClick={() => void call('openArtifact', { runId, artifact: selected.artifact })}>
+            <button type="button" className="link small" onClick={() => void call('openArtifact', { ...runRef, artifact: selected.artifact })}>
               Abrir .md en editor
             </button>
           )}
@@ -125,6 +131,7 @@ export function RunView({ runId, phaseId }: { runId: string; phaseId?: string })
             <activeView.view.component
               json={artifact.json}
               run={run}
+              runRef={runRef}
               phase={selected}
               awaitingGate={summary.status === 'awaiting_gate' && selected.id === summary.currentPhase.id}
             />

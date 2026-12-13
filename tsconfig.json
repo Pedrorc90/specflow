@@ -10,5 +10,6 @@
     "resolveJsonModule": true,
     "types": ["node"]
   },
-  "include": ["src/core", "src/host", "src/server", "src/client", "src/cli", "src/extension", "src/shared", "test", "scripts"]
+  "include": ["src/core", "src/host", "src/server", "src/client", "src/cli", "src/extension", "src/shared", "test", "scripts"],
+  "exclude": ["test/webview"]
 }

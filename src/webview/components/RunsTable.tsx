@@ -1,5 +1,5 @@
 import type { RunSummary } from '../../shared/protocol';
-import { navigate } from '../router';
+import { navigate, runPath } from '../router';
 import { formatEur, phaseTone, runStatus } from './ui';
 
 /** One bar per phase of the run's own workflow, so any workflow renders without code changes. */
@@ -29,12 +29,15 @@ export function RunsTable({ runs }: { runs: RunSummary[] }) {
         const closed = r.status === 'done' || r.status === 'cancelled';
         return (
           <button
-            key={r.runId}
+            key={`${r.repo.id}/${r.runId}`}
             type="button"
             className={`runs-row ${closed ? 'closed' : ''}`}
-            onClick={() => navigate(`/runs/${encodeURIComponent(r.runId)}`)}
+            onClick={() => navigate(runPath({ repoId: r.repo.id, runId: r.runId }))}
           >
-            <span className="strong">{r.title}</span>
+            <span>
+              <span className="strong">{r.title}</span>
+              <span className="muted xsmall run-repo">{r.repo.name}</span>
+            </span>
             <span className="small">{r.workflow.name}</span>
             <PhaseBars run={r} />
             <span className={`small tone-${status.tone}`}>{status.text}</span>

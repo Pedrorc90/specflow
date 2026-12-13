@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import type { PhaseDetail, RunDetail } from '../../shared/protocol';
+import type { RunRef } from '../router';
 import { call } from '../rpc';
 
 /** Actions for the run's pending gate. Always acts on the current phase, whichever phase is being viewed. */
-export function GateBar({ run, onToggleMarkdown, markdown }: { run: RunDetail; onToggleMarkdown?: () => void; markdown: boolean }) {
+export function GateBar({ run, runRef, onToggleMarkdown, markdown }: { run: RunDetail; runRef: RunRef; onToggleMarkdown?: () => void; markdown: boolean }) {
   const [mode, setMode] = useState<'idle' | 'changes' | 'discard' | 'sent'>('idle');
   const [note, setNote] = useState('');
   const { summary, phases } = run;
@@ -15,8 +16,10 @@ export function GateBar({ run, onToggleMarkdown, markdown }: { run: RunDetail; o
 
   const send = (decision: 'approve' | 'request_changes' | 'discard') => {
     setMode('sent');
-    void call('resolveGate', { runId: summary.runId, decision, note: decision === 'request_changes' ? note : undefined });
-    setNote('');
+    call('resolveGate', { ...runRef, decision, note: decision === 'request_changes' ? note : undefined }).then(
+      () => setNote(''),
+      () => setMode('idle'), // e.g. already resolved from another client; the note is kept
+    );
   };
 
   return (
@@ -50,7 +53,7 @@ export function GateBar({ run, onToggleMarkdown, markdown }: { run: RunDetail; o
         </>
       )}
       {summary.status === 'paused' && (
-        <button type="button" className="primary small-btn" onClick={() => void call('resumeRun', { runId: summary.runId })}>
+        <button type="button" className="primary small-btn" onClick={() => void call('resumeRun', runRef)}>
           Reanudar
         </button>
       )}

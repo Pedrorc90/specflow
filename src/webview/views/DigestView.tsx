@@ -13,9 +13,8 @@ const CLOSED_TEXT: Record<Branch, string> = {
 };
 
 /** Digest: what changed, for whoever reviews it; and closing the spec (what happens to the run branch). */
-export function DigestView({ json, run }: ArtifactViewProps) {
+export function DigestView({ json, run, runRef }: ArtifactViewProps) {
   const d = json as DigestArtifact;
-  const runId = run.summary.runId;
   const pendingDesign = d.deviations.some((x) => !x.designUpdated);
   const [busy, setBusy] = useState<string>();
 
@@ -33,7 +32,7 @@ export function DigestView({ json, run }: ArtifactViewProps) {
         <div className="card">
           <div className="row">
             <h2 className="grow">En una frase</h2>
-            <button type="button" className="secondary small-btn" onClick={() => void call('copyPr', { runId })}>
+            <button type="button" className="secondary small-btn" onClick={() => void call('copyPr', runRef)}>
               Copiar como PR
             </button>
           </div>
@@ -50,7 +49,7 @@ export function DigestView({ json, run }: ArtifactViewProps) {
           <div className="row">
             <h2 className="grow">Desvíos del diseño</h2>
             {pendingDesign && (
-              <button type="button" className="secondary small-btn" disabled={busy === 'design'} onClick={() => act('design', () => call('updateDesign', { runId }))}>
+              <button type="button" className="secondary small-btn" disabled={busy === 'design'} onClick={() => act('design', () => call('updateDesign', runRef))}>
                 Actualizar diseño
               </button>
             )}
@@ -85,11 +84,11 @@ export function DigestView({ json, run }: ArtifactViewProps) {
             </ul>
           )}
         </div>
-        {d.learnings.length > 0 && <Learnings learnings={d.learnings} />}
+        {d.learnings.length > 0 && <Learnings repoId={runRef.repoId} learnings={d.learnings} />}
       </section>
 
       <aside className="split-side">
-        <CloseSpec run={run} busy={busy} act={act} />
+        <CloseSpec run={run} runRef={runRef} busy={busy} act={act} />
         <section className="card">
           <h2>Trazabilidad</h2>
           <p className="muted xsmall">Requisito → código</p>
@@ -109,11 +108,11 @@ export function DigestView({ json, run }: ArtifactViewProps) {
 }
 
 /** Learnings proposed by the agent: editable text + target file; written to context/ only on «Añadir». */
-function Learnings({ learnings }: { learnings: DigestArtifact['learnings'] }) {
+function Learnings({ repoId, learnings }: { repoId: string; learnings: DigestArtifact['learnings'] }) {
   const [files, setFiles] = useState<string[]>([]);
   useEffect(() => {
-    call('listContext').then(setFiles, () => setFiles([]));
-  }, []);
+    call('listContext', { repoId }).then(setFiles, () => setFiles([]));
+  }, [repoId]);
 
   return (
     <div className="card">
@@ -121,14 +120,14 @@ function Learnings({ learnings }: { learnings: DigestArtifact['learnings'] }) {
       <p className="muted xsmall">Revisa el texto: lo que añadas lo recibirá el agente en todos los runs.</p>
       <ul className="gaps">
         {learnings.map((l, i) => (
-          <Learning key={i} learning={l} files={files} onAdded={(f) => setFiles((fs) => (fs.includes(f) ? fs : [...fs, f].sort()))} />
+          <Learning key={i} repoId={repoId} learning={l} files={files} onAdded={(f) => setFiles((fs) => (fs.includes(f) ? fs : [...fs, f].sort()))} />
         ))}
       </ul>
     </div>
   );
 }
 
-function Learning({ learning, files, onAdded }: { learning: DigestArtifact['learnings'][number]; files: string[]; onAdded: (file: string) => void }) {
+function Learning({ repoId, learning, files, onAdded }: { repoId: string; learning: DigestArtifact['learnings'][number]; files: string[]; onAdded: (file: string) => void }) {
   const proposed = learning.targetContextFile.replace(/^context\//, '');
   const [text, setText] = useState(learning.text);
   const [file, setFile] = useState(proposed);
@@ -137,7 +136,7 @@ function Learning({ learning, files, onAdded }: { learning: DigestArtifact['lear
 
   const add = () => {
     setState('busy');
-    call('appendContext', { file, text }).then(
+    call('appendContext', { repoId, file, text }).then(
       () => {
         setState('added');
         onAdded(file);
@@ -172,10 +171,9 @@ function Learning({ learning, files, onAdded }: { learning: DigestArtifact['lear
   );
 }
 
-function CloseSpec({ run, busy, act }: { run: ArtifactViewProps['run']; busy?: string; act: (key: string, fn: () => Promise<unknown>) => void }) {
+function CloseSpec({ run, runRef, busy, act }: Pick<ArtifactViewProps, 'run' | 'runRef'> & { busy?: string; act: (key: string, fn: () => Promise<unknown>) => void }) {
   const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const runId = run.summary.runId;
-  const close = (branch: Branch) => act(branch, () => call('closeRun', { runId, branch }));
+  const close = (branch: Branch) => act(branch, () => call('closeRun', { ...runRef, branch }));
 
   if (run.closed) {
     return (

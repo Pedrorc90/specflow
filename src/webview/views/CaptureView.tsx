@@ -19,7 +19,7 @@ const READY = 0.8;
  * Interview screen: the request and settled Q&A as a conversation, one answer box per open gap.
  * Answering sends a "request changes" note, so the interviewer redoes the phase in the same session.
  */
-export function CaptureView({ json, run, phase, awaitingGate }: ArtifactViewProps) {
+export function CaptureView({ json, run, runRef, phase, awaitingGate }: ArtifactViewProps) {
   const capture = json as Capture;
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [extra, setExtra] = useState('');
@@ -33,7 +33,7 @@ export function CaptureView({ json, run, phase, awaitingGate }: ArtifactViewProp
     const unanswered = capture.gaps.length - answered.length;
     if (unanswered > 0) lines.push('', `${unanswered} hueco(s) siguen sin respuesta: mantenlos en gaps.`);
     setSent(true);
-    void call('resolveGate', { runId: run.summary.runId, decision: 'request_changes', note: lines.join('\n') });
+    call('resolveGate', { ...runRef, decision: 'request_changes', note: lines.join('\n') }).catch(() => setSent(false));
   };
 
   return (

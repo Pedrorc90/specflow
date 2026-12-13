@@ -1,9 +1,9 @@
 import { Fragment } from 'react';
 import type { PhaseDetail } from '../../shared/protocol';
-import { navigate } from '../router';
+import { navigate, runPath, type RunRef } from '../router';
 
 /** Generated from the run's workflow phases: done ✓, current numbered with accent, pending grey. */
-export function PhaseStepper({ runId, phases, current, selected }: { runId: string; phases: PhaseDetail[]; current: string; selected: string }) {
+export function PhaseStepper({ runRef, phases, current, selected }: { runRef: RunRef; phases: PhaseDetail[]; current: string; selected: string }) {
   return (
     <ol className="stepper" aria-label="Fases">
       {phases.map((p, i) => {
@@ -17,7 +17,7 @@ export function PhaseStepper({ runId, phases, current, selected }: { runId: stri
                 type="button"
                 className={`step step-${state} ${p.id === selected ? 'selected' : ''}`}
                 aria-current={p.id === current ? 'step' : undefined}
-                onClick={() => navigate(`/runs/${encodeURIComponent(runId)}/${encodeURIComponent(p.id)}`)}
+                onClick={() => navigate(runPath(runRef, p.id))}
               >
                 <span className="step-icon">{icon}</span>
                 {p.name}

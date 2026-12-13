@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import type { PhaseDetail, RunDetail } from '../../shared/protocol';
+import type { RunRef } from '../router';
 import { CaptureView } from './CaptureView';
 import { DesignView } from './DesignView';
 import { DigestView } from './DigestView';
@@ -11,6 +12,8 @@ import { TasksView } from './TasksView';
 export interface ArtifactViewProps {
   json: unknown;
   run: RunDetail;
+  /** Address of the run, for RPC calls. */
+  runRef: RunRef;
   phase: PhaseDetail;
   /** True when this phase is the run's current one and its gate waits for a human. */
   awaitingGate: boolean;

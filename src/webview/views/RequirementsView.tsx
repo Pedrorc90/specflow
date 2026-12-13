@@ -9,9 +9,9 @@ type Filter = 'all' | 'pending' | 'questions';
 const PRIORITY_LABEL: Record<Requirement['priority'], string> = { must: 'Must', should: 'Should', could: 'Could' };
 
 /** Requirement cards (EARS), answers to agent questions, capture coverage and context conflicts. */
-export function RequirementsView({ json, run, awaitingGate }: ArtifactViewProps) {
+export function RequirementsView({ json, runRef, awaitingGate }: ArtifactViewProps) {
   const reqs = json as RequirementsArtifact;
-  const capture = useRunArtifact<CaptureArtifact>(run.summary.runId, 'capture');
+  const capture = useRunArtifact<CaptureArtifact>(runRef, 'capture');
   const [filter, setFilter] = useState<Filter>('all');
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [sent, setSent] = useState(false);
@@ -24,7 +24,7 @@ export function RequirementsView({ json, run, awaitingGate }: ArtifactViewProps)
   const send = () => {
     const note = ['Respuestas del usuario a las dudas de los requisitos:', ...answered.map((r) => `- ${r.id} (${r.question ?? r.title})\n  R: ${answers[r.id]!.trim()}`)].join('\n');
     setSent(true);
-    void call('resolveGate', { runId: run.summary.runId, decision: 'request_changes', note });
+    call('resolveGate', { ...runRef, decision: 'request_changes', note }).catch(() => setSent(false));
   };
 
   return (

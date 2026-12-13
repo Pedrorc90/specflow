@@ -16,7 +16,12 @@
   --telar-radius: 8px;
   --telar-font: var(--vscode-font-family, Inter, system-ui, sans-serif);
   --telar-mono: var(--vscode-editor-font-family, 'JetBrains Mono', monospace);
+  --telar-button: var(--vscode-button-background, #3b66c4);
+  --telar-button-hover: var(--vscode-button-hoverBackground, #4673d6);
 }
+
+/* Browser (telar serve): no VS Code variables, so the palette above applies. Dark. */
+:root[data-host='web'] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
 
@@ -37,13 +42,13 @@ h2 { font-size: 14px; }
 button {
   font: inherit;
   color: var(--vscode-button-foreground, #fff);
-  background: var(--vscode-button-background, var(--telar-accent));
+  background: var(--telar-button);
   border: 0;
   border-radius: 6px;
   padding: 5px 12px;
   cursor: pointer;
 }
-button:hover { background: var(--vscode-button-hoverBackground, var(--telar-accent)); }
+button:hover { background: var(--telar-button-hover); }
 button.secondary {
   color: var(--telar-text);
   background: transparent;
@@ -143,7 +148,7 @@ button.runs-row:last-child { border-bottom: 0; }
 .run-header { position: sticky; top: 0; z-index: 2; min-height: 44px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 0 16px; background: var(--telar-panel); border-bottom: 1px solid var(--telar-border); }
 .run-workflow { display: flex; align-items: center; gap: 8px; padding: 0 14px; border-left: 1px solid var(--telar-border); border-right: 1px solid var(--telar-border); }
 .pill { padding: 2px 8px; border-radius: 10px; background: var(--telar-border); color: var(--telar-text-strong); }
-.stepper { display: flex; align-items: stretch; list-style: none; margin: 0; padding: 0; align-self: stretch; }
+.stepper { display: flex; align-items: stretch; list-style: none; margin: 0; padding: 0; align-self: stretch; min-height: 43px; }
 .stepper > li { display: flex; align-items: center; }
 .step-sep { width: 16px; height: 1px; background: var(--telar-border); }
 .step { display: flex; align-items: center; gap: 7px; height: 100%; padding: 0 8px; background: transparent; border-radius: 0; border-bottom: 2px solid transparent; color: var(--telar-muted); }
@@ -156,11 +161,11 @@ button.runs-row:last-child { border-bottom: 0; }
 .step-failed { color: var(--telar-err); }
 .step.selected { border-bottom-color: var(--telar-accent); }
 
-.gatebar { position: relative; display: flex; align-items: center; gap: 8px; }
+.gatebar { position: relative; min-height: 43px; display: flex; align-items: center; gap: 8px; }
 .small-btn { font-size: 12px; padding: 5px 10px; border-radius: 4px; }
 .changes-popover { position: absolute; top: calc(100% + 8px); right: 0; width: 380px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
-textarea { font: inherit; color: var(--vscode-input-foreground, var(--telar-text)); background: var(--vscode-input-background, var(--telar-bg)); border: 1px solid var(--vscode-input-border, var(--telar-border)); border-radius: 6px; padding: 8px; resize: vertical; }
-textarea:focus { outline: 1px solid var(--telar-accent); }
+textarea, input { font: inherit; color: var(--vscode-input-foreground, var(--telar-text)); background: var(--vscode-input-background, var(--telar-bg)); border: 1px solid var(--vscode-input-border, var(--telar-border)); border-radius: 6px; padding: 8px; resize: vertical; }
+textarea:focus, input:focus { outline: 1px solid var(--telar-accent); }
 select { font: inherit; color: var(--vscode-dropdown-foreground, var(--telar-text)); background: var(--vscode-dropdown-background, var(--telar-bg)); border: 1px solid var(--vscode-dropdown-border, var(--telar-border)); border-radius: 6px; padding: 2px 6px; }
 button:disabled { opacity: 0.5; cursor: default; }
 
@@ -280,7 +285,7 @@ pre.markdown { margin: 0; color: var(--telar-text); }
 @media (max-width: 900px) { .split-left { grid-template-columns: 1fr; } }
 
 /* ---- Diff ---- */
-.danger { background: var(--vscode-inputValidation-errorBackground, #5a1d1d); color: var(--vscode-foreground); border: 1px solid var(--vscode-inputValidation-errorBorder, #be1100); border-radius: 4px; cursor: pointer; }
+.danger { background: var(--vscode-inputValidation-errorBackground, #5a1d1d); color: var(--telar-text-strong); border: 1px solid var(--vscode-inputValidation-errorBorder, #be1100); border-radius: 4px; cursor: pointer; }
 .diff { display: flex; flex-direction: column; gap: 8px; }
 .diff-file { border: 1px solid var(--telar-border); border-radius: 6px; overflow: hidden; }
 .diff-file > summary { display: flex; gap: 8px; align-items: center; padding: 6px 10px; cursor: pointer; background: var(--telar-card); }
@@ -298,3 +303,33 @@ pre.markdown { margin: 0; color: var(--telar-text); }
 .checklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .close-options { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
 .close-options > button { margin-top: 6px; }
+
+/* ---- Repos ---- */
+.nav-title { font-size: 11px; color: var(--telar-muted); letter-spacing: 0.05em; text-transform: uppercase; padding: 14px 10px 4px; }
+.nav-item:disabled:hover { background: transparent; }
+.repo-nav { display: flex; flex-direction: column; gap: 2px; }
+.repo-item { display: flex; align-items: center; gap: 2px; }
+.repo-item .nav-item { min-width: 0; overflow-wrap: anywhere; }
+.repo-remove { opacity: 0; padding: 4px 6px; }
+.repo-item:hover .repo-remove, .repo-remove:focus-visible { opacity: 1; }
+.add-repo { display: flex; flex-direction: column; gap: 6px; padding: 6px 10px; }
+.add-repo input { width: 100%; }
+.run-repo { display: block; }
+
+/* ---- New run ---- */
+.new-run { display: flex; flex-direction: column; gap: 16px; max-width: 640px; margin-top: 16px; padding: 20px; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-weight: 500; color: var(--telar-text-strong); }
+.field select { padding: 8px 6px; }
+[aria-invalid='true'] { border-color: var(--telar-err); }
+
+/* ---- Browser only ---- */
+.offline { position: sticky; top: 0; z-index: 30; padding: 8px 16px; background: var(--telar-warn-bg); color: var(--telar-warn); border-bottom: 1px solid var(--telar-border); }
+.toasts { position: fixed; right: 16px; bottom: 16px; z-index: 40; display: flex; flex-direction: column; gap: 8px; width: min(380px, calc(100vw - 32px)); }
+.toast { display: flex; gap: 8px; align-items: start; padding: 10px 12px; background: var(--telar-panel); color: var(--telar-text-strong); border: 1px solid var(--telar-border); border-radius: var(--telar-radius); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); white-space: pre-wrap; overflow-wrap: anywhere; }
+.toast.notice-err { border-color: var(--telar-err); }
+.file-panel { position: fixed; inset: 0 0 0 auto; z-index: 20; width: min(860px, 92vw); padding: 16px; display: flex; flex-direction: column; gap: 12px; background: var(--telar-panel); border-left: 1px solid var(--telar-border); box-shadow: -8px 0 24px rgba(0, 0, 0, 0.35); }
+.file-path { overflow-wrap: anywhere; }
+.file-text { flex: 1; margin: 0; overflow: auto; font-family: var(--telar-mono); font-size: 12px; }
+.file-no { display: inline-block; width: 44px; padding-right: 12px; text-align: right; color: var(--telar-muted); user-select: none; }
+.file-line-current { background: color-mix(in srgb, var(--telar-accent) 18%, transparent); }

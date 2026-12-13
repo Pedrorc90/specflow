@@ -17,10 +17,10 @@ const STATUS: Record<TaskStatus, { icon: string; text: string; tone: string }> =
 };
 
 /** Spec overview + task board in dependency order; colored by implementation status once it exists. */
-export function TasksView({ json, run }: ArtifactViewProps) {
+export function TasksView({ json, runRef }: ArtifactViewProps) {
   const tasks = (json as { items: Task[] }).items;
-  const requirements = useRunArtifact<RequirementsArtifact>(run.summary.runId, 'requirements');
-  const implementation = useRunArtifact<Implementation>(run.summary.runId, 'implementation');
+  const requirements = useRunArtifact<RequirementsArtifact>(runRef, 'requirements');
+  const implementation = useRunArtifact<Implementation>(runRef, 'implementation');
   const statusOf = (id: number): TaskStatus => implementation?.tasks.find((t) => t.id === id)?.status ?? 'pending';
 
   const coverage = requirements ? requirementCoverage(requirements.items, tasks) : [];

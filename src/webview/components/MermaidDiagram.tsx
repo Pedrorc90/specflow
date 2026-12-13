@@ -3,33 +3,34 @@ import { useEffect, useId, useRef, useState } from 'react';
 type Mermaid = typeof import('mermaid').default;
 let mermaidPromise: Promise<Mermaid> | undefined;
 
-/** Mermaid themed from the VS Code palette; loaded once, only when a diagram is shown. */
+/** Mermaid themed from the VS Code palette, or from the web's (theme.css) in a browser; loaded once, only when a diagram is shown. */
 function loadMermaid(): Promise<Mermaid> {
   mermaidPromise ??= import('mermaid').then(({ default: mermaid }) => {
     const css = getComputedStyle(document.body);
     const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
-    const fg = v('--vscode-editor-foreground', '#cccccc');
-    const bg = v('--vscode-editor-background', '#1e1e1e');
-    const border = v('--vscode-panel-border', '#555555');
+    const fg = v('--vscode-editor-foreground', '#e6e8ec');
+    const bg = v('--vscode-editor-background', '#1e1f22');
+    const box = v('--vscode-editorWidget-background', '#26282c');
+    const border = v('--vscode-panel-border', '#34363c');
     mermaid.initialize({
       startOnLoad: false,
       securityLevel: 'strict',
       theme: 'base',
-      fontFamily: v('--vscode-font-family', 'sans-serif'),
+      fontFamily: v('--vscode-font-family', 'Inter, system-ui, sans-serif'),
       themeVariables: {
         background: bg,
-        primaryColor: v('--vscode-editorWidget-background', bg),
+        primaryColor: box,
         primaryTextColor: fg,
         primaryBorderColor: border,
-        lineColor: v('--vscode-descriptionForeground', fg),
+        lineColor: v('--vscode-descriptionForeground', '#8b8f97'),
         textColor: fg,
-        actorBkg: v('--vscode-editorWidget-background', bg),
+        actorBkg: box,
         actorBorder: border,
         actorTextColor: fg,
         signalColor: fg,
         signalTextColor: fg,
         labelBoxBkgColor: bg,
-        noteBkgColor: v('--vscode-editorWidget-background', bg),
+        noteBkgColor: box,
         noteTextColor: fg,
       },
     });

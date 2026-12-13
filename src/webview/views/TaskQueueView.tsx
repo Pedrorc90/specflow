@@ -4,6 +4,7 @@ import { filesOutsideDesign } from '../../core/spec/deviations';
 import type { DesignArtifact } from '../../core/spec/diagrams';
 import type { TaskDiff } from '../../shared/protocol';
 import { DiffView } from '../components/DiffView';
+import type { RunRef } from '../router';
 import { call } from '../rpc';
 import type { ArtifactViewProps } from './registry';
 import { useRunArtifact } from './useRunArtifact';
@@ -28,10 +29,10 @@ const STATUS: Record<Status, { icon: string; text: string; tone: string }> = {
 };
 
 /** Implement phase: the task queue in execution order and what each task changed (diff review comes in H4c). */
-export function TaskQueueView({ json, run }: ArtifactViewProps) {
+export function TaskQueueView({ json, run, runRef }: ArtifactViewProps) {
   const impl = (json as { tasks: ImplTask[] }).tasks;
-  const plan = useRunArtifact<{ items: Task[] }>(run.summary.runId, 'tasks')?.items ?? [];
-  const design = useRunArtifact<DesignArtifact>(run.summary.runId, 'design');
+  const plan = useRunArtifact<{ items: Task[] }>(runRef, 'tasks')?.items ?? [];
+  const design = useRunArtifact<DesignArtifact>(runRef, 'design');
   const [tab, setTab] = useState<'summary' | 'diff'>('summary');
   const titleOf = (id: number) => plan.find((t) => t.id === id)?.title ?? (id > 1000 ? 'Corrección tras fallo de la gate' : `Tarea ${id}`);
   const subject = run.summary.pendingGate?.subject ?? '';
@@ -40,7 +41,7 @@ export function TaskQueueView({ json, run }: ArtifactViewProps) {
   const current = impl.find((t) => t.id === (selected ?? inReview)) ?? impl.find((t) => t.status === 'running') ?? [...impl].reverse().find((t) => t.status === 'done') ?? impl[0];
   const done = impl.filter((t) => t.status === 'done').length;
   const outside = current && design ? filesOutsideDesign(current.files, design) : [];
-  const diff = useTaskDiff(run.summary.runId, tab === 'diff' ? current : undefined);
+  const diff = useTaskDiff(runRef, tab === 'diff' ? current : undefined);
 
   return (
     <div className="split split-left">
@@ -109,7 +110,7 @@ export function TaskQueueView({ json, run }: ArtifactViewProps) {
               ) : diff === null ? (
                 <p className="muted small">Esta tarea todavía no tiene commit en la rama del run.</p>
               ) : (
-                <DiffView diff={diff.diff} worktreePath={diff.worktreePath} outside={outside} />
+                <DiffView repoId={runRef.repoId} diff={diff.diff} worktreePath={diff.worktreePath} outside={outside} />
               )}
             </div>
           )}
@@ -176,14 +177,14 @@ function Stat({ label, value, tone, hint }: { label: string; value: string; tone
 }
 
 /** Loads a task's diff when asked; reloads when the task gets a new commit (its files change). */
-function useTaskDiff(runId: string, task: ImplTask | undefined): TaskDiff | null | undefined {
+function useTaskDiff({ repoId, runId }: RunRef, task: ImplTask | undefined): TaskDiff | null | undefined {
   const [diff, setDiff] = useState<TaskDiff | null>();
   const key = task ? `${task.id}:${task.status}:${task.files.map((f) => `${f.path}${f.added}${f.removed}`).join()}` : '';
   useEffect(() => {
     if (!task) return;
     let alive = true;
     setDiff(undefined);
-    call('getTaskDiff', { runId, taskId: task.id }).then(
+    call('getTaskDiff', { repoId, runId, taskId: task.id }).then(
       (d) => alive && setDiff(d),
       () => alive && setDiff(null),
     );
@@ -191,6 +192,6 @@ function useTaskDiff(runId: string, task: ImplTask | undefined): TaskDiff | null
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [runId, key]);
+  }, [repoId, runId, key]);
   return diff;
 }
