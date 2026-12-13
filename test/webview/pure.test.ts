@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { openUrl } from '../../src/shared/routes';
 import { newRunErrors } from '../../src/shared/new-run';
 import { editorLink } from '../../src/webview/editor-link';
 import { newRunPath, parseRoute, runPath } from '../../src/webview/router';
@@ -50,7 +51,7 @@ describe('routes', () => {
 describe('parseOpenFragment', () => {
   it('splits what `telar open` leaves in the URL', () => {
     expect(parseOpenFragment('#token=abc')).toEqual({ token: 'abc', route: '/' });
-    expect(parseOpenFragment('#token=abc&repo=r&run=x')).toEqual({ token: 'abc', route: '/repos/r/runs/x' });
+    expect(parseOpenFragment(new URL(openUrl({ port: 1, token: 'abc' }, newRunPath({ repoId: 'a&b' }))).hash)).toEqual({ token: 'abc', route: '/new?repo=a%26b' });
     expect(parseOpenFragment('#/repos/a')).toBeUndefined();
   });
 });

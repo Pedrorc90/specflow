@@ -1,6 +1,7 @@
 import { join } from 'node:path';
+import { openInBrowser } from '../client/open-browser.js';
 import { telarHome } from '../host/config.js';
-import { main, openInBrowser } from './main.js';
+import { main } from './main.js';
 
 // Bundled as dist/telar.cjs, next to the rest of the files Telar ships.
 void main(process.argv.slice(2), {

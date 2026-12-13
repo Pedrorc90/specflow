@@ -1,4 +1,4 @@
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { realpath } from 'node:fs/promises';
 import { relative, resolve } from 'node:path';
 import { parseArgs, type ParseArgsConfig } from 'node:util';
@@ -7,6 +7,7 @@ import { ServerNotRunning, TelarClient } from '../client/telar-client.js';
 import { findServer, removeServerFile } from '../server/server-file.js';
 import { startServer } from '../server/serve.js';
 import type { RepoSummary, RunSummary } from '../shared/protocol.js';
+import { openUrl, runPath } from '../shared/routes.js';
 import { gateText, reposTable, runsTable } from './format.js';
 
 export interface CliContext {
@@ -201,14 +202,8 @@ async function resume(argv: string[], ctx: CliContext): Promise<number> {
 async function open(argv: string[], ctx: CliContext): Promise<number> {
   const { values, positionals } = parse(argv, COMMON, 1);
   return withClient(ctx, values.start, async (client) => {
-    // The fragment never leaves the browser: it is not sent to the server nor logged.
-    const fragment = new URLSearchParams({ token: client.server.token });
-    if (positionals[0]) {
-      const found = await findRun(client, positionals[0], values.repo);
-      fragment.set('repo', found.repo.id);
-      fragment.set('run', found.runId);
-    }
-    ctx.openBrowser(`http://127.0.0.1:${client.server.port}/#${fragment}`);
+    const found = positionals[0] && (await findRun(client, positionals[0], values.repo));
+    ctx.openBrowser(openUrl(client.server, found ? runPath({ repoId: found.repo.id, runId: found.runId }) : undefined));
     ctx.out(`✓ Telar abierto en el navegador (http://127.0.0.1:${client.server.port}).`);
   });
 }
@@ -248,11 +243,4 @@ function parse<O extends NonNullable<ParseArgsConfig['options']>>(args: string[]
   const parsed = parseArgs({ args, options, allowPositionals: true, strict: true });
   if (parsed.positionals.length > maxPositionals) throw new UsageError(`Sobra «${parsed.positionals[maxPositionals]}».`);
   return parsed;
-}
-
-/** Without a shell, so the URL is never interpreted. */
-export function openInBrowser(url: string): void {
-  const [file, args] =
-    process.platform === 'win32' ? ['rundll32', ['url.dll,FileProtocolHandler', url]] : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
-  spawn(file as string, args as string[], { detached: true, stdio: 'ignore' }).on('error', () => undefined).unref();
 }
