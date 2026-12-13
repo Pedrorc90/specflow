@@ -1,0 +1,147 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { FakeRuntime } from '../../src/core/index.js';
+import { loadConfig } from '../../src/host/config.js';
+import { remoteEditorPort } from '../../src/host/editor-port.js';
+import { createHandlers } from '../../src/host/handlers.js';
+import { RepoHub } from '../../src/host/repo-hub.js';
+import { RunQueue } from '../../src/host/run-queue.js';
+import type { EditorAction, RpcHandlers } from '../../src/shared/protocol.js';
+import { ASSETS, MINI, Sandbox, until } from '../helpers.js';
+
+let box: Sandbox;
+let hub: RepoHub;
+let rpc: RpcHandlers;
+let repo: string;
+let actions: EditorAction[];
+
+beforeEach(async () => {
+  box = await Sandbox.create();
+  repo = await box.repo('uno');
+  actions = [];
+  hub = new RepoHub({ home: box.home, repos: [], assets: ASSETS, runtime: new FakeRuntime() });
+  const queue = new RunQueue({ max: 2, execute: async (r) => void (await (await hub.get(r.repoId)).engine.step(r.runId)) });
+  rpc = createHandlers({ hub, queue, editor: remoteEditorPort((a) => actions.push(a)), shutdown: () => undefined });
+});
+
+afterEach(async () => {
+  hub.close();
+  await box.remove();
+});
+
+const description = 'Entrar con la cuenta de Google';
+const newRun = (repoId: string) => rpc.newRun({ repoId, workflowId: 'mini', input: { slug: 'login' }, description });
+const atGate = (repoId: string, runId: string, phase = 'capture') =>
+  until(async () => {
+    const { summary } = await rpc.getRun({ repoId, runId });
+    return summary.status === 'awaiting_gate' && summary.currentPhase.id === phase;
+  });
+
+describe('repos', () => {
+  it('registers, persists and forgets a repo, keeping the other settings', async () => {
+    await mkdir(box.home, { recursive: true });
+    await writeFile(join(box.home, 'config.json'), JSON.stringify({ runtime: 'fake', custom: 1 }));
+    const added = await rpc.addRepo({ path: repo });
+    expect(added).toMatchObject({ id: 'uno', path: repo, available: true });
+    expect(await rpc.addRepo({ path: repo })).toEqual(added);
+    expect((await loadConfig(box.home)).repos).toEqual([{ id: 'uno', name: 'uno', path: repo }]);
+    await rpc.removeRepo({ repoId: 'uno' });
+    expect(await rpc.listRepos()).toEqual([]);
+    expect(JSON.parse(await readFile(join(box.home, 'config.json'), 'utf8'))).toEqual({ runtime: 'fake', custom: 1, repos: [] });
+  });
+
+  it('rejects missing folders, folders without git and subfolders of a repo', async () => {
+    await mkdir(join(box.dir, 'plain'));
+    await mkdir(join(repo, 'src'));
+    await expect(rpc.addRepo({ path: join(box.dir, 'nope') })).rejects.toThrow('No existe');
+    await expect(rpc.addRepo({ path: join(box.dir, 'plain') })).rejects.toThrow('no es un repositorio git');
+    await expect(rpc.addRepo({ path: join(repo, 'src') })).rejects.toThrow('registra su raíz');
+  });
+
+  it('lists the runs of every repo, with the same run id in two of them', async () => {
+    const a = await rpc.addRepo({ path: repo });
+    const b = await rpc.addRepo({ path: await box.repo('dos') });
+    const runA = await newRun(a.id);
+    const runB = await newRun(b.id);
+    expect(runA).toBe(runB);
+    expect((await rpc.listRuns({})).map((r) => r.repo.id).sort()).toEqual(['dos', 'uno']);
+    expect((await rpc.listRuns({ repoId: 'dos' })).map((r) => r.repo.id)).toEqual(['dos']);
+    await atGate(a.id, runA);
+    await atGate(b.id, runB);
+  });
+});
+
+describe('runs', () => {
+  beforeEach(async () => void (await rpc.addRepo({ path: repo })));
+
+  it('validates the data of a new run', async () => {
+    const create = (input: Record<string, string>, text = description) => rpc.newRun({ repoId: 'uno', workflowId: 'mini', input, description: text });
+    await expect(create({})).rejects.toThrow('slug');
+    await expect(create({ slug: 'x', otro: 'y' })).rejects.toThrow('no usa: otro');
+    await expect(create({ slug: 'x' }, 'corta')).rejects.toThrow('descripción');
+    expect(await rpc.listRuns({})).toEqual([]);
+  });
+
+  it('goes from gate to gate until done', async () => {
+    const runId = await newRun('uno');
+    await atGate('uno', runId);
+    await rpc.resolveGate({ repoId: 'uno', runId, decision: 'approve', note: 'bien' });
+    await atGate('uno', runId, 'requirements');
+    const { store } = await hub.get('uno');
+    expect(await store.readEvents(runId)).toContainEqual(expect.objectContaining({ type: 'gate.note', note: 'bien' }));
+    await rpc.resolveGate({ repoId: 'uno', runId, decision: 'approve' });
+    expect((await rpc.getRun({ repoId: 'uno', runId })).summary.status).toBe('done');
+  });
+
+  it('applies only one of two simultaneous decisions', async () => {
+    const runId = await newRun('uno');
+    await atGate('uno', runId);
+    const approve = () => rpc.resolveGate({ repoId: 'uno', runId, decision: 'approve' });
+    const results = await Promise.allSettled([approve(), approve()]);
+    expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect(actions).toContainEqual(expect.objectContaining({ action: 'notify', level: 'error' }));
+    await atGate('uno', runId, 'requirements');
+  });
+
+  it('shows an interrupted run as paused and resumes it on request', async () => {
+    const { engine } = await hub.get('uno');
+    const { runId } = await engine.create('mini', { slug: 'roto' });
+    expect((await rpc.listRuns({}))[0]!.status).toBe('paused');
+    await rpc.resumeRun({ repoId: 'uno', runId });
+    await atGate('uno', runId);
+  });
+
+  it('sees workflows edited after the repo was loaded', async () => {
+    const ids = async () => (await rpc.listWorkflows({ repoId: 'uno' })).map((w) => w.id);
+    expect(await ids()).not.toContain('nuevo');
+    await writeFile(join(repo, '.telar', 'workflows', 'nuevo.yaml'), MINI.replace('id: mini', 'id: nuevo'));
+    expect(await ids()).toContain('nuevo');
+  });
+});
+
+describe('editor actions', () => {
+  beforeEach(async () => void (await rpc.addRepo({ path: repo })));
+
+  it('opens files of the repo with absolute paths and nothing outside it', async () => {
+    await rpc.openFile({ repoId: 'uno', path: 'package.json', line: 3 });
+    expect(actions).toEqual([{ action: 'openFile', path: join(repo, 'package.json'), line: 3 }]);
+    await expect(rpc.openFile({ repoId: 'uno', path: '../uno-secreto/x' })).rejects.toThrow('fuera del repositorio');
+    await expect(rpc.openArtifact({ repoId: 'uno', runId: '..', artifact: 'capture' })).rejects.toThrow('no válido');
+  });
+
+  it('says so when the file does not exist yet', async () => {
+    await rpc.openFile({ repoId: 'uno', path: 'src/later.ts' });
+    expect(actions).toEqual([{ action: 'notify', level: 'info', text: expect.stringContaining('todavía no existe') }]);
+  });
+
+  it('creates and extends context files', async () => {
+    await rpc.openContext({ repoId: 'uno', file: 'tech.md' });
+    await rpc.appendContext({ repoId: 'uno', file: 'tech.md', text: 'Usamos ws' });
+    await rpc.openContext({ repoId: 'uno', file: 'tech.md' });
+    const path = join(repo, '.telar', 'context', 'tech.md');
+    expect(await readFile(path, 'utf8')).toBe('Usamos ws\n');
+    expect(actions.map((a) => a.action)).toEqual(['openContext', 'notify', 'openContext']);
+    expect(actions[1]).toMatchObject({ text: 'Añadido a .telar/context/tech.md.' });
+  });
+});

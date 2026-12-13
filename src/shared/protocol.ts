@@ -1,7 +1,16 @@
 /**
- * Messages between the extension host and the webview. Types only: no runtime code,
- * so both sides (Node CJS bundle and browser ESM bundle) can import it.
+ * Messages between the Telar server and its clients (CLI, editor extension, UI). Types only: no
+ * runtime code, so every side (Node CJS bundles and browser ESM bundle) can import it.
  */
+
+export interface RepoSummary {
+  id: string;
+  name: string;
+  /** Absolute path of the repo root. */
+  path: string;
+  /** False when the folder is gone; its runs are not listed. */
+  available: boolean;
+}
 
 export interface PhaseSummary {
   id: string;
@@ -10,10 +19,13 @@ export interface PhaseSummary {
 }
 
 export interface RunSummary {
+  /** Run ids are only unique inside a repo: address a run with both. */
+  repo: { id: string; name: string };
   runId: string;
   title: string;
   workflow: { id: string; name: string; version: number };
-  status: 'running' | 'awaiting_gate' | 'paused' | 'done' | 'failed' | 'cancelled';
+  /** `queued`: waiting for its turn in the server. An interrupted run nobody is executing shows as `paused`. */
+  status: 'running' | 'queued' | 'awaiting_gate' | 'paused' | 'done' | 'failed' | 'cancelled';
   currentPhase: { id: string; name: string };
   phases: PhaseSummary[];
   /** `subject` is `phase:<id>` or `task:<id>` (per-task review in implement). */
@@ -28,36 +40,48 @@ export interface WorkflowSummary {
   version: number;
   description: string;
   phases: { id: string; name: string }[];
+  /** Keys a new run must provide (besides its description). */
+  inputs: string[];
 }
 
 /** Request/response methods: params → result. */
 export interface RpcMethods {
-  listRuns: { params: void; result: RunSummary[] };
-  listWorkflows: { params: void; result: WorkflowSummary[] };
-  newRun: { params: { workflowId?: string }; result: string | undefined };
+  listRepos: { params: void; result: RepoSummary[] };
+  /** Rejects unless `path` is the root of a git repo. Adding a registered repo returns it unchanged. */
+  addRepo: { params: { path: string; name?: string }; result: RepoSummary };
+  /** Forgets the repo (nothing is deleted on disk); rejects while it has runs executing or queued. */
+  removeRepo: { params: { repoId: string }; result: void };
+  /** Without `repoId`: the runs of every repo. */
+  listRuns: { params: { repoId?: string }; result: RunSummary[] };
+  listWorkflows: { params: { repoId: string }; result: WorkflowSummary[] };
+  /** Creates the run and queues it; returns its id. `input` must cover the workflow's `inputs`. */
+  newRun: { params: { repoId: string; workflowId: string; input: Record<string, string>; description: string }; result: string };
   getConfig: { params: void; result: FactoryConfig };
-  getRun: { params: { runId: string }; result: RunDetail };
-  getArtifact: { params: { runId: string; artifact: string }; result: ArtifactPayload | null };
-  /** Returns immediately; the engine keeps running in the host and progress arrives as `runsChanged`. */
-  resolveGate: { params: { runId: string; decision: 'approve' | 'request_changes' | 'discard'; note?: string }; result: void };
+  getRun: { params: { repoId: string; runId: string }; result: RunDetail };
+  getArtifact: { params: { repoId: string; runId: string; artifact: string }; result: ArtifactPayload | null };
+  /** Returns once the decision is on disk; what comes next is queued and progress arrives as `runsChanged`. */
+  resolveGate: { params: { repoId: string; runId: string; decision: 'approve' | 'request_changes' | 'discard'; note?: string }; result: void };
   /** Close a finished run; rejects (with the reason) if the merge cannot be done cleanly. */
-  closeRun: { params: { runId: string; branch: 'merge' | 'keep' | 'discard' }; result: void };
+  closeRun: { params: { repoId: string; runId: string; branch: 'merge' | 'keep' | 'discard' }; result: void };
   /** Record the implementation deviations in design.json (new version). */
-  updateDesign: { params: { runId: string }; result: void };
+  updateDesign: { params: { repoId: string; runId: string }; result: void };
   /** Copy the digest as a PR description to the clipboard. */
-  copyPr: { params: { runId: string }; result: void };
+  copyPr: { params: { repoId: string; runId: string }; result: void };
   /** Unified diff of one task (base..commit in the run worktree); null before it produced a commit. */
-  getTaskDiff: { params: { runId: string; taskId: number }; result: TaskDiff | null };
-  resumeRun: { params: { runId: string }; result: void };
-  openArtifact: { params: { runId: string; artifact: string }; result: void };
+  getTaskDiff: { params: { repoId: string; runId: string; taskId: number }; result: TaskDiff | null };
+  /** Queues a paused or interrupted run. */
+  resumeRun: { params: { repoId: string; runId: string }; result: void };
+  openArtifact: { params: { repoId: string; runId: string; artifact: string }; result: void };
   /** Opens a repo-relative file (e.g. a design component's file) in the editor. */
-  openFile: { params: { path: string }; result: void };
+  openFile: { params: { repoId: string; path: string; line?: number }; result: void };
   /** `.md` file names in `.telar/context/`, sorted. */
-  listContext: { params: void; result: string[] };
+  listContext: { params: { repoId: string }; result: string[] };
   /** Opens `.telar/context/<file>` in the editor (creates it empty if missing). */
-  openContext: { params: { file: string }; result: void };
+  openContext: { params: { repoId: string; file: string }; result: void };
   /** Appends a confirmed learning to `.telar/context/<file>`; rejects on an invalid name. */
-  appendContext: { params: { file: string; text: string }; result: void };
+  appendContext: { params: { repoId: string; file: string; text: string }; result: void };
+  /** Stops the server. Rejects while runs are executing unless `force`; they resume on the next start. */
+  shutdown: { params: { force?: boolean }; result: void };
 }
 
 export interface TaskDiff {
@@ -105,14 +129,36 @@ export interface ArtifactPayload {
 
 export type RpcMethod = keyof RpcMethods;
 
-export type WebviewToHost = { kind: 'request'; id: number; method: RpcMethod; params: unknown };
+export type RpcHandlers = { [M in RpcMethod]: (params: RpcMethods[M]['params']) => Promise<RpcMethods[M]['result']> };
 
-export type HostToWebview =
-  | { kind: 'response'; id: number; result?: unknown; error?: string }
-  | { kind: 'event'; type: 'runsChanged' }
-  | { kind: 'navigate'; route: string };
+/** Bumped on incompatible changes; clients refuse to talk to a server with another version. */
+export type ProtocolVersion = 1;
+
+export type RpcRequest = { kind: 'request'; id: number; method: RpcMethod; params: unknown };
+export type RpcResponse = { kind: 'response'; id: number; result?: unknown; error?: string };
+export type RunsChanged = { kind: 'event'; type: 'runsChanged'; repoId: string };
+
+/** Something only the client's editor can do. Paths are absolute and already validated by the host. */
+export type EditorAction =
+  | { action: 'openFile'; path: string; line?: number }
+  | { action: 'openArtifact'; path: string }
+  | { action: 'openContext'; path: string }
+  | { action: 'copyToClipboard'; text: string }
+  | { action: 'notify'; level: 'info' | 'error'; text: string };
+
+export type ServerToClient =
+  | { kind: 'welcome'; protocol: number }
+  | RpcResponse
+  | RunsChanged
+  | ({ kind: 'editor' } & EditorAction)
+  /** One line of the agents' log. */
+  | { kind: 'log'; repoId: string; line: string };
+
+export type WebviewToHost = RpcRequest;
+
+export type HostToWebview = RpcResponse | RunsChanged | { kind: 'navigate'; route: string };
 
 export interface FactoryConfig {
-  /** From the `telar.weeklyBudgetEur` setting; undefined hides the budget card. */
+  /** `weeklyBudgetEur` in `~/.telar/config.json`; undefined hides the budget card. */
   weeklyBudgetEur?: number;
 }
