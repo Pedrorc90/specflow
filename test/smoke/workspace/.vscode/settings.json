@@ -1,0 +1,5 @@
+{
+  "specflow.runtime": "fake",
+  "specflow.eurPerUsd": 0.7,
+  "telar.eurPerUsd": 0.5
+}

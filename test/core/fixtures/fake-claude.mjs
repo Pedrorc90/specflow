@@ -14,7 +14,7 @@ const echo = {
   tools: flag('--tools'),
   allowedTools: allowedFrom >= 0 ? args.slice(allowedFrom + 1) : [],
   resume: args.includes('--resume') ? flag('--resume') : null,
-  disallowed: args.slice(args.indexOf('--disallowedTools') + 1, args.indexOf('--disallowedTools') + 3),
+  disallowed: args.slice(args.indexOf('--disallowedTools') + 1, args.indexOf('--disallowedTools') + 5),
   cwd: process.cwd(),
 };
 const mode = process.env.FAKE_CLAUDE_MODE ?? 'ok';
