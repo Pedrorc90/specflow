@@ -6,7 +6,7 @@ import type { Duplex } from 'node:stream';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { ClaudeCliRuntime, FakeRuntime, type AgentRuntime } from '../core/index.js';
 import { loadConfig, type TelarConfig } from '../host/config.js';
-import { remoteEditorPort } from '../host/editor-port.js';
+import { forwardingEditorPort, remoteEditorPort, type EditorPort } from '../host/editor-port.js';
 import { formatEvent } from '../host/event-log.js';
 import { createHandlers } from '../host/handlers.js';
 import { RepoHub, type AssetsRoot } from '../host/repo-hub.js';
@@ -93,6 +93,8 @@ export async function startServer(o: ServeOptions): Promise<TelarServer> {
     reply(404, { error: 'No encontrado' });
   };
 
+  /** Editors of the connected extensions, last attached first: that one opens the files of its repo. */
+  const editors: { repoId: string; port: EditorPort }[] = [];
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4 * 1024 * 1024, handleProtocols: () => SUBPROTOCOL });
   http.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
     socket.on('error', () => socket.destroy());
@@ -105,15 +107,32 @@ export async function startServer(o: ServeOptions): Promise<TelarServer> {
     const send = (m: ServerToClient) => {
       if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(m));
     };
+    const editor = remoteEditorPort((action) => send({ kind: 'editor', ...action }));
+    const detach = () => {
+      const index = editors.findIndex((e) => e.port === editor);
+      if (index >= 0) editors.splice(index, 1);
+    };
     const handlers = createHandlers({
       hub,
       queue,
-      editor: remoteEditorPort((action) => send({ kind: 'editor', ...action })),
+      editor,
+      attachEditor: (repoId) => {
+        detach();
+        editors.unshift({ repoId, port: editor });
+      },
+      openerFor: (repoId) => {
+        if (editors.some((e) => e.port === editor)) return editor; // an extension (and its panel) uses its own
+        const other = editors.find((e) => e.repoId === repoId);
+        return other ? forwardingEditorPort(editor, other.port) : editor;
+      },
       config: { weeklyBudgetEur: config.weeklyBudgetEur || undefined, editorUrl: config.editorUrl },
       shutdown: () => void setTimeout(() => o.onShutdown?.(), 50), // let the answer out first
     });
     clients.add(send);
-    ws.on('close', () => clients.delete(send));
+    ws.on('close', () => {
+      clients.delete(send);
+      detach();
+    });
     ws.on('error', () => ws.terminate());
     ws.on('message', (data) => void answer(handlers, String(data), send));
     send({ kind: 'welcome', protocol: PROTOCOL });

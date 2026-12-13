@@ -12,6 +12,20 @@ export interface EditorPort {
   notify(level: 'info' | 'error', text: string): void;
 }
 
+/** Opens things in someone else's editor and tells this client where they went. */
+export function forwardingEditorPort(own: EditorPort, other: EditorPort): EditorPort {
+  const told = async (opened: Promise<void>) => {
+    await opened;
+    own.notify('info', 'Abierto en VS Code.');
+  };
+  return {
+    ...own,
+    openFile: (path, line) => told(other.openFile(path, line)),
+    openArtifact: (path) => told(other.openArtifact(path)),
+    openContext: (path) => told(other.openContext(path)),
+  };
+}
+
 /** EditorPort that ships every action to a remote client. */
 export function remoteEditorPort(send: (action: EditorAction) => void): EditorPort {
   return {

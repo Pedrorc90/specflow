@@ -22,7 +22,8 @@ beforeEach(async () => {
   actions = [];
   hub = new RepoHub({ home: box.home, repos: [], assets: ASSETS, runtime: new FakeRuntime() });
   const queue = new RunQueue({ max: 2, execute: async (r) => void (await (await hub.get(r.repoId)).engine.step(r.runId)) });
-  rpc = createHandlers({ hub, queue, editor: remoteEditorPort((a) => actions.push(a)), config: { editorUrl: '' }, shutdown: () => undefined });
+  const editor = remoteEditorPort((a) => actions.push(a));
+  rpc = createHandlers({ hub, queue, editor, openerFor: () => editor, attachEditor: () => undefined, config: { editorUrl: '' }, shutdown: () => undefined });
 });
 
 afterEach(async () => {

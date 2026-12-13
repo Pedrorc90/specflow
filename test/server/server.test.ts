@@ -167,6 +167,32 @@ describe('RPC and events', () => {
     expect(others.filter((m) => m.kind === 'editor')).toEqual([]);
   });
 
+  it('opens files in the extension attached to the repo when the client has no editor', async () => {
+    await start();
+    const pushes = { web: [] as ServerPush[], one: [] as ServerPush[], two: [] as ServerPush[] };
+    const web = await connect((m) => pushes.web.push(m));
+    const [uno, dos] = [await web.call('addRepo', { path: await box.repo('uno') }), await web.call('addRepo', { path: await box.repo('dos') })];
+    const one = await connect((m) => pushes.one.push(m));
+    await one.call('attachEditor', { repoId: uno.id });
+    const opened = (who: keyof typeof pushes) => pushes[who].filter((m) => m.kind === 'editor' && m.action === 'openFile').length;
+    const open = (c: TelarClient, repoId: string) => c.call('openFile', { repoId, path: 'package.json' });
+
+    await open(web, uno.id);
+    await until(() => opened('one') === 1);
+    await until(() => pushes.web.some((m) => m.kind === 'editor' && m.action === 'notify')); // told where it went
+    expect(opened('web')).toBe(0);
+    await open(web, dos.id); // nobody has this repo open
+    await until(() => opened('web') === 1);
+    await open(one, dos.id); // an editor always opens its own requests
+    await until(() => opened('one') === 2);
+
+    one.close();
+    await until(async () => {
+      await open(web, uno.id);
+      return opened('web') === 2;
+    });
+  });
+
   it('queues the second run of a repo until the first one stops', async () => {
     const runtime = new HeldRuntime();
     await start(runtime);

@@ -69,6 +69,10 @@ export interface RpcMethods {
   copyPr: { params: { repoId: string; runId: string }; result: void };
   /** Unified diff of one task (base..commit in the run worktree); null before it produced a commit. */
   getTaskDiff: { params: { repoId: string; runId: string; taskId: number }; result: TaskDiff | null };
+  /** Files a task changed, for a native diff editor; null before it produced a commit. */
+  getTaskFiles: { params: { repoId: string; runId: string; taskId: number }; result: { commit: string; files: TaskFile[] } | null };
+  /** Text of one of them before or after the task. */
+  getTaskFile: { params: { repoId: string; runId: string; taskId: number; path: string; side: 'before' | 'after' }; result: string };
   /** Queues a paused or interrupted run. */
   resumeRun: { params: { repoId: string; runId: string }; result: void };
   openArtifact: { params: { repoId: string; runId: string; artifact: string }; result: void };
@@ -82,6 +86,8 @@ export interface RpcMethods {
   openContext: { params: { repoId: string; file: string }; result: void };
   /** Appends a confirmed learning to `.telar/context/<file>`; rejects on an invalid name. */
   appendContext: { params: { repoId: string; file: string; text: string }; result: void };
+  /** This client is an editor working in the repo: it opens the files that clients without one (the web) ask for. */
+  attachEditor: { params: { repoId: string }; result: void };
   /** Stops the server. Rejects while runs are executing unless `force`; they resume on the next start. */
   shutdown: { params: { force?: boolean }; result: void };
 }
@@ -90,6 +96,13 @@ export interface FileContent {
   text: string;
   /** Only the beginning: the file is too big to show. */
   truncated: boolean;
+}
+
+export interface TaskFile {
+  path: string;
+  /** Previous path of a renamed file. */
+  oldPath?: string;
+  status: 'added' | 'modified' | 'deleted';
 }
 
 export interface TaskDiff {

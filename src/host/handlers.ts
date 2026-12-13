@@ -6,6 +6,7 @@ import { newRunErrors } from '../shared/new-run.js';
 import type { EditorPort } from './editor-port.js';
 import type { RepoHub } from './repo-hub.js';
 import type { RunQueue } from './run-queue.js';
+import { changedFiles, fileAt } from './task-files.js';
 import { toRunSummary, toWorkflowSummary, workflowInputs } from './run-summary.js';
 
 export interface HandlerDeps {
@@ -13,12 +14,15 @@ export interface HandlerDeps {
   queue: RunQueue;
   /** The editor of the client these handlers answer to. */
   editor: EditorPort;
+  /** Where a file of the repo opens for this client: its own editor or another client's. */
+  openerFor(repoId: string): EditorPort;
+  attachEditor(repoId: string): void;
   config: FactoryConfig;
   shutdown(): void;
 }
 
 /** Telar's RPC surface, independent of the transport and of any editor. */
-export function createHandlers({ hub, queue, editor, config, shutdown }: HandlerDeps): RpcHandlers {
+export function createHandlers({ hub, queue, editor, openerFor, attachEditor, config, shutdown }: HandlerDeps): RpcHandlers {
   const runsOf = async (repoId: string): Promise<RunSummary[]> => {
     const [core, states] = await Promise.all([hub.get(repoId), hub.runs(repoId)]);
     return states.map((s) => toRunSummary(s, hub.entry(repoId), core, queue));
@@ -32,6 +36,12 @@ export function createHandlers({ hub, queue, editor, config, shutdown }: Handler
       editor.notify('error', (e as Error).message);
       throw e;
     }
+  };
+
+  const taskCommits = async (repoId: string, runId: string, taskId: number) => {
+    const state = await (await hub.get(repoId)).store.loadState(safeId(runId));
+    const ts = Object.values(state.phases).find((p) => p.tasks?.[String(taskId)])?.tasks?.[String(taskId)];
+    return ts?.base && ts.commit ? { base: ts.base, commit: ts.commit } : undefined;
   };
 
   return {
@@ -141,8 +151,8 @@ export function createHandlers({ hub, queue, editor, config, shutdown }: Handler
     getTaskDiff: async ({ repoId, runId, taskId }) => {
       const core = await hub.get(repoId);
       const state = await core.store.loadState(safeId(runId));
-      const ts = Object.values(state.phases).find((p) => p.tasks?.[String(taskId)])?.tasks?.[String(taskId)];
-      if (!core.worktrees || !state.worktree || !ts?.base || !ts.commit) return null;
+      const ts = await taskCommits(repoId, runId, taskId);
+      if (!core.worktrees || !state.worktree || !ts) return null;
       return {
         diff: await core.worktrees.diff(state.worktree, ts.base, ts.commit),
         worktreePath: state.worktree.path,
@@ -150,15 +160,24 @@ export function createHandlers({ hub, queue, editor, config, shutdown }: Handler
         commit: ts.commit,
       };
     },
+    getTaskFiles: async ({ repoId, runId, taskId }) => {
+      const ts = await taskCommits(repoId, runId, taskId);
+      return ts ? { commit: ts.commit, files: await changedFiles(hub.entry(repoId).path, ts.base, ts.commit) } : null;
+    },
+    getTaskFile: async ({ repoId, runId, taskId, path, side }) => {
+      const ts = await taskCommits(repoId, runId, taskId);
+      if (!ts) throw new Error(`La tarea ${taskId} no tiene cambios.`);
+      return fileAt(hub.entry(repoId).path, side === 'before' ? ts.base : ts.commit, path);
+    },
 
     openArtifact: async ({ repoId, runId, artifact }) => {
       const { store } = await hub.get(repoId);
-      await editor.openArtifact(store.artifactPath(safeId(runId), safeId(artifact), 'md'));
+      await openerFor(repoId).openArtifact(store.artifactPath(safeId(runId), safeId(artifact), 'md'));
     },
     openFile: async ({ repoId, path, line }) => {
       const file = insideRepo(hub.entry(repoId).path, path);
       if (!(await exists(file))) return editor.notify('info', `«${path}» todavía no existe (lo creará la implementación).`);
-      await editor.openFile(file, line);
+      await openerFor(repoId).openFile(file, line);
     },
     readFile: async ({ path }) => {
       const file = await realpath(path); // a link inside the repo must not lead out of it
@@ -170,7 +189,7 @@ export function createHandlers({ hub, queue, editor, config, shutdown }: Handler
       const path = (await hub.get(repoId)).context.path(file);
       await mkdir(dirname(path), { recursive: true });
       await writeFile(path, '', { flag: 'a' }); // creates it empty if missing
-      await editor.openContext(path);
+      await openerFor(repoId).openContext(path);
     },
     appendContext: ({ repoId, file, text }) =>
       reported(async () => {
@@ -179,6 +198,7 @@ export function createHandlers({ hub, queue, editor, config, shutdown }: Handler
         editor.notify('info', `Añadido a ${relative(hub.entry(repoId).path, context.path(file)).split(sep).join('/')}.`);
       }),
 
+    attachEditor: async ({ repoId }) => attachEditor(hub.entry(repoId).id),
     shutdown: async (params) => {
       const { executing } = queue.counts();
       if (executing && !params?.force) throw new Error(`Hay ${executing} run(s) ejecutándose. Usa --force para parar igualmente: se reanudarán al arrancar.`);
