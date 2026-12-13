@@ -38,6 +38,8 @@ export function runStatus(run: RunSummary): { text: string; tone: Tone } {
       return { text: '⏸ Esperando revisión', tone: 'warn' };
     case 'running':
       return { text: '● Trabajando', tone: 'accent' };
+    case 'queued':
+      return { text: '… En cola', tone: 'muted' };
     case 'paused':
       return { text: '⏸ Pausado', tone: 'warn' };
     case 'done':

@@ -80,42 +80,7 @@
         "title": "Reanudar run",
         "category": "Telar"
       }
-    ],
-    "configuration": {
-      "title": "Telar",
-      "properties": {
-        "telar.weeklyBudgetEur": {
-          "type": "number",
-          "default": 0,
-          "minimum": 0,
-          "description": "Presupuesto semanal en euros para todos los runs (0 = sin límite visible)."
-        },
-        "telar.runtime": {
-          "type": "string",
-          "enum": [
-            "claude",
-            "fake"
-          ],
-          "default": "claude",
-          "enumDescriptions": [
-            "Ejecuta cada fase con `claude -p` (tu login de Claude Code)",
-            "Artefactos de ejemplo, sin coste"
-          ],
-          "description": "Qué ejecuta las fases."
-        },
-        "telar.claudePath": {
-          "type": "string",
-          "default": "claude",
-          "description": "Ejecutable de Claude Code (nombre en PATH o ruta)."
-        },
-        "telar.eurPerUsd": {
-          "type": "number",
-          "default": 0.9,
-          "minimum": 0,
-          "description": "Tipo de cambio para convertir el coste que informa Claude Code (USD) a euros."
-        }
-      }
-    }
+    ]
   },
   "scripts": {
     "build:ext": "node esbuild.mjs",

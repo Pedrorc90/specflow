@@ -4,6 +4,7 @@ import type { RunSummary } from '../shared/protocol.js';
 const ICONS: Record<RunSummary['status'], [string, string?]> = {
   awaiting_gate: ['bell-dot', 'charts.yellow'],
   running: ['sync~spin', 'charts.blue'],
+  queued: ['clock'],
   paused: ['debug-pause'],
   failed: ['error', 'charts.red'],
   done: ['pass', 'charts.green'],
@@ -11,7 +12,7 @@ const ICONS: Record<RunSummary['status'], [string, string?]> = {
 };
 
 // Pending gates first, then active runs, then finished ones; newest first inside each group.
-const ORDER: Record<RunSummary['status'], number> = { awaiting_gate: 0, running: 1, paused: 2, failed: 3, done: 4, cancelled: 5 };
+const ORDER: Record<RunSummary['status'], number> = { awaiting_gate: 0, running: 1, queued: 2, paused: 3, failed: 4, done: 5, cancelled: 6 };
 
 /** Sidebar list of runs; clicking one opens it in the Telar panel. */
 export class RunsTreeProvider implements vscode.TreeDataProvider<RunSummary> {

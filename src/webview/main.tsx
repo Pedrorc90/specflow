@@ -12,7 +12,7 @@ import './theme.css';
 function useRuns(): { runs: RunSummary[] | undefined; error?: string } {
   const [runs, setRuns] = useState<RunSummary[]>();
   const [error, setError] = useState<string>();
-  const load = useCallback(() => call('listRuns').then(setRuns, (e: Error) => setError(e.message)), []);
+  const load = useCallback(() => call('listRuns').then((r) => (setRuns(r), setError(undefined)), (e: Error) => setError(e.message)), []);
   useEffect(() => {
     void load();
     return onHostMessage((m) => {

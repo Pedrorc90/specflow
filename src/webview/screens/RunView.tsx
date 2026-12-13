@@ -11,7 +11,7 @@ import { resolveViews } from '../views/registry';
 function useRunDetail(runId: string) {
   const [run, setRun] = useState<RunDetail>();
   const [error, setError] = useState<string>();
-  const load = useCallback(() => call('getRun', { runId }).then(setRun, (e: Error) => setError(e.message)), [runId]);
+  const load = useCallback(() => call('getRun', { runId }).then((r) => (setRun(r), setError(undefined)), (e: Error) => setError(e.message)), [runId]);
   useEffect(() => {
     void load();
     return onHostMessage((m) => {

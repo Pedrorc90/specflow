@@ -1,17 +1,17 @@
 import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
-import type { HostToWebview, RpcMethods, WebviewToHost } from '../shared/protocol.js';
+import type { HostToWebview, RpcMethod, WebviewToHost } from '../shared/protocol.js';
 
-export type RpcHandlers = { [M in keyof RpcMethods]: (params: RpcMethods[M]['params']) => Promise<RpcMethods[M]['result']> };
+export type CallServer = (method: RpcMethod, params: unknown) => Promise<unknown>;
 
-/** Single webview panel hosting the React app; answers RPC requests and pushes change events. */
+/** Single webview panel hosting the React app; relays its RPC requests to the server and pushes change events. */
 export class TelarPanel {
   private static current: TelarPanel | undefined;
   private readonly disposables: vscode.Disposable[] = [];
   private pendingRoute: string | undefined;
   private ready = false;
 
-  static show(extensionUri: vscode.Uri, handlers: RpcHandlers, onChanged: vscode.Event<void>): TelarPanel {
+  static show(extensionUri: vscode.Uri, callServer: CallServer, onChanged: vscode.Event<void>): TelarPanel {
     if (TelarPanel.current) {
       TelarPanel.current.panel.reveal();
       return TelarPanel.current;
@@ -21,20 +21,20 @@ export class TelarPanel {
       retainContextWhenHidden: true,
       localResourceRoots: [vscode.Uri.joinPath(extensionUri, 'dist', 'webview')],
     });
-    TelarPanel.current = new TelarPanel(panel, extensionUri, handlers, onChanged);
+    TelarPanel.current = new TelarPanel(panel, extensionUri, callServer, onChanged);
     return TelarPanel.current;
   }
 
   private constructor(
     private readonly panel: vscode.WebviewPanel,
     extensionUri: vscode.Uri,
-    private readonly handlers: RpcHandlers,
+    private readonly callServer: CallServer,
     onChanged: vscode.Event<void>,
   ) {
     panel.webview.html = html(panel.webview, extensionUri);
     panel.onDidDispose(() => this.dispose(), null, this.disposables);
     panel.webview.onDidReceiveMessage((m: WebviewToHost | { kind: 'ready' }) => this.onMessage(m), null, this.disposables);
-    onChanged(() => this.post({ kind: 'event', type: 'runsChanged' }), null, this.disposables);
+    onChanged(() => this.post({ kind: 'event', type: 'runsChanged', repoId: '' }), null, this.disposables);
   }
 
   navigate(route: string): void {
@@ -49,10 +49,8 @@ export class TelarPanel {
       this.pendingRoute = undefined;
       return;
     }
-    const handler = this.handlers[message.method] as ((p: unknown) => Promise<unknown>) | undefined;
     try {
-      if (!handler) throw new Error(`Unknown method ${message.method}`);
-      await this.post({ kind: 'response', id: message.id, result: await handler(message.params) });
+      await this.post({ kind: 'response', id: message.id, result: await this.callServer(message.method, message.params) });
     } catch (e) {
       await this.post({ kind: 'response', id: message.id, error: (e as Error).message });
     }

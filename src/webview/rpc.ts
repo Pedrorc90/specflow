@@ -19,7 +19,10 @@ window.addEventListener('message', (e: MessageEvent<HostToWebview>) => {
   listeners.forEach((l) => l(m));
 });
 
-export function call<M extends RpcMethod>(method: M, ...params: RpcMethods[M]['params'] extends void ? [] : [RpcMethods[M]['params']]): Promise<RpcMethods[M]['result']> {
+/** Until the repo selector (H7b) the UI works on one repo: the extension adds `repoId` and asks for a new run's data. */
+type Params<M extends RpcMethod> = M extends 'newRun' ? { workflowId?: string } : Omit<RpcMethods[M]['params'], 'repoId'>;
+
+export function call<M extends RpcMethod>(method: M, ...params: {} extends Params<M> ? [Params<M>?] : [Params<M>]): Promise<RpcMethods[M]['result']> {
   const id = nextId++;
   return new Promise((resolve, reject) => {
     pending.set(id, { resolve: resolve as (v: unknown) => void, reject });

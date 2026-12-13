@@ -8,7 +8,7 @@ import { call, onHostMessage } from '../rpc';
 import { navigate } from '../router';
 
 const WEEK_MS = 7 * 86_400_000;
-const ACTIVE = new Set<RunSummary['status']>(['running', 'awaiting_gate', 'paused']);
+const ACTIVE = new Set<RunSummary['status']>(['running', 'queued', 'awaiting_gate', 'paused']);
 
 function useFactoryData() {
   const [workflows, setWorkflows] = useState<WorkflowSummary[]>([]);
