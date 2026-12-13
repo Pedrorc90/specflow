@@ -42,6 +42,24 @@ export class ServerConnection implements vscode.Disposable {
     return this.client && this.repoId ? { client: this.client, repoId: this.repoId } : undefined;
   }
 
+  /** The running server, whatever repo this window has open. */
+  async attached(): Promise<TelarClient | undefined> {
+    await this.attach().catch(() => undefined);
+    return this.client;
+  }
+
+  /** Starts the server if it is not running and connects to it. */
+  async start(): Promise<void> {
+    const home = telarHome();
+    if (!(await findServer(home))) {
+      await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Arrancando Telar…' }, () =>
+        launchServer({ home, script: this.script, node: 'node' }),
+      );
+    }
+    await this.attach();
+    if (!this.client) throw new Error('No se pudo conectar con Telar.');
+  }
+
   /** The session, asking to start the server and to register the repo if needed. */
   ensure(): Promise<Session> {
     this.opening ??= this.open().finally(() => (this.opening = undefined));
@@ -51,25 +69,20 @@ export class ServerConnection implements vscode.Disposable {
   private async open(): Promise<Session> {
     const path = folder();
     if (!path) throw new Error('Telar necesita una carpeta abierta.');
-    const home = telarHome();
-    if (!this.client && !(await findServer(home))) {
+    if (!this.client && !(await findServer(telarHome()))) {
       const start = 'Arrancar Telar';
       const answer = await vscode.window.showInformationMessage('Telar no está arrancado.', { modal: true, detail: 'El servidor seguirá en marcha aunque cierres VS Code. Para pararlo: telar stop' }, start);
       if (answer !== start) throw new Error('Telar no está arrancado.');
-      await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Arrancando Telar…' }, () =>
-        launchServer({ home, script: this.script, node: 'node' }),
-      );
     }
-    await this.attach();
-    if (!this.client) throw new Error('No se pudo conectar con Telar.');
+    await this.start();
+    if (!this.client) throw new Error('Se ha perdido la conexión con Telar.');
     if (!this.repoId) {
       const add = 'Registrar repo';
       const answer = await vscode.window.showInformationMessage('Este repo no está registrado en Telar.', { modal: true, detail: path }, add);
       if (answer !== add) throw new Error('Este repo no está registrado en Telar.');
-      this.repoId = (await this.client.call('addRepo', { path })).id;
-      this.onChanged();
+      await this.enter((await this.client.call('addRepo', { path })).id);
     }
-    return { client: this.client, repoId: this.repoId };
+    return { client: this.client, repoId: this.repoId! };
   }
 
   private attach(): Promise<void> {
@@ -93,12 +106,20 @@ export class ServerConnection implements vscode.Disposable {
       });
       if (this.disposed) return client.close();
       this.client = client;
+      this.onChanged();
     }
     const path = folder();
     if (!path) return;
     const here = await realpath(path).catch(() => path);
-    this.repoId = (await this.client.call('listRepos')).find((r) => contains(r.path, here))?.id;
-    if (this.repoId) this.onChanged();
+    const repo = (await this.client.call('listRepos')).find((r) => contains(r.path, here));
+    if (repo) await this.enter(repo.id);
+  }
+
+  /** This window works in the repo: it also opens the files the web UI asks for. */
+  private async enter(repoId: string): Promise<void> {
+    await this.client?.call('attachEditor', { repoId });
+    this.repoId = repoId;
+    this.onChanged();
   }
 
   dispose(): void {

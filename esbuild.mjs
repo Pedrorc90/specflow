@@ -33,7 +33,7 @@ if (process.argv.includes('--smoke')) {
     format: 'cjs',
     target: 'node20',
     outfile: 'dist/test/smoke-suite.cjs',
-    external: ['vscode'],
+    external: [...node.external, 'vscode'],
     logLevel: 'info',
   });
 }

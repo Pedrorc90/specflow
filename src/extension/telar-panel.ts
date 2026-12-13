@@ -11,7 +11,9 @@ export class TelarPanel {
   private pendingRoute: string | undefined;
   private ready = false;
 
-  static get isOpen(): boolean {
+  /** Brings the panel to the front; false when there is none. */
+  static reveal(): boolean {
+    TelarPanel.current?.panel.reveal();
     return TelarPanel.current !== undefined;
   }
 

@@ -38,23 +38,24 @@
     "viewsWelcome": [
       {
         "view": "telar.runs",
-        "contents": "Todavía no hay runs.\n[Nuevo run](command:telar.newRun)\n[Abrir Factory](command:telar.openFactory)"
+        "contents": "Todavía no hay runs.\n[Nuevo run](command:telar.newRun)\n[Abrir Telar](command:telar.open)"
       }
     ],
     "menus": {
       "view/title": [
         { "command": "telar.newRun", "when": "view == telar.runs", "group": "navigation@1" },
-        { "command": "telar.openFactory", "when": "view == telar.runs", "group": "navigation@2" },
+        { "command": "telar.open", "when": "view == telar.runs", "group": "navigation@2" },
         { "command": "telar.refreshRuns", "when": "view == telar.runs", "group": "navigation@3" }
       ],
       "commandPalette": [
-        { "command": "telar.openRun", "when": "false" }
+        { "command": "telar.openRun", "when": "false" },
+        { "command": "telar.openInbox", "when": "false" }
       ]
     },
     "commands": [
       {
-        "command": "telar.openFactory",
-        "title": "Abrir Factory",
+        "command": "telar.open",
+        "title": "Abrir",
         "category": "Telar",
         "icon": "$(home)"
       },
@@ -79,8 +80,35 @@
         "command": "telar.resumeRun",
         "title": "Reanudar run",
         "category": "Telar"
+      },
+      {
+        "command": "telar.start",
+        "title": "Arrancar Telar",
+        "category": "Telar"
+      },
+      {
+        "command": "telar.openInbox",
+        "title": "Gates pendientes",
+        "category": "Telar"
+      },
+      {
+        "command": "telar.openTaskDiff",
+        "title": "Ver diff de una tarea",
+        "category": "Telar"
       }
-    ]
+    ],
+    "configuration": {
+      "title": "Telar",
+      "properties": {
+        "telar.ui": {
+          "type": "string",
+          "enum": ["browser", "panel"],
+          "default": "browser",
+          "enumDescriptions": ["En el navegador", "En un panel de VS Code"],
+          "description": "Dónde se abre la interfaz de Telar. El resto de ajustes está en ~/.telar/config.json."
+        }
+      }
+    }
   },
   "scripts": {
     "build:ext": "node esbuild.mjs",
