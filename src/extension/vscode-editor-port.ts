@@ -10,7 +10,10 @@ export const vscodeEditorPort: EditorPort = {
   openFile: (path, line) => show(path, { preview: true, ...(line ? { selection: new vscode.Range(line - 1, 0, line - 1, 0) } : {}) }),
   openArtifact: (path) => show(path, { preview: true }),
   openContext: (path) => show(path),
-  copyToClipboard: async (text) => vscode.env.clipboard.writeText(text),
+  copyToClipboard: async (text) => {
+    await vscode.env.clipboard.writeText(text);
+    void vscode.window.showInformationMessage('Copiado al portapapeles.');
+  },
   notify: (level, text) => void (level === 'error' ? vscode.window.showErrorMessage(`Telar: ${text}`) : vscode.window.showInformationMessage(text)),
 };
 

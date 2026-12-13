@@ -43,7 +43,7 @@ export class RunsTreeProvider implements vscode.TreeDataProvider<RunSummary> {
         .join('\n\n'),
     );
     item.contextValue = run.status;
-    item.command = { command: 'telar.openRun', title: 'Abrir run', arguments: [run.runId] };
+    item.command = { command: 'telar.openRun', title: 'Abrir run', arguments: [run.repo.id, run.runId] };
     return item;
   }
 }

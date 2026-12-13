@@ -11,7 +11,11 @@ export class TelarPanel {
   private pendingRoute: string | undefined;
   private ready = false;
 
-  static show(extensionUri: vscode.Uri, callServer: CallServer, onChanged: vscode.Event<void>): TelarPanel {
+  static get isOpen(): boolean {
+    return TelarPanel.current !== undefined;
+  }
+
+  static show(extensionUri: vscode.Uri, callServer: CallServer, onChanged: vscode.Event<string>): TelarPanel {
     if (TelarPanel.current) {
       TelarPanel.current.panel.reveal();
       return TelarPanel.current;
@@ -29,12 +33,12 @@ export class TelarPanel {
     private readonly panel: vscode.WebviewPanel,
     extensionUri: vscode.Uri,
     private readonly callServer: CallServer,
-    onChanged: vscode.Event<void>,
+    onChanged: vscode.Event<string>,
   ) {
     panel.webview.html = html(panel.webview, extensionUri);
     panel.onDidDispose(() => this.dispose(), null, this.disposables);
     panel.webview.onDidReceiveMessage((m: WebviewToHost | { kind: 'ready' }) => this.onMessage(m), null, this.disposables);
-    onChanged(() => this.post({ kind: 'event', type: 'runsChanged', repoId: '' }), null, this.disposables);
+    onChanged((repoId) => this.post({ kind: 'event', type: 'runsChanged', repoId }), null, this.disposables);
   }
 
   navigate(route: string): void {
@@ -77,7 +81,7 @@ function html(webview: vscode.Webview, extensionUri: vscode.Uri): string {
     `script-src 'nonce-${nonce}'`,
   ].join('; ');
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="${csp}" />
