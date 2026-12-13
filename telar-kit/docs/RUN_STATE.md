@@ -1,7 +1,7 @@
 # Estado en disco
 
 ```
-.specflow/
+.telar/
   context/                 # contexto del proyecto (antes "steering")
     product.md
     tech.md
@@ -46,7 +46,7 @@
                       "pendingGate": { "type": "human", "subject": "task:4", "reason": "1 desvío del diseño" } },
     "digest":       { "status": "pending" }
   },
-  "worktree": { "path": ".specflow/worktrees/2026-12-10-login-oauth", "branch": "specflow/2026-12-10-login-oauth" },
+  "worktree": { "path": ".telar/worktrees/2026-12-10-login-oauth", "branch": "telar/2026-12-10-login-oauth" },
   "usage": { "tokensIn": 120000, "tokensOut": 64000, "costEur": 4.10, "budgetEur": 10 }
 }
 ```

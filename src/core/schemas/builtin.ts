@@ -1,5 +1,5 @@
 /**
- * Built-in artifact JSON Schemas (see specflow-kit/docs/ARTIFACT_SCHEMAS.md).
+ * Built-in artifact JSON Schemas (see telar-kit/docs/ARTIFACT_SCHEMAS.md).
  * Projects can add or override schemas with `.telar/schemas/<id>.schema.json`.
  */
 type S = Record<string, unknown>;

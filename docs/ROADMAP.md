@@ -1,24 +1,25 @@
-# Specflow — Roadmap
+# Telar — Roadmap
 
-Spec: `PROMPT.md` + `specflow-kit/` (docs, mockups, workflows de ejemplo). Uso personal: UI en español, sin i18n.
+Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso personal: UI en español, sin i18n.
 
 ## Hitos
 - [x] H1 — Motor y modelo: loader YAML, expr `auto_if`, esquemas JSON (ajv), RunStore, RunEngine, FakeRuntime, demo (`npm run demo -- feature|bugfix`)
 - [x] H2 — Extensión y UI base: comandos, webview React (Factory, vista de run, stepper, GateBar, vista genérica)
 - [x] H2 — Smoke test con `@vscode/test-electron` (`npm run test:smoke`: activación + 3 comandos)
-- [x] H3a — ClaudeCliRuntime (`claude -p`), prompts por rol, sesión por fase, log «Specflow · agente»
+- [x] H3a — ClaudeCliRuntime (`claude -p`), prompts por rol, sesión por fase, log «Telar · agente»
 - [x] H3b — Pantalla Captura: responder los `gaps` en la UI (rehace la fase en la misma sesión)
 - [x] H3c — Vistas Requisitos y Tareas; trazabilidad captura→req→tarea en `core/spec/coverage.ts`
 - [x] H3d — Vista Diseño: diagramas Mermaid derivados de `design.json` (`core/spec/diagrams.ts`)
-- [x] H3 — Plantillas `.md.hbs` para los 8 artefactos (`templates/`; `.specflow/templates` las sobrescribe; sin plantilla → render genérico)
+- [x] H3 — Plantillas `.md.hbs` para los 8 artefactos (`templates/`; `.telar/templates` las sobrescribe; sin plantilla → render genérico)
 - [ ] H3 — «Pedir otro diagrama» (necesita agente; se movió a H5)
-- [x] H4a — Worktree por run (`specflow/<runId>`), `worktree.setup` en el YAML
+- [x] H4a — Worktree por run (`telar/<runId>`), `worktree.setup` en el YAML
 - [x] H4b — Implementación tarea a tarea por DAG, commit por tarea, `task-report@1`
 - [x] H4c — Revisión por tarea con diff, ficheros fuera del diseño, descartar en cascada
 - [x] H4d — Digest con cifras deterministas, copiar como PR, cerrar spec (fusionar/conservar/descartar rama)
 - [ ] H4 — `parallel > 1` real (sub-worktrees por tarea); hoy secuencial
-- [x] H5a — Contexto: vista `.specflow/context/*.md` (abre en editor nativo) + «Aprendido → contexto» del Digest con confirmación
+- [x] H5a — Contexto: vista `.telar/context/*.md` (abre en editor nativo) + «Aprendido → contexto» del Digest con confirmación
 - [x] H5b — Workflow `refactor` («Refactor seguro»): análisis → red de seguridad (tests de caracterización) → propuesta (`design`) → tareas → implementación → digest; sin vistas ni motor nuevos salvo el commit de fase
+- [x] Renombrado Specflow → Telar: código, docs, migración de carpeta y fallback de ajustes
 - [ ] H5 — Editor de workflows, hooks, métricas (KPIs del mockup)
 - [ ] H5 — «Crear spec con la deuda», «Pedir otro diagrama», diseño final vs. previsto
 
@@ -26,6 +27,7 @@ Spec: `PROMPT.md` + `specflow-kit/` (docs, mockups, workflows de ejemplo). Uso p
 - 🟡 Comando de gate que no puede ejecutarse (ENOENT): ¿pausar en vez de reintentar/goto? (descartado por ahora)
 - 🟡 Digest de Refactor: `stats.requirements` sale «0/0» (`digestStats` solo cuenta `requirements`, no los `P…` del análisis)
 - 🟡 `npm test` como comando de gate: ¿configurable por proyecto (Java/Maven en el futuro)? Hoy fijo en los 3 workflows
+- ⚪ Nombre del paquete/binario si algún día se publica: en npm ya existe `telar-cli` (otro proyecto, comando `telar`)
 - ⚪ Baja prioridad, puede no hacerse: bundle del webview 5,7 MB por Mermaid; trocear (añadir `cspSource` a `script-src`) solo si el arranque del panel molesta
 
 ## Verificado en real
@@ -34,6 +36,8 @@ Spec: `PROMPT.md` + `specflow-kit/` (docs, mockups, workflows de ejemplo). Uso p
 - 2026-12-11 · «Añadir» de H5a sobre el Digest de «descuentos»: escribe en `context/*.md` (existente y nuevo) y la vista Contexto lo lista
 
 ## Decisiones cerradas
+- Nombre: Telar (antes Specflow); `.specflow/` se migra con confirmación, y hasta entonces se sigue usando
+- Runs anteriores al renombrado conservan su rama y prefijo de commit `specflow`; `publisher` no cambia
 - `skills` del YAML y `jira.read`/`sentry.read`: aplazado a H5 (las 3 skills no existen; hoy solo avisan, no rompen)
 - Contexto se edita en el editor nativo de VS Code; «✓ Añadido» no se persiste en `digest.json` (duplicado posible, se ve en el `.md`)
 - «Aprendido → contexto» propone el texto (editable) y escribe en `context/*.md` solo al confirmar
@@ -57,6 +61,7 @@ Spec: `PROMPT.md` + `specflow-kit/` (docs, mockups, workflows de ejemplo). Uso p
 - Cerrar spec: merge --no-ff solo con checkout limpio, aborta en conflicto; worktree siempre se borra
 
 ## Trampas técnicas
+- Mover un worktree exige `git worktree repair` (rutas absolutas en `.git`) y descartar sus sesiones de Claude (van por directorio)
 - El webview de VS Code intercepta `<a href="#…">`: usar `<Link>` (button)
 - Extensión en CJS (`dist/extension.cjs`) aunque el paquete es ESM
 - Windows: códigos de salida llegan como uint32; `rename` atómico con reintentos

@@ -7,17 +7,17 @@ usa variables CSS propias que hagan fallback a las de VS Code para que funcione 
 
 | Token | Mockup | Mapear a |
 |---|---|---|
-| `--sf-bg` | `#1e1f22` | `--vscode-editor-background` |
-| `--sf-panel` | `#232427` | `--vscode-sideBar-background` |
-| `--sf-card` | `#26282c` | derivar de `--sf-bg` (+4% luz) |
-| `--sf-border` | `#34363c` / `#3a3c40` | `--vscode-panel-border` |
-| `--sf-text` | `#cfd2d8` | `--vscode-foreground` |
-| `--sf-text-strong` | `#e6e8ec` | — |
-| `--sf-muted` | `#8b8f97` | `--vscode-descriptionForeground` |
-| `--sf-accent` | `#7aa2ff` (configurable) | `--vscode-focusBorder` o ajuste del usuario |
-| `--sf-ok` | `#8fd1a8` / fondo `#233328` | `--vscode-testing-iconPassed` |
-| `--sf-warn` | `#d9b56a` / fondo `#2c2a22` | `--vscode-editorWarning-foreground` |
-| `--sf-err` | `#e58c8c` | `--vscode-errorForeground` |
+| `--telar-bg` | `#1e1f22` | `--vscode-editor-background` |
+| `--telar-panel` | `#232427` | `--vscode-sideBar-background` |
+| `--telar-card` | `#26282c` | derivar de `--telar-bg` (+4% luz) |
+| `--telar-border` | `#34363c` / `#3a3c40` | `--vscode-panel-border` |
+| `--telar-text` | `#cfd2d8` | `--vscode-foreground` |
+| `--telar-text-strong` | `#e6e8ec` | — |
+| `--telar-muted` | `#8b8f97` | `--vscode-descriptionForeground` |
+| `--telar-accent` | `#7aa2ff` (configurable) | `--vscode-focusBorder` o ajuste del usuario |
+| `--telar-ok` | `#8fd1a8` / fondo `#233328` | `--vscode-testing-iconPassed` |
+| `--telar-warn` | `#d9b56a` / fondo `#2c2a22` | `--vscode-editorWarning-foreground` |
+| `--telar-err` | `#e58c8c` | `--vscode-errorForeground` |
 
 Tipografía: Inter para UI (o `--vscode-font-family`), JetBrains Mono para código (`--vscode-editor-font-family`). Radios 6–10 px. Densidad de VS Code: texto base 13 px.
 
@@ -34,7 +34,7 @@ Tipografía: Inter para UI (o `--vscode-font-family`), JetBrains Mono para códi
 | `Implementacion.html` | `/runs/:id/implement` | `task-queue`, `diff-review`, `agent-activity` |
 | `Digest.html` | `/runs/:id/digest` | `digest` |
 | `Contexto.html` | `/context` | tarjetas de contexto, mapa del repo, hooks |
-| `Main.html` | — | integración nativa: TreeView lateral, CodeLens "▶ Ejecutar tarea" en tasks.md, barra de estado, chat participant `@specflow` |
+| `Main.html` | — | integración nativa: TreeView lateral, CodeLens "▶ Ejecutar tarea" en tasks.md, barra de estado, chat participant `@telar` |
 
 ## Componentes compartidos
 

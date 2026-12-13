@@ -1,4 +1,4 @@
-/* Telar tokens (see specflow-kit/docs/UI_GUIDE.md): fall back to VS Code theme variables, then to the mockup palette. */
+/* Telar tokens (see telar-kit/docs/UI_GUIDE.md): fall back to VS Code theme variables, then to the mockup palette. */
 :root {
   --telar-bg: var(--vscode-editor-background, #1e1f22);
   --telar-panel: var(--vscode-sideBar-background, #232427);

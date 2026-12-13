@@ -1,8 +1,8 @@
-# Arquitectura de Specflow
+# Arquitectura de Telar
 
 ## Visión
 
-Specflow es un **motor de workflows de IA** dentro de VS Code. "Feature (spec-driven)" es solo el primer workflow; el objetivo es una *AI factory* donde un equipo define, versiona y mejora sus propios workflows.
+Telar es un **motor de workflows de IA** dentro de VS Code. "Feature (spec-driven)" es solo el primer workflow; el objetivo es una *AI factory* donde un equipo define, versiona y mejora sus propios workflows.
 
 ```
 ┌──────────────────────── VS Code ────────────────────────┐
@@ -14,8 +14,8 @@ Specflow es un **motor de workflows de IA** dentro de VS Code. "Feature (spec-dr
 │   WorkflowRegistry → RunEngine → GateEvaluator          │
 │        │               │                                │
 │        ▼               ▼                                │
-│   AgentRuntime     ArtifactStore (.specflow/runs/...)   │
-│   (Claude SDK)     ContextProvider (.specflow/context)  │
+│   AgentRuntime     ArtifactStore (.telar/runs/...)      │
+│   (Claude SDK)     ContextProvider (.telar/context)     │
 │                                                         │
 │  webview/ (React)                                       │
 │   ViewRegistry: factory · stepper · requirements ·      │
@@ -27,7 +27,7 @@ Specflow es un **motor de workflows de IA** dentro de VS Code. "Feature (spec-dr
 
 | Módulo | Responsabilidad |
 |---|---|
-| `WorkflowRegistry` | Carga `.specflow/workflows/*.yaml` + workflows incluidos; valida; versiona (`id@version`). |
+| `WorkflowRegistry` | Carga `.telar/workflows/*.yaml` + workflows incluidos; valida; versiona (`id@version`). |
 | `RunEngine` | Máquina de estados por run: `pending → running → awaiting_gate → passed/failed → next`. Persiste tras cada transición. Reanudable. |
 | `PhaseExecutor` | Construye el contexto de la fase (inputs + contexto de proyecto + prompt), llama al `AgentRuntime`, valida la salida contra su esquema, guarda `.md` + `.json`. Reintenta si la validación falla (máx. N). |
 | `GateEvaluator` | Interfaz común `evaluate(run, phase) → pass | fail | ask`. Tipos: `human`, `command` (p. ej. tests), `eval` (rúbrica por LLM con umbral), `agent-review`, `none`. `auto_if` permite saltar una gate humana. |
@@ -59,7 +59,7 @@ Cada diagrama se genera como Mermaid **desde el JSON** (no lo escribe el LLM), a
 
 ## Implementación (fase de código)
 
-- Un `git worktree` por run en `.specflow/worktrees/<runId>` (rama `specflow/<runId>`).
+- Un `git worktree` por run en `.telar/worktrees/<runId>` (rama `telar/<runId>`).
 - Las tareas forman un DAG (`dependsOn`); se ejecutan en paralelo hasta `maxParallel`.
 - Por tarea: el agente implementa → se ejecutan los tests declarados → se comparan los cambios con `design.json` para marcar **desvíos** → gate de revisión (modo "revisar cada tarea") o automático (modo "autónomo").
 - Permisos: instalar dependencias, comandos fuera de lista blanca o red → petición explícita al usuario.

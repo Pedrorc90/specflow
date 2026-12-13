@@ -1,6 +1,6 @@
 # Especificación de workflows (YAML)
 
-Ubicación: `.specflow/workflows/<id>.yaml` (del proyecto) + workflows incluidos en la extensión.
+Ubicación: `.telar/workflows/<id>.yaml` (del proyecto) + workflows incluidos en la extensión.
 
 ## Esquema
 
@@ -21,7 +21,7 @@ phases:
     name: string           # lo que ve el usuario en el stepper
     kind: interview | generate | plan | implement | command | review | digest
     agent:
-      role: string         # nombre del prompt en .specflow/prompts/<role>.md
+      role: string         # nombre del prompt en .telar/prompts/<role>.md
       model: string        # opcional, sobrescribe defaults
     inputs: [string]       # artefactos previos (ids) y/o "context/*"
     skills: [string]       # skills disponibles para el agente
