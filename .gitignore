@@ -1,6 +1,5 @@
 node_modules/
 dist/
-.specflow/worktrees/
 .telar/worktrees/
 *.vsix
 .vscode-test/

@@ -19,7 +19,7 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - [ ] H4 — `parallel > 1` real (sub-worktrees por tarea); hoy secuencial
 - [x] H5a — Contexto: vista `.telar/context/*.md` (abre en editor nativo) + «Aprendido → contexto» del Digest con confirmación
 - [x] H5b — Workflow `refactor` («Refactor seguro»): análisis → red de seguridad (tests de caracterización) → propuesta (`design`) → tareas → implementación → digest; sin vistas ni motor nuevos salvo el commit de fase
-- [x] Renombrado Specflow → Telar: código, docs, migración de carpeta y fallback de ajustes
+- [x] Renombrado Specflow → Telar: código y docs
 - [ ] H5 — Editor de workflows, hooks, métricas (KPIs del mockup)
 - [ ] H5 — «Crear spec con la deuda», «Pedir otro diagrama», diseño final vs. previsto
 
@@ -36,8 +36,7 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - 2026-12-11 · «Añadir» de H5a sobre el Digest de «descuentos»: escribe en `context/*.md` (existente y nuevo) y la vista Contexto lo lista
 
 ## Decisiones cerradas
-- Nombre: Telar (antes Specflow); `.specflow/` se migra con confirmación, y hasta entonces se sigue usando
-- Runs anteriores al renombrado conservan su rama y prefijo de commit `specflow`; `publisher` no cambia
+- Nombre: Telar (antes Specflow); `publisher` no cambia. Sin migración de `.specflow/`: solo hubo demos (se hizo en `2db622b` y se retiró)
 - `skills` del YAML y `jira.read`/`sentry.read`: aplazado a H5 (las 3 skills no existen; hoy solo avisan, no rompen)
 - Contexto se edita en el editor nativo de VS Code; «✓ Añadido» no se persiste en `digest.json` (duplicado posible, se ve en el `.md`)
 - «Aprendido → contexto» propone el texto (editable) y escribe en `context/*.md` solo al confirmar
@@ -61,7 +60,6 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - Cerrar spec: merge --no-ff solo con checkout limpio, aborta en conflicto; worktree siempre se borra
 
 ## Trampas técnicas
-- Mover un worktree exige `git worktree repair` (rutas absolutas en `.git`) y descartar sus sesiones de Claude (van por directorio)
 - El webview de VS Code intercepta `<a href="#…">`: usar `<Link>` (button)
 - Extensión en CJS (`dist/extension.cjs`) aunque el paquete es ESM
 - Windows: códigos de salida llegan como uint32; `rename` atómico con reintentos

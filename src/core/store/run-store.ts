@@ -1,6 +1,5 @@
 import { appendFile, mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { basename, join } from 'node:path';
-import { relocateWorktreePath } from '../migration/state-dir.js';
+import { join } from 'node:path';
 import type { RunEvent, RunState } from './types.js';
 
 /**
@@ -39,9 +38,7 @@ export class RunStore {
     const text = await readFile(join(this.runDir(runId), 'state.json'), 'utf8').catch(() => {
       throw new Error(`Run "${runId}" not found in ${this.root}`);
     });
-    const state = JSON.parse(text) as RunState;
-    if (state.worktree) state.worktree.path = relocateWorktreePath(state.worktree.path, basename(this.root));
-    return state;
+    return JSON.parse(text) as RunState;
   }
 
   async listRuns(): Promise<string[]> {

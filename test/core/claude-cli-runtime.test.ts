@@ -54,7 +54,7 @@ describe.skipIf(process.platform !== 'win32')('ClaudeCliRuntime (fake CLI via cm
     expect(echo.stdin).toContain('Fix "R2" | keep <tests>');
     expect(echo.stdin).toContain('## context/tech.md');
     expect(echo.resume).toBeNull();
-    expect(echo.disallowed).toEqual(['Read(./.telar/runs/**)', 'Read(./.telar/worktrees/**)', 'Read(./.specflow/runs/**)', 'Read(./.specflow/worktrees/**)']);
+    expect(echo.disallowed).toEqual(['Read(./.telar/runs/**)', 'Read(./.telar/worktrees/**)']);
     expect(echo.cwd.toLowerCase()).toBe(cwd.toLowerCase());
 
     expect(r.sessionId).toBe('sess-123');

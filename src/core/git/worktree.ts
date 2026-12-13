@@ -3,7 +3,6 @@ import { existsSync } from 'node:fs';
 import { appendFile, readFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import type { CommandRunner } from '../engine/gates.js';
-import { LEGACY_STATE_DIR, STATE_DIR } from '../migration/state-dir.js';
 
 export interface WorktreeInfo {
   /** Repo-relative, forward slashes: `.telar/worktrees/<runId>`. */
@@ -45,17 +44,13 @@ export interface Worktrees {
 
 export class WorktreeError extends Error {}
 
-/** Commit prefix of a run: runs created before the rename keep the `specflow` one of their branch. */
-export function commitPrefix(info: WorktreeInfo): string {
-  return info.branch.startsWith('specflow/') ? 'specflow' : 'telar';
-}
+const DIR = '.telar/worktrees';
 
 /** `git worktree` driven through the git CLI (no library): one worktree per run, branch `telar/<runId>`. */
 export class GitWorktrees implements Worktrees {
   constructor(
     private readonly repoRoot: string,
     private readonly commands: CommandRunner,
-    private readonly stateDir: string = STATE_DIR,
   ) {}
 
   resolve(info: WorktreeInfo): string {
@@ -63,9 +58,9 @@ export class GitWorktrees implements Worktrees {
   }
 
   async ensure(runId: string, opts: { existing?: WorktreeInfo; setup?: string } = {}): Promise<WorktreeInfo> {
-    const path = `${this.stateDir}/worktrees/${runId}`;
+    const path = `${DIR}/${runId}`;
     const abs = resolve(this.repoRoot, path);
-    const branch = opts.existing?.branch ?? `telar/${runId}`;
+    const branch = `telar/${runId}`;
 
     const inside = await this.git(['rev-parse', '--is-inside-work-tree']).catch(() => '');
     if (inside !== 'true') throw new WorktreeError('La fase de implementación necesita que el proyecto sea un repositorio git.');
@@ -81,8 +76,7 @@ export class GitWorktrees implements Worktrees {
     let info: WorktreeInfo;
     if (registered) {
       // Created earlier but setup never finished (crash or failed setup): keep it, redo setup below.
-      const current = await this.git(['rev-parse', '--abbrev-ref', 'HEAD'], abs);
-      info = { path, branch: current, base: await this.git(['rev-parse', 'HEAD'], abs) };
+      info = { path, branch, base: await this.git(['rev-parse', 'HEAD'], abs) };
     } else {
       await this.git(['worktree', 'prune']); // forget worktrees whose folder was deleted by hand
       const base = await this.git(['rev-parse', 'HEAD']).catch(() => {
@@ -94,7 +88,7 @@ export class GitWorktrees implements Worktrees {
       );
       await this.git(branchExists ? ['worktree', 'add', abs, branch] : ['worktree', 'add', '-b', branch, abs, base]);
       await this.excludeWorktreesDir();
-      const dirty = (await this.git(['status', '--porcelain', '--', '.', `:(exclude)${STATE_DIR}`, `:(exclude)${LEGACY_STATE_DIR}`])).length > 0;
+      const dirty = (await this.git(['status', '--porcelain', '--', '.', `:(exclude)${'.telar'}`])).length > 0;
       info = { path, branch, base, ...(dirty ? { dirtyBase: true } : {}) };
     }
 
@@ -102,7 +96,7 @@ export class GitWorktrees implements Worktrees {
       const { exitCode, output } = await this.commands.run(opts.setup, abs);
       if (exitCode !== 0) throw new WorktreeError(`El setup del worktree «${opts.setup}» falló (código ${exitCode}):\n${tail(output)}`);
       // Files the setup creates (lockfiles…) get their own commit instead of landing in the first task's diff.
-      await this.commit(info, `${commitPrefix(info)}: worktree setup (${opts.setup})`);
+      await this.commit(info, `telar: worktree setup (${opts.setup})`);
     }
     return info;
   }
@@ -164,7 +158,7 @@ export class GitWorktrees implements Worktrees {
       () => ['-c', 'user.name=Telar', '-c', 'user.email=telar@localhost'],
     );
     try {
-      await this.git([...identity, 'merge', '--no-ff', '--no-edit', '-m', `Merge ${info.branch} (${commitPrefix(info)})`, info.branch]);
+      await this.git([...identity, 'merge', '--no-ff', '--no-edit', '-m', `Merge ${info.branch} (telar)`, info.branch]);
     } catch (e) {
       const conflicts = await this.git(['diff', '--name-only', '--diff-filter=U']).catch(() => '');
       await this.git(['merge', '--abort']).catch(() => undefined);
@@ -188,7 +182,7 @@ export class GitWorktrees implements Worktrees {
   private async excludeWorktreesDir(): Promise<void> {
     const rel = await this.git(['rev-parse', '--git-path', 'info/exclude']);
     const file = isAbsolute(rel) ? rel : join(this.repoRoot, rel);
-    const line = `/${this.stateDir}/worktrees/`;
+    const line = `/${DIR}/`;
     const current = await readFile(file, 'utf8').catch(() => '');
     if (current.split(/\r?\n/).includes(line)) return;
     await appendFile(file, `${current && !current.endsWith('\n') ? '\n' : ''}# telar\n${line}\n`);

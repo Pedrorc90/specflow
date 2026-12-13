@@ -5,7 +5,7 @@ import type { WorkflowRegistry } from '../workflow/registry.js';
 import type { Phase, Workflow } from '../workflow/schema.js';
 import type { RunStore } from '../store/run-store.js';
 import type { PhaseState, RunState, TaskReport } from '../store/types.js';
-import { commitPrefix, type Worktrees } from '../git/worktree.js';
+import type { Worktrees } from '../git/worktree.js';
 import type { Requirement, Task } from '../spec/coverage.js';
 import { designWithDeviations, digestStats, type DigestArtifact, type ImplementationArtifact } from '../spec/digest.js';
 import { filesOutsideDesign } from '../spec/deviations.js';
@@ -242,7 +242,7 @@ export class RunEngine {
       delete ts.feedback;
       ts.report = result.artifact as TaskReport;
       if (wt && state.worktree) {
-        ts.commit = await wt.commit(state.worktree, `${commitPrefix(state.worktree)}: task ${task.id} — ${task.title}`);
+        ts.commit = await wt.commit(state.worktree, `telar: task ${task.id} — ${task.title}`);
         ts.files = await wt.numstat(state.worktree, ts.base!);
       }
       const blocked = ts.report.status === 'blocked';
@@ -430,7 +430,7 @@ export class RunEngine {
     // (discard) can never drop its work. With nothing to commit, `commit` just returns HEAD.
     const wt = this.deps.worktrees;
     if (wt && state.worktree && phase.kind === 'implement' && !isTaskPhase(phase)) {
-      const commit = await wt.commit(state.worktree, `${commitPrefix(state.worktree)}: ${phase.name}`);
+      const commit = await wt.commit(state.worktree, `telar: ${phase.name}`);
       await this.event(state.runId, { type: 'phase.committed', phase: phase.id, commit });
     }
     const index = workflow.phases.indexOf(phase);

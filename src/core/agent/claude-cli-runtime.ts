@@ -2,13 +2,12 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { LEGACY_STATE_DIR, STATE_DIR } from '../migration/state-dir.js';
 import type { AgentRequest, AgentResult, AgentRuntime } from './runtime.js';
 import { spawnSpec } from './spawn-command.js';
 import { toolPolicy } from './tool-policy.js';
 
-/** Telar's own state: never readable by agents (also under the folder name used before the rename). */
-const PRIVATE_PATHS = [STATE_DIR, LEGACY_STATE_DIR].flatMap((dir) => [`./${dir}/runs/**`, `./${dir}/worktrees/**`]);
+/** Telar's own state: never readable by agents. */
+const PRIVATE_PATHS = ['./.telar/runs/**', './.telar/worktrees/**'];
 
 export interface ClaudeCliOptions {
   /** Executable name or path; default `claude` from PATH. */

@@ -1,6 +1,5 @@
 import * as assert from 'node:assert/strict';
 import * as vscode from 'vscode';
-import { setting } from '../../../src/extension/migration.js';
 
 const EXTENSION_ID = 'specflow.telar';
 const COMMANDS = ['telar.openFactory', 'telar.newRun', 'telar.resumeRun'];
@@ -20,14 +19,6 @@ const checks: Array<[string, () => Promise<void>]> = [
     async () => {
       const registered = new Set(await vscode.commands.getCommands(true));
       for (const id of COMMANDS) assert.ok(registered.has(id), `missing command ${id}`);
-    },
-  ],
-  [
-    'reads an old specflow.* setting from the workspace',
-    async () => {
-      assert.equal(setting('runtime'), 'fake'); // only specflow.runtime is set
-      assert.equal(setting('eurPerUsd'), 0.5); // telar.* wins over specflow.*
-      assert.equal(setting('claudePath'), 'claude'); // neither: default
     },
   ],
 ];

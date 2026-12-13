@@ -2,7 +2,6 @@ import * as vscode from 'vscode';
 import { ClaudeCliRuntime, createTelar, FakeRuntime, type AgentRuntime, type RunEvent, type RunState, type Workflow } from '../core/index.js';
 import { prMarkdown, type DigestArtifact } from '../core/spec/digest.js';
 import type { RunSummary } from '../shared/protocol.js';
-import { offerFolderMigration, offerSettingsCopy, setting } from './migration.js';
 import { RunsTreeProvider } from './runs-tree.js';
 import { TelarPanel, type RpcHandlers } from './telar-panel.js';
 
@@ -15,8 +14,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   context.subscriptions.push(changed, log);
 
   const createRuntime = (): AgentRuntime => {
-    if (setting<string>('runtime') === 'fake') return new FakeRuntime();
-    return new ClaudeCliRuntime({ claudePath: setting<string>('claudePath') || 'claude', eurPerUsd: setting<number>('eurPerUsd') ?? 0.9 });
+    const cfg = vscode.workspace.getConfiguration('telar');
+    if (cfg.get<string>('runtime') === 'fake') return new FakeRuntime();
+    return new ClaudeCliRuntime({ claudePath: cfg.get<string>('claudePath') || 'claude', eurPerUsd: cfg.get<number>('eurPerUsd') ?? 0.9 });
   };
 
   // Lazily wire the core for the first workspace folder.
@@ -36,16 +36,15 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   };
 
   // Runs edited outside this window (git pull, another instance) also refresh the UI.
-  const watcher = vscode.workspace.createFileSystemWatcher('**/{.telar,.specflow}/runs/*/state.json');
+  const watcher = vscode.workspace.createFileSystemWatcher('**/.telar/runs/*/state.json');
   watcher.onDidChange(() => changed.fire());
   watcher.onDidCreate(() => changed.fire());
   context.subscriptions.push(watcher);
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((e) => {
-      const affects = (key: string) => e.affectsConfiguration(`telar${key}`) || e.affectsConfiguration(`specflow${key}`);
-      if (!affects('')) return;
+      if (!e.affectsConfiguration('telar')) return;
       // Runtime settings apply to the next phase that starts; runs already executing keep their runtime.
-      if (['runtime', 'claudePath', 'eurPerUsd'].some((k) => affects(`.${k}`))) telar = undefined;
+      if (['runtime', 'claudePath', 'eurPerUsd'].some((k) => e.affectsConfiguration(`telar.${k}`))) telar = undefined;
       changed.fire();
     }),
   );
@@ -65,7 +64,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         phases: w.phases.map((p) => ({ id: p.id, name: p.name })),
       })),
     newRun: async ({ workflowId }) => newRun(await getTelar(), workflowId),
-    getConfig: async () => ({ weeklyBudgetEur: setting<number>('weeklyBudgetEur') || undefined }),
+    getConfig: async () => ({ weeklyBudgetEur: vscode.workspace.getConfiguration('telar').get<number>('weeklyBudgetEur') || undefined }),
     getRun: async ({ runId }) => {
       const core = await getTelar();
       const [state, workflow] = await Promise.all([core.store.loadState(runId), core.engine.getWorkflow(runId)]);
@@ -215,24 +214,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       open().navigate(`/runs/${pick.runId}`);
     }),
   );
-
-  // Not awaited: a pending notification must not hold up the activation.
-  const repoRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-  if (repoRoot) {
-    void offerFolderMigration(repoRoot, {
-      isBusy: () => busy > 0,
-      runningRuns: async () => {
-        const { store } = await getTelar();
-        const states = await Promise.all((await store.listRuns()).map((id) => store.loadState(id)));
-        return states.filter((s) => s.status === 'running').map((s) => s.title);
-      },
-      onMigrated: () => {
-        telar = undefined; // rebuilt on the folder in use now
-        changed.fire();
-      },
-    });
-  }
-  void offerSettingsCopy(context);
 }
 
 export function deactivate(): void {}
@@ -296,15 +277,8 @@ export async function newRun(core: Telar, workflowId?: string): Promise<string |
   return run.runId;
 }
 
-/** Engine operations in flight in this window; the state folder is not moved under them. */
-let busy = 0;
-
 function withProgress<T>(title: string, task: () => Promise<T>): Thenable<T> {
-  const tracked = () => {
-    busy++;
-    return task().finally(() => busy--);
-  };
-  return vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Telar: ${title}` }, tracked).then(undefined, (e: Error) => {
+  return vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Telar: ${title}` }, task).then(undefined, (e: Error) => {
     void vscode.window.showErrorMessage(`Telar: ${e.message}`);
     throw e;
   });
