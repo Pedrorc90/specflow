@@ -74,6 +74,8 @@ export interface RpcMethods {
   openArtifact: { params: { repoId: string; runId: string; artifact: string }; result: void };
   /** Opens a repo-relative file (e.g. a design component's file) in the editor. */
   openFile: { params: { repoId: string; path: string; line?: number }; result: void };
+  /** Text of a file inside a registered repo, by absolute path: for clients without an editor. */
+  readFile: { params: { path: string }; result: FileContent };
   /** `.md` file names in `.telar/context/`, sorted. */
   listContext: { params: { repoId: string }; result: string[] };
   /** Opens `.telar/context/<file>` in the editor (creates it empty if missing). */
@@ -82,6 +84,12 @@ export interface RpcMethods {
   appendContext: { params: { repoId: string; file: string; text: string }; result: void };
   /** Stops the server. Rejects while runs are executing unless `force`; they resume on the next start. */
   shutdown: { params: { force?: boolean }; result: void };
+}
+
+export interface FileContent {
+  text: string;
+  /** Only the beginning: the file is too big to show. */
+  truncated: boolean;
 }
 
 export interface TaskDiff {
@@ -156,9 +164,12 @@ export type ServerToClient =
 
 export type WebviewToHost = RpcRequest;
 
+/** What the extension relays to its webview: editor actions are its own business. */
 export type HostToWebview = RpcResponse | RunsChanged | { kind: 'navigate'; route: string };
 
 export interface FactoryConfig {
   /** `weeklyBudgetEur` in `~/.telar/config.json`; undefined hides the budget card. */
   weeklyBudgetEur?: number;
+  /** Link template the web UI opens files with; empty shows them in the page. */
+  editorUrl: string;
 }

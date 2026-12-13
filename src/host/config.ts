@@ -13,6 +13,8 @@ const Config = z.object({
   eurPerUsd: z.number().positive().default(0.9),
   /** 0 or missing = no weekly budget shown. */
   weeklyBudgetEur: z.number().min(0).optional(),
+  /** How the web UI opens files: `{path}` and `{line}` are replaced. Empty shows them in the page. IntelliJ: `idea://open?file={path}&line={line}`. */
+  editorUrl: z.string().default('vscode://file/{path}:{line}'),
   port: z.number().int().min(0).max(65535).default(7317),
   maxConcurrentRuns: z.number().int().min(1).default(2),
 });

@@ -87,7 +87,7 @@ export async function startServer(o: ServeOptions): Promise<TelarServer> {
     const reply = (status: number, body: unknown) => void res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' }).end(JSON.stringify(body));
     if (!isLocalRequest(req, port())) return reply(403, { error: 'Origen no permitido' });
     const path = (req.url ?? '/').split('?')[0]!;
-    if (req.method === 'GET' && (await serveStatic(path, join(o.assets, 'dist', 'webview'), res))) return;
+    if (req.method === 'GET' && (await serveStatic(path, join(o.assets, 'dist', 'webview'), port(), res))) return;
     if (!hasToken(req, token)) return reply(401, { error: 'Token ausente o incorrecto' });
     if (req.method === 'GET' && path === '/api/status') return reply(200, { app: 'telar', protocol: PROTOCOL, pid: process.pid, ...queue.counts() });
     reply(404, { error: 'No encontrado' });
@@ -109,7 +109,7 @@ export async function startServer(o: ServeOptions): Promise<TelarServer> {
       hub,
       queue,
       editor: remoteEditorPort((action) => send({ kind: 'editor', ...action })),
-      weeklyBudgetEur: config.weeklyBudgetEur,
+      config: { weeklyBudgetEur: config.weeklyBudgetEur || undefined, editorUrl: config.editorUrl },
       shutdown: () => void setTimeout(() => o.onShutdown?.(), 50), // let the answer out first
     });
     clients.add(send);

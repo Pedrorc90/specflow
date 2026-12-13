@@ -72,6 +72,7 @@ export class RepoHub {
     await mkdir(join(root, '.telar', 'runs'), { recursive: true }); // so it can be watched from the start
     await saveRepos(this.options.home, [...this.repos, repo]);
     this.repos.push(repo);
+    this.changed(id);
     return summary(repo);
   }
 
@@ -82,6 +83,7 @@ export class RepoHub {
       this.repos.splice(this.repos.indexOf(repo), 1);
       this.instances.delete(repoId);
       this.unwatch(repoId);
+      this.changed(repoId);
     });
     this.adding = removed.catch(() => undefined);
     return removed;

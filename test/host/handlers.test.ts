@@ -22,7 +22,7 @@ beforeEach(async () => {
   actions = [];
   hub = new RepoHub({ home: box.home, repos: [], assets: ASSETS, runtime: new FakeRuntime() });
   const queue = new RunQueue({ max: 2, execute: async (r) => void (await (await hub.get(r.repoId)).engine.step(r.runId)) });
-  rpc = createHandlers({ hub, queue, editor: remoteEditorPort((a) => actions.push(a)), shutdown: () => undefined });
+  rpc = createHandlers({ hub, queue, editor: remoteEditorPort((a) => actions.push(a)), config: { editorUrl: '' }, shutdown: () => undefined });
 });
 
 afterEach(async () => {
@@ -78,7 +78,7 @@ describe('runs', () => {
   it('validates the data of a new run', async () => {
     const create = (input: Record<string, string>, text = description) => rpc.newRun({ repoId: 'uno', workflowId: 'mini', input, description: text });
     await expect(create({})).rejects.toThrow('slug');
-    await expect(create({ slug: 'x', otro: 'y' })).rejects.toThrow('no usa: otro');
+    await expect(create({ slug: 'x', otro: 'y' })).rejects.toThrow('otro: El workflow no lo usa');
     await expect(create({ slug: 'x' }, 'corta')).rejects.toThrow('descripción');
     expect(await rpc.listRuns({})).toEqual([]);
   });
@@ -133,6 +133,15 @@ describe('editor actions', () => {
   it('says so when the file does not exist yet', async () => {
     await rpc.openFile({ repoId: 'uno', path: 'src/later.ts' });
     expect(actions).toEqual([{ action: 'notify', level: 'info', text: expect.stringContaining('todavía no existe') }]);
+  });
+
+  it('reads text files of registered repos only', async () => {
+    expect((await rpc.readFile({ path: join(repo, '.gitignore') })).text).toBe('node_modules/\n');
+    await writeFile(join(repo, 'a.bin'), Buffer.from([1, 0, 2]));
+    await expect(rpc.readFile({ path: join(repo, 'a.bin') })).rejects.toThrow('binario');
+    await writeFile(join(box.dir, 'secret.txt'), 'x');
+    await expect(rpc.readFile({ path: join(box.dir, 'secret.txt') })).rejects.toThrow('ningún repo');
+    await expect(rpc.readFile({ path: join(repo, '..', 'secret.txt') })).rejects.toThrow('ningún repo');
   });
 
   it('creates and extends context files', async () => {

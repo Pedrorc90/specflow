@@ -1,8 +1,8 @@
-import { access, mkdir, writeFile } from 'node:fs/promises';
+import { access, mkdir, open, realpath, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { prMarkdown, type DigestArtifact } from '../core/spec/digest.js';
-import type { RpcHandlers, RunSummary } from '../shared/protocol.js';
-import { MIN_DESCRIPTION } from '../shared/constants.js';
+import type { FactoryConfig, RpcHandlers, RunSummary } from '../shared/protocol.js';
+import { newRunErrors } from '../shared/new-run.js';
 import type { EditorPort } from './editor-port.js';
 import type { RepoHub } from './repo-hub.js';
 import type { RunQueue } from './run-queue.js';
@@ -13,12 +13,12 @@ export interface HandlerDeps {
   queue: RunQueue;
   /** The editor of the client these handlers answer to. */
   editor: EditorPort;
-  weeklyBudgetEur?: number;
+  config: FactoryConfig;
   shutdown(): void;
 }
 
 /** Telar's RPC surface, independent of the transport and of any editor. */
-export function createHandlers({ hub, queue, editor, weeklyBudgetEur, shutdown }: HandlerDeps): RpcHandlers {
+export function createHandlers({ hub, queue, editor, config, shutdown }: HandlerDeps): RpcHandlers {
   const runsOf = async (repoId: string): Promise<RunSummary[]> => {
     const [core, states] = await Promise.all([hub.get(repoId), hub.runs(repoId)]);
     return states.map((s) => toRunSummary(s, hub.entry(repoId), core, queue));
@@ -53,20 +53,16 @@ export function createHandlers({ hub, queue, editor, weeklyBudgetEur, shutdown }
     newRun: async ({ repoId, workflowId, input, description }) => {
       const core = await hub.get(repoId);
       const keys = workflowInputs(core.registry.get(workflowId).workflow);
-      const given = input ?? {};
-      const missing = keys.filter((k) => !given[k]?.trim());
-      if (missing.length) throw new Error(`Faltan datos del workflow «${workflowId}»: ${missing.join(', ')}`);
-      const unknown = Object.keys(given).filter((k) => !keys.includes(k));
-      if (unknown.length) throw new Error(`El workflow «${workflowId}» no usa: ${unknown.join(', ')} (admite: ${keys.join(', ') || 'ninguno'})`);
-      if ((description ?? '').trim().length < MIN_DESCRIPTION) throw new Error('La descripción es obligatoria: escribe al menos una frase.');
-      const values = Object.fromEntries(keys.map((k) => [k, given[k]!.trim()]));
+      const errors = Object.entries(newRunErrors(keys, input ?? {}, description ?? ''));
+      if (errors.length) throw new Error(`No se puede crear el run. ${errors.map(([k, e]) => `${k}: ${e}`).join('. ')}.`);
+      const values = Object.fromEntries(keys.map((k) => [k, input[k]!.trim()]));
       return queue.prepare(repoId, async () => {
         const run = await core.engine.create(workflowId, { ...values, description: description.trim() });
         queue.enqueue({ repoId, runId: run.runId });
         return run.runId;
       });
     },
-    getConfig: async () => ({ weeklyBudgetEur: weeklyBudgetEur || undefined }),
+    getConfig: async () => config,
 
     getRun: async ({ repoId, runId }) => {
       const core = await hub.get(repoId);
@@ -141,7 +137,6 @@ export function createHandlers({ hub, queue, editor, weeklyBudgetEur, shutdown }
       const state = await store.loadState(safeId(runId));
       const digest = (await store.loadArtifact(runId, 'digest')) as DigestArtifact;
       await editor.copyToClipboard(prMarkdown(state.title, digest, state.worktree?.branch));
-      editor.notify('info', 'Descripción del PR copiada al portapapeles.');
     },
     getTaskDiff: async ({ repoId, runId, taskId }) => {
       const core = await hub.get(repoId);
@@ -164,6 +159,11 @@ export function createHandlers({ hub, queue, editor, weeklyBudgetEur, shutdown }
       const file = insideRepo(hub.entry(repoId).path, path);
       if (!(await exists(file))) return editor.notify('info', `«${path}» todavía no existe (lo creará la implementación).`);
       await editor.openFile(file, line);
+    },
+    readFile: async ({ path }) => {
+      const file = await realpath(path); // a link inside the repo must not lead out of it
+      if (!(await hub.list()).some((r) => contains(r.path, file))) throw new Error(`«${path}» no pertenece a ningún repo registrado.`);
+      return readText(file);
     },
     listContext: async ({ repoId }) => (await hub.get(repoId)).context.list(),
     openContext: async ({ repoId, file }) => {
@@ -196,9 +196,27 @@ function safeId(id: string): string {
 /** Never leave the repo: the path comes from an LLM-written artifact. */
 function insideRepo(root: string, path: string): string {
   const file = resolve(root, path);
-  const rel = relative(root, file);
-  if (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) throw new Error(`«${path}» está fuera del repositorio.`);
+  if (!contains(root, file)) throw new Error(`«${path}» está fuera del repositorio.`);
   return file;
+}
+
+function contains(root: string, file: string): boolean {
+  const rel = relative(root, file);
+  return rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+}
+
+const MAX_TEXT = 512 * 1024;
+
+async function readText(path: string): Promise<{ text: string; truncated: boolean }> {
+  const file = await open(path);
+  try {
+    const { bytesRead, buffer } = await file.read(Buffer.alloc(MAX_TEXT + 1), 0, MAX_TEXT + 1, 0);
+    const bytes = buffer.subarray(0, Math.min(bytesRead, MAX_TEXT));
+    if (bytes.includes(0)) throw new Error('Es un fichero binario: no se puede mostrar.');
+    return { text: bytes.toString('utf8'), truncated: bytesRead > MAX_TEXT };
+  } finally {
+    await file.close();
+  }
 }
 
 const exists = (path: string) =>
