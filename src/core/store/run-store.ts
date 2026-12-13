@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { RunEvent, RunState } from './types.js';
 
 /**
- * Persists runs under `<root>/runs/<runId>/` (root is usually `<repo>/.specflow`).
+ * Persists runs under `<root>/runs/<runId>/` (root is usually `<repo>/.telar`).
  * state.json is written atomically (tmp + rename); events.ndjson is append-only;
  * artifacts keep previous versions as `<id>.v<N>.json`.
  */

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SAMPLE_ARTIFACTS } from '../../src/core/agent/fixtures.js';
-import { createSpecflow, FakeRuntime } from '../../src/core/index.js';
+import { createTelar, FakeRuntime } from '../../src/core/index.js';
 import type { CommandRunner } from '../../src/core/engine/gates.js';
 import type { WorktreeInfo, Worktrees } from '../../src/core/git/worktree.js';
 
@@ -26,7 +26,7 @@ class FakeCommands implements CommandRunner {
 
 let repo: string;
 beforeEach(async () => {
-  repo = await mkdtemp(join(tmpdir(), 'specflow-test-'));
+  repo = await mkdtemp(join(tmpdir(), 'telar-test-'));
 });
 afterEach(async () => {
   await rm(repo, { recursive: true, force: true });
@@ -37,7 +37,7 @@ class FakeWorktrees implements Worktrees {
   ensures = 0;
   async ensure(runId: string, opts: { existing?: WorktreeInfo; setup?: string } = {}) {
     this.ensures++;
-    return opts.existing ?? { path: `wt/${runId}`, branch: `specflow/${runId}`, base: 'abc123' };
+    return opts.existing ?? { path: `wt/${runId}`, branch: `telar/${runId}`, base: 'abc123' };
   }
   resolve(info: WorktreeInfo) {
     return join(repo, info.path);
@@ -75,7 +75,7 @@ class FakeWorktrees implements Worktrees {
 }
 
 const setup = (runtime = new FakeRuntime(), commands = new FakeCommands(), worktrees: Worktrees = new FakeWorktrees()) =>
-  createSpecflow({ repoRoot: repo, bundledWorkflowsDir: BUNDLED, runtime, commands, worktrees }).then((sf) => ({ ...sf, runtime, commands, worktrees }));
+  createTelar({ repoRoot: repo, bundledWorkflowsDir: BUNDLED, runtime, commands, worktrees }).then((core) => ({ ...core, runtime, commands, worktrees }));
 
 const withField = (schema: string, patch: Record<string, unknown>) => ({ ...SAMPLE_ARTIFACTS[schema], ...patch });
 
@@ -209,7 +209,7 @@ describe('RunEngine · worktree', () => {
     expect(cwdOf('implement')).toBe(wt);
     expect(cwdOf('digest')).toBe(wt);
     expect(commands.cwds).toEqual([wt]); // npm test
-    expect((await store.loadState(run.runId)).worktree).toEqual({ path: `wt/${run.runId}`, branch: `specflow/${run.runId}`, base: 'abc123' });
+    expect((await store.loadState(run.runId)).worktree).toEqual({ path: `wt/${run.runId}`, branch: `telar/${run.runId}`, base: 'abc123' });
     expect((await store.readEvents(run.runId)).filter((e) => e.type === 'worktree.created')).toHaveLength(1);
   });
 
@@ -283,7 +283,7 @@ describe('RunEngine · bugfix', () => {
     const { engine, store } = await setup(undefined, new FakeCommands({ 'npm test -- --run repro': [1] }), worktrees);
     const run = await engine.create('bugfix', { ticket: '9' });
     await engine.step(run.runId);
-    expect(worktrees.commits).toEqual(['specflow: Reproducir']);
+    expect(worktrees.commits).toEqual(['telar: Reproducir']);
     expect((await store.readEvents(run.runId)).find((e) => e.type === 'phase.committed')).toMatchObject({ phase: 'reproduce', commit: 'sha1' });
   });
 
@@ -320,7 +320,7 @@ describe('RunEngine · refactor', () => {
       expect(s.currentPhase).toBe(phase);
       s = await engine.resolveGate(run.runId, { decision: 'approve' });
     }
-    expect(worktrees.commits[0]).toBe('specflow: Red de seguridad');
+    expect(worktrees.commits[0]).toBe('telar: Red de seguridad');
     expect(s.phases.implement!.tasks!['1']!.base).toBe('sha1'); // HEAD with the safety-net commit
 
     s = await engine.resolveGate(run.runId, { decision: 'discard' }); // task 1 (task 2 depends on it)

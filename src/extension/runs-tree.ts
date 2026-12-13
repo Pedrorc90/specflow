@@ -13,7 +13,7 @@ const ICONS: Record<RunSummary['status'], [string, string?]> = {
 // Pending gates first, then active runs, then finished ones; newest first inside each group.
 const ORDER: Record<RunSummary['status'], number> = { awaiting_gate: 0, running: 1, paused: 2, failed: 3, done: 4, cancelled: 5 };
 
-/** Sidebar list of runs; clicking one opens it in the Specflow panel. */
+/** Sidebar list of runs; clicking one opens it in the Telar panel. */
 export class RunsTreeProvider implements vscode.TreeDataProvider<RunSummary> {
   private readonly emitter = new vscode.EventEmitter<void>();
   readonly onDidChangeTreeData = this.emitter.event;
@@ -42,7 +42,7 @@ export class RunsTreeProvider implements vscode.TreeDataProvider<RunSummary> {
         .join('\n\n'),
     );
     item.contextValue = run.status;
-    item.command = { command: 'specflow.openRun', title: 'Abrir run', arguments: [run.runId] };
+    item.command = { command: 'telar.openRun', title: 'Abrir run', arguments: [run.runId] };
     return item;
   }
 }

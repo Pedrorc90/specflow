@@ -44,7 +44,7 @@ export function Factory({ runs }: { runs: RunSummary[] }) {
 
   return (
     <div className="factory">
-      <nav className="sidebar" aria-label="Specflow">
+      <nav className="sidebar" aria-label="Telar">
         <div className="brand">
           <span className="brand-logo" aria-hidden="true">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
@@ -52,7 +52,7 @@ export function Factory({ runs }: { runs: RunSummary[] }) {
             </svg>
           </span>
           <span className="brand-text">
-            <span className="strong">Specflow</span>
+            <span className="strong">Telar</span>
             <span className="muted xsmall">Factory</span>
           </span>
         </div>

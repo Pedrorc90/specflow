@@ -5,7 +5,7 @@ import { isAbsolute, join, relative, resolve } from 'node:path';
 import type { CommandRunner } from '../engine/gates.js';
 
 export interface WorktreeInfo {
-  /** Repo-relative, forward slashes: `.specflow/worktrees/<runId>`. */
+  /** Repo-relative, forward slashes: `.telar/worktrees/<runId>`. */
   path: string;
   branch: string;
   /** Commit the branch started from. */
@@ -44,9 +44,9 @@ export interface Worktrees {
 
 export class WorktreeError extends Error {}
 
-const DIR = '.specflow/worktrees';
+const DIR = '.telar/worktrees';
 
-/** `git worktree` driven through the git CLI (no library): one worktree per run, branch `specflow/<runId>`. */
+/** `git worktree` driven through the git CLI (no library): one worktree per run, branch `telar/<runId>`. */
 export class GitWorktrees implements Worktrees {
   constructor(
     private readonly repoRoot: string,
@@ -60,7 +60,7 @@ export class GitWorktrees implements Worktrees {
   async ensure(runId: string, opts: { existing?: WorktreeInfo; setup?: string } = {}): Promise<WorktreeInfo> {
     const path = `${DIR}/${runId}`;
     const abs = resolve(this.repoRoot, path);
-    const branch = `specflow/${runId}`;
+    const branch = `telar/${runId}`;
 
     const inside = await this.git(['rev-parse', '--is-inside-work-tree']).catch(() => '');
     if (inside !== 'true') throw new WorktreeError('La fase de implementación necesita que el proyecto sea un repositorio git.');
@@ -88,7 +88,7 @@ export class GitWorktrees implements Worktrees {
       );
       await this.git(branchExists ? ['worktree', 'add', abs, branch] : ['worktree', 'add', '-b', branch, abs, base]);
       await this.excludeWorktreesDir();
-      const dirty = (await this.git(['status', '--porcelain', '--', '.', `:(exclude)${'.specflow'}`])).length > 0;
+      const dirty = (await this.git(['status', '--porcelain', '--', '.', `:(exclude)${'.telar'}`])).length > 0;
       info = { path, branch, base, ...(dirty ? { dirtyBase: true } : {}) };
     }
 
@@ -96,7 +96,7 @@ export class GitWorktrees implements Worktrees {
       const { exitCode, output } = await this.commands.run(opts.setup, abs);
       if (exitCode !== 0) throw new WorktreeError(`El setup del worktree «${opts.setup}» falló (código ${exitCode}):\n${tail(output)}`);
       // Files the setup creates (lockfiles…) get their own commit instead of landing in the first task's diff.
-      await this.commit(info, `specflow: worktree setup (${opts.setup})`);
+      await this.commit(info, `telar: worktree setup (${opts.setup})`);
     }
     return info;
   }
@@ -116,7 +116,7 @@ export class GitWorktrees implements Worktrees {
     if (staged) {
       const identity = await this.git(['config', 'user.email'], cwd).then(
         () => [],
-        () => ['-c', 'user.name=Specflow', '-c', 'user.email=specflow@localhost'],
+        () => ['-c', 'user.name=Telar', '-c', 'user.email=telar@localhost'],
       );
       // Internal checkpoints on the run branch; the npm test gate validates, not the user's commit hooks.
       await this.git([...identity, 'commit', '--no-verify', '-q', '-m', message], cwd);
@@ -155,10 +155,10 @@ export class GitWorktrees implements Worktrees {
     if (dirty) throw new WorktreeError(`Tu checkout tiene cambios sin commitear; haz commit o stash antes de fusionar:\n${dirty}`);
     const identity = await this.git(['config', 'user.email']).then(
       () => [],
-      () => ['-c', 'user.name=Specflow', '-c', 'user.email=specflow@localhost'],
+      () => ['-c', 'user.name=Telar', '-c', 'user.email=telar@localhost'],
     );
     try {
-      await this.git([...identity, 'merge', '--no-ff', '--no-edit', '-m', `Merge ${info.branch} (specflow)`, info.branch]);
+      await this.git([...identity, 'merge', '--no-ff', '--no-edit', '-m', `Merge ${info.branch} (telar)`, info.branch]);
     } catch (e) {
       const conflicts = await this.git(['diff', '--name-only', '--diff-filter=U']).catch(() => '');
       await this.git(['merge', '--abort']).catch(() => undefined);
@@ -185,7 +185,7 @@ export class GitWorktrees implements Worktrees {
     const line = `/${DIR}/`;
     const current = await readFile(file, 'utf8').catch(() => '');
     if (current.split(/\r?\n/).includes(line)) return;
-    await appendFile(file, `${current && !current.endsWith('\n') ? '\n' : ''}# specflow\n${line}\n`);
+    await appendFile(file, `${current && !current.endsWith('\n') ? '\n' : ''}# telar\n${line}\n`);
   }
 
   private git(args: string[], cwd = this.repoRoot, trim = true): Promise<string> {

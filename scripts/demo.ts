@@ -8,14 +8,14 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createSpecflow, FakeRuntime, type RunState } from '../src/core/index.js';
+import { createTelar, FakeRuntime, type RunState } from '../src/core/index.js';
 
 const workflowId = process.argv[2] ?? 'feature';
-const repo = await mkdtemp(join(tmpdir(), 'specflow-demo-'));
+const repo = await mkdtemp(join(tmpdir(), 'telar-demo-'));
 // Gate commands are simulated: tests "fail" for the bugfix reproduce step (as expected) and pass otherwise.
 const commands = { run: async (cmd: string) => ({ exitCode: cmd.includes('repro') ? 1 : 0, output: '' }) };
 
-const { engine, registry, store } = await createSpecflow({
+const { engine, registry, store } = await createTelar({
   repoRoot: repo,
   bundledWorkflowsDir: fileURLToPath(new URL('../workflows', import.meta.url)),
   bundledTemplatesDir: fileURLToPath(new URL('../templates', import.meta.url)),

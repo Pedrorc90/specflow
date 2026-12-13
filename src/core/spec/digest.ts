@@ -82,5 +82,5 @@ export function prMarkdown(title: string, d: DigestArtifact, branch?: string): s
     .filter(([, text]) => text.trim())
     .map(([h, text]) => `## ${h}\n\n${text}`)
     .join('\n\n');
-  return `# ${title}\n\n${body}\n\n---\nGenerado por Specflow${branch ? ` desde \`${branch}\`` : ''}.\n`;
+  return `# ${title}\n\n${body}\n\n---\nGenerado por Telar${branch ? ` desde \`${branch}\`` : ''}.\n`;
 }

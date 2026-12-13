@@ -7,7 +7,7 @@ import { SAMPLE_ARTIFACTS } from '../../src/core/agent/fixtures.js';
 import type { CommandRunner } from '../../src/core/engine/gates.js';
 import { nextTask } from '../../src/core/engine/task-runner.js';
 import type { WorktreeInfo, Worktrees } from '../../src/core/git/worktree.js';
-import { createSpecflow, FakeRuntime } from '../../src/core/index.js';
+import { createTelar, FakeRuntime } from '../../src/core/index.js';
 import type { Task } from '../../src/core/spec/coverage.js';
 import type { TaskState } from '../../src/core/store/types.js';
 
@@ -45,7 +45,7 @@ class Commands implements CommandRunner {
 class Worktree implements Worktrees {
   commits: string[] = [];
   async ensure(runId: string, o: { existing?: WorktreeInfo } = {}) {
-    return o.existing ?? { path: `wt/${runId}`, branch: `specflow/${runId}`, base: 'base' };
+    return o.existing ?? { path: `wt/${runId}`, branch: `telar/${runId}`, base: 'base' };
   }
   resolve(info: WorktreeInfo) {
     return join(repo, info.path);
@@ -83,7 +83,7 @@ class Worktree implements Worktrees {
 
 let repo: string;
 beforeEach(async () => {
-  repo = await mkdtemp(join(tmpdir(), 'specflow-tasks-'));
+  repo = await mkdtemp(join(tmpdir(), 'telar-tasks-'));
 });
 afterEach(async () => {
   await rm(repo, { recursive: true, force: true });
@@ -93,13 +93,13 @@ afterEach(async () => {
 async function setup(opts: { mode?: string; codes?: number[] } = {}) {
   if (opts.mode) {
     const yaml = (await readFile(join(BUNDLED, 'feature.yaml'), 'utf8')).replace('mode: review_each', `mode: ${opts.mode}`);
-    await mkdir(join(repo, '.specflow', 'workflows'), { recursive: true });
-    await writeFile(join(repo, '.specflow', 'workflows', 'feature.yaml'), yaml);
+    await mkdir(join(repo, '.telar', 'workflows'), { recursive: true });
+    await writeFile(join(repo, '.telar', 'workflows', 'feature.yaml'), yaml);
   }
   const runtime = new FakeRuntime();
   const worktrees = new Worktree();
-  const sf = await createSpecflow({ repoRoot: repo, bundledWorkflowsDir: BUNDLED, runtime, commands: new Commands(opts.codes), worktrees });
-  return { ...sf, runtime, worktrees };
+  const core = await createTelar({ repoRoot: repo, bundledWorkflowsDir: BUNDLED, runtime, commands: new Commands(opts.codes), worktrees });
+  return { ...core, runtime, worktrees };
 }
 
 /** Approves every phase gate up to implement. */
@@ -120,7 +120,7 @@ describe('RunEngine · digest and close', () => {
     expect(s.status).toBe('done');
 
     const digestCall = runtime.calls.find((c) => c.phaseId === 'digest')!;
-    expect(digestCall.inputs.branch).toEqual({ name: `specflow/${s.runId}`, base: 'base', files: [{ path: 'since-base.ts', added: 5, removed: 0 }] });
+    expect(digestCall.inputs.branch).toEqual({ name: `telar/${s.runId}`, base: 'base', files: [{ path: 'since-base.ts', added: 5, removed: 0 }] });
     const digest = (await store.loadArtifact(s.runId, 'digest')) as { stats: unknown; deviations: { designUpdated: boolean }[] };
     expect(digest.stats).toEqual({ tasks: '2/2', requirements: '2/2', added: 5, removed: 0, files: 1, tests: 3 }); // last task's suite count
     expect(digest.deviations[0]!.designUpdated).toBe(false);
@@ -146,7 +146,7 @@ describe('RunEngine · digest and close', () => {
     const a = await toImplement(merged.engine);
     const closed = await merged.engine.close(a.runId, 'merge');
     expect(closed.closed).toMatchObject({ branch: 'merge', into: 'main', mergeCommit: 'merge-sha' });
-    expect(merged.worktrees.removed).toEqual([{ branch: `specflow/${a.runId}`, deleteBranch: false }]);
+    expect(merged.worktrees.removed).toEqual([{ branch: `telar/${a.runId}`, deleteBranch: false }]);
     await expect(merged.engine.close(a.runId, 'keep')).rejects.toThrow(/already closed/);
 
     const b = await merged.engine.create('feature', { slug: 'other' });
@@ -155,7 +155,7 @@ describe('RunEngine · digest and close', () => {
     const discarded = await setup({ mode: 'autonomous' });
     const c = await toImplement(discarded.engine);
     await discarded.engine.close(c.runId, 'discard');
-    expect(discarded.worktrees.removed).toEqual([{ branch: `specflow/${c.runId}`, deleteBranch: true }]);
+    expect(discarded.worktrees.removed).toEqual([{ branch: `telar/${c.runId}`, deleteBranch: true }]);
     expect(discarded.worktrees.merged).toEqual([]);
   });
 });
@@ -170,7 +170,7 @@ describe('RunEngine · implement task by task', () => {
     expect(calls.map((c) => (c.inputs.task as Task).id)).toEqual([1, 2]);
     expect(calls[0]!.outputSchema.$id).toBe('task-report');
     expect(calls[0]!.inputs).toHaveProperty('design');
-    expect(worktrees.commits).toEqual(['specflow: task 1 — Create AuthService', 'specflow: task 2 — Add auth middleware']);
+    expect(worktrees.commits).toEqual(['telar: task 1 — Create AuthService', 'telar: task 2 — Add auth middleware']);
 
     const impl = (await store.loadArtifact(s.runId, 'implementation')) as { tasks: { id: number; status: string; files: { path: string }[] }[] };
     expect(impl.tasks.map((t) => [t.id, t.status, t.files[0]!.path])).toEqual([

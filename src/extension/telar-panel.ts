@@ -5,24 +5,24 @@ import type { HostToWebview, RpcMethods, WebviewToHost } from '../shared/protoco
 export type RpcHandlers = { [M in keyof RpcMethods]: (params: RpcMethods[M]['params']) => Promise<RpcMethods[M]['result']> };
 
 /** Single webview panel hosting the React app; answers RPC requests and pushes change events. */
-export class SpecflowPanel {
-  private static current: SpecflowPanel | undefined;
+export class TelarPanel {
+  private static current: TelarPanel | undefined;
   private readonly disposables: vscode.Disposable[] = [];
   private pendingRoute: string | undefined;
   private ready = false;
 
-  static show(extensionUri: vscode.Uri, handlers: RpcHandlers, onChanged: vscode.Event<void>): SpecflowPanel {
-    if (SpecflowPanel.current) {
-      SpecflowPanel.current.panel.reveal();
-      return SpecflowPanel.current;
+  static show(extensionUri: vscode.Uri, handlers: RpcHandlers, onChanged: vscode.Event<void>): TelarPanel {
+    if (TelarPanel.current) {
+      TelarPanel.current.panel.reveal();
+      return TelarPanel.current;
     }
-    const panel = vscode.window.createWebviewPanel('specflow', 'Specflow', vscode.ViewColumn.One, {
+    const panel = vscode.window.createWebviewPanel('telar', 'Telar', vscode.ViewColumn.One, {
       enableScripts: true,
       retainContextWhenHidden: true,
       localResourceRoots: [vscode.Uri.joinPath(extensionUri, 'dist', 'webview')],
     });
-    SpecflowPanel.current = new SpecflowPanel(panel, extensionUri, handlers, onChanged);
-    return SpecflowPanel.current;
+    TelarPanel.current = new TelarPanel(panel, extensionUri, handlers, onChanged);
+    return TelarPanel.current;
   }
 
   private constructor(
@@ -63,7 +63,7 @@ export class SpecflowPanel {
   }
 
   private dispose(): void {
-    SpecflowPanel.current = undefined;
+    TelarPanel.current = undefined;
     for (const d of this.disposables.splice(0)) d.dispose();
   }
 }
@@ -85,7 +85,7 @@ function html(webview: vscode.Webview, extensionUri: vscode.Uri): string {
   <meta http-equiv="Content-Security-Policy" content="${csp}" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="${asset('main.css')}" />
-  <title>Specflow</title>
+  <title>Telar</title>
 </head>
 <body>
   <div id="root"></div>

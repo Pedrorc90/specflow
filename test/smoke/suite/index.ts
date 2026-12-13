@@ -1,12 +1,12 @@
 import * as assert from 'node:assert/strict';
 import * as vscode from 'vscode';
 
-const EXTENSION_ID = 'specflow.specflow';
-const COMMANDS = ['specflow.openFactory', 'specflow.newRun', 'specflow.resumeRun'];
+const EXTENSION_ID = 'specflow.telar';
+const COMMANDS = ['telar.openFactory', 'telar.newRun', 'telar.resumeRun'];
 
 const checks: Array<[string, () => Promise<void>]> = [
   [
-    'activates in a workspace containing .specflow',
+    'activates in a workspace containing .telar',
     async () => {
       const ext = vscode.extensions.getExtension(EXTENSION_ID);
       assert.ok(ext, `extension ${EXTENSION_ID} not found`);

@@ -242,7 +242,7 @@ export class RunEngine {
       delete ts.feedback;
       ts.report = result.artifact as TaskReport;
       if (wt && state.worktree) {
-        ts.commit = await wt.commit(state.worktree, `specflow: task ${task.id} — ${task.title}`);
+        ts.commit = await wt.commit(state.worktree, `telar: task ${task.id} — ${task.title}`);
         ts.files = await wt.numstat(state.worktree, ts.base!);
       }
       const blocked = ts.report.status === 'blocked';
@@ -430,7 +430,7 @@ export class RunEngine {
     // (discard) can never drop its work. With nothing to commit, `commit` just returns HEAD.
     const wt = this.deps.worktrees;
     if (wt && state.worktree && phase.kind === 'implement' && !isTaskPhase(phase)) {
-      const commit = await wt.commit(state.worktree, `specflow: ${phase.name}`);
+      const commit = await wt.commit(state.worktree, `telar: ${phase.name}`);
       await this.event(state.runId, { type: 'phase.committed', phase: phase.id, commit });
     }
     const index = workflow.phases.indexOf(phase);

@@ -1,29 +1,29 @@
 import * as vscode from 'vscode';
-import { ClaudeCliRuntime, createSpecflow, FakeRuntime, type AgentRuntime, type RunEvent, type RunState, type Workflow } from '../core/index.js';
+import { ClaudeCliRuntime, createTelar, FakeRuntime, type AgentRuntime, type RunEvent, type RunState, type Workflow } from '../core/index.js';
 import { prMarkdown, type DigestArtifact } from '../core/spec/digest.js';
 import type { RunSummary } from '../shared/protocol.js';
 import { RunsTreeProvider } from './runs-tree.js';
-import { SpecflowPanel, type RpcHandlers } from './specflow-panel.js';
+import { TelarPanel, type RpcHandlers } from './telar-panel.js';
 
-type Specflow = Awaited<ReturnType<typeof createSpecflow>>;
+type Telar = Awaited<ReturnType<typeof createTelar>>;
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
-  let specflow: Promise<Specflow> | undefined;
+  let telar: Promise<Telar> | undefined;
   const changed = new vscode.EventEmitter<void>();
-  const log = vscode.window.createOutputChannel('Specflow · agente');
+  const log = vscode.window.createOutputChannel('Telar · agente');
   context.subscriptions.push(changed, log);
 
   const createRuntime = (): AgentRuntime => {
-    const cfg = vscode.workspace.getConfiguration('specflow');
+    const cfg = vscode.workspace.getConfiguration('telar');
     if (cfg.get<string>('runtime') === 'fake') return new FakeRuntime();
     return new ClaudeCliRuntime({ claudePath: cfg.get<string>('claudePath') || 'claude', eurPerUsd: cfg.get<number>('eurPerUsd') ?? 0.9 });
   };
 
   // Lazily wire the core for the first workspace folder.
-  const getSpecflow = (): Promise<Specflow> => {
+  const getTelar = (): Promise<Telar> => {
     const folder = vscode.workspace.workspaceFolders?.[0];
-    if (!folder) return Promise.reject(new Error('Specflow needs an open folder'));
-    specflow ??= createSpecflow({
+    if (!folder) return Promise.reject(new Error('Telar needs an open folder'));
+    telar ??= createTelar({
       repoRoot: folder.uri.fsPath,
       bundledWorkflowsDir: vscode.Uri.joinPath(context.extensionUri, 'workflows').fsPath,
       bundledPromptsDir: vscode.Uri.joinPath(context.extensionUri, 'prompts').fsPath,
@@ -32,48 +32,48 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       onChange: () => changed.fire(),
       onEvent: (runId, e) => logEvent(log, runId, e),
     });
-    return specflow;
+    return telar;
   };
 
   // Runs edited outside this window (git pull, another instance) also refresh the UI.
-  const watcher = vscode.workspace.createFileSystemWatcher('**/.specflow/runs/*/state.json');
+  const watcher = vscode.workspace.createFileSystemWatcher('**/.telar/runs/*/state.json');
   watcher.onDidChange(() => changed.fire());
   watcher.onDidCreate(() => changed.fire());
   context.subscriptions.push(watcher);
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (!e.affectsConfiguration('specflow')) return;
+      if (!e.affectsConfiguration('telar')) return;
       // Runtime settings apply to the next phase that starts; runs already executing keep their runtime.
-      if (['runtime', 'claudePath', 'eurPerUsd'].some((k) => e.affectsConfiguration(`specflow.${k}`))) specflow = undefined;
+      if (['runtime', 'claudePath', 'eurPerUsd'].some((k) => e.affectsConfiguration(`telar.${k}`))) telar = undefined;
       changed.fire();
     }),
   );
 
   const handlers: RpcHandlers = {
     listRuns: async () => {
-      const sf = await getSpecflow();
-      const states = await Promise.all((await sf.store.listRuns()).map((id) => sf.store.loadState(id)));
-      return states.map((s) => toRunSummary(s, sf)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      const core = await getTelar();
+      const states = await Promise.all((await core.store.listRuns()).map((id) => core.store.loadState(id)));
+      return states.map((s) => toRunSummary(s, core)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     },
     listWorkflows: async () =>
-      (await getSpecflow()).registry.list().map((w) => ({
+      (await getTelar()).registry.list().map((w) => ({
         id: w.id,
         name: w.name,
         version: w.version,
         description: w.description,
         phases: w.phases.map((p) => ({ id: p.id, name: p.name })),
       })),
-    newRun: async ({ workflowId }) => newRun(await getSpecflow(), workflowId),
-    getConfig: async () => ({ weeklyBudgetEur: vscode.workspace.getConfiguration('specflow').get<number>('weeklyBudgetEur') || undefined }),
+    newRun: async ({ workflowId }) => newRun(await getTelar(), workflowId),
+    getConfig: async () => ({ weeklyBudgetEur: vscode.workspace.getConfiguration('telar').get<number>('weeklyBudgetEur') || undefined }),
     getRun: async ({ runId }) => {
-      const sf = await getSpecflow();
-      const [state, workflow] = await Promise.all([sf.store.loadState(runId), sf.engine.getWorkflow(runId)]);
+      const core = await getTelar();
+      const [state, workflow] = await Promise.all([core.store.loadState(runId), core.engine.getWorkflow(runId)]);
       return {
-        summary: toRunSummary(state, sf, workflow),
+        summary: toRunSummary(state, core, workflow),
         input: state.input,
         worktree: state.worktree,
         closed: state.closed,
-        currentBranch: state.worktree && !state.closed ? await sf.worktrees?.currentBranch().catch(() => undefined) : undefined,
+        currentBranch: state.worktree && !state.closed ? await core.worktrees?.currentBranch().catch(() => undefined) : undefined,
         phases: workflow.phases.map((p) => {
           const ps = state.phases[p.id] ?? { status: 'pending' as const, attempts: 0 };
           return {
@@ -93,7 +93,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       };
     },
     getArtifact: async ({ runId, artifact }) => {
-      const { store } = await getSpecflow();
+      const { store } = await getTelar();
       if (!(await store.hasArtifact(runId, artifact))) return null;
       const [json, markdown, versions] = await Promise.all([
         store.loadArtifact(runId, artifact),
@@ -103,50 +103,50 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       return { json, markdown, versions };
     },
     resolveGate: async ({ runId, decision, note }) => {
-      const sf = await getSpecflow();
+      const core = await getTelar();
       const gate = decision === 'request_changes' ? { decision, note: note?.trim() || 'Cambios solicitados' } : { decision };
       const label = { approve: 'Aprobado, continuando…', request_changes: 'Rehaciendo…', discard: 'Descartando la tarea…' }[decision];
-      void withProgress(label, () => sf.engine.resolveGate(runId, gate)).then(undefined, (e: Error) => void vscode.window.showErrorMessage(e.message));
+      void withProgress(label, () => core.engine.resolveGate(runId, gate)).then(undefined, (e: Error) => void vscode.window.showErrorMessage(e.message));
     },
     closeRun: async ({ runId, branch }) => {
-      const sf = await getSpecflow();
+      const core = await getTelar();
       const label = { merge: 'Fusionando la rama…', keep: 'Cerrando el spec…', discard: 'Descartando la rama…' }[branch];
       try {
-        await withProgress(label, () => sf.engine.close(runId, branch));
+        await withProgress(label, () => core.engine.close(runId, branch));
       } catch (e) {
         void vscode.window.showErrorMessage((e as Error).message, { modal: true });
         throw e;
       }
     },
     updateDesign: async ({ runId }) => {
-      const sf = await getSpecflow();
-      await sf.engine.updateDesignWithDeviations(runId);
+      const core = await getTelar();
+      await core.engine.updateDesignWithDeviations(runId);
     },
     copyPr: async ({ runId }) => {
-      const sf = await getSpecflow();
-      const state = await sf.store.loadState(runId);
-      const digest = (await sf.store.loadArtifact(runId, 'digest')) as DigestArtifact;
+      const core = await getTelar();
+      const state = await core.store.loadState(runId);
+      const digest = (await core.store.loadArtifact(runId, 'digest')) as DigestArtifact;
       await vscode.env.clipboard.writeText(prMarkdown(state.title, digest, state.worktree?.branch));
       void vscode.window.showInformationMessage('Descripción del PR copiada al portapapeles.');
     },
     getTaskDiff: async ({ runId, taskId }) => {
-      const sf = await getSpecflow();
-      const state = await sf.store.loadState(runId);
+      const core = await getTelar();
+      const state = await core.store.loadState(runId);
       const ts = Object.values(state.phases).find((p) => p.tasks?.[String(taskId)])?.tasks?.[String(taskId)];
-      if (!sf.worktrees || !state.worktree || !ts?.base || !ts.commit) return null;
+      if (!core.worktrees || !state.worktree || !ts?.base || !ts.commit) return null;
       return {
-        diff: await sf.worktrees.diff(state.worktree, ts.base, ts.commit),
+        diff: await core.worktrees.diff(state.worktree, ts.base, ts.commit),
         worktreePath: state.worktree.path,
         base: ts.base,
         commit: ts.commit,
       };
     },
     resumeRun: async ({ runId }) => {
-      const sf = await getSpecflow();
-      void withProgress('Reanudando…', () => sf.engine.resume(runId)).then(undefined, () => undefined);
+      const core = await getTelar();
+      void withProgress('Reanudando…', () => core.engine.resume(runId)).then(undefined, () => undefined);
     },
     openArtifact: async ({ runId, artifact }) => {
-      const { store } = await getSpecflow();
+      const { store } = await getTelar();
       const doc = await vscode.workspace.openTextDocument(store.artifactPath(runId, artifact, 'md'));
       await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.Beside, preview: true });
     },
@@ -162,10 +162,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         void vscode.window.showInformationMessage(`«${path}» todavía no existe (lo creará la implementación).`);
       }
     },
-    listContext: async () => (await getSpecflow()).context.list(),
+    listContext: async () => (await getTelar()).context.list(),
     openContext: async ({ file }) => {
-      const sf = await getSpecflow();
-      const uri = vscode.Uri.file(sf.context.path(file));
+      const core = await getTelar();
+      const uri = vscode.Uri.file(core.context.path(file));
       try {
         await vscode.workspace.fs.stat(uri);
       } catch {
@@ -174,43 +174,43 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       await vscode.window.showTextDocument(uri, { viewColumn: vscode.ViewColumn.Beside });
     },
     appendContext: async ({ file, text }) => {
-      const sf = await getSpecflow();
+      const core = await getTelar();
       try {
-        await sf.context.append(file, text);
+        await core.context.append(file, text);
       } catch (e) {
         void vscode.window.showErrorMessage((e as Error).message);
         throw e;
       }
-      void vscode.window.showInformationMessage(`Añadido a ${vscode.workspace.asRelativePath(sf.context.path(file))}.`);
+      void vscode.window.showInformationMessage(`Añadido a ${vscode.workspace.asRelativePath(core.context.path(file))}.`);
     },
   };
 
-  const open = () => SpecflowPanel.show(context.extensionUri, handlers, changed.event);
+  const open = () => TelarPanel.show(context.extensionUri, handlers, changed.event);
 
   const runsTree = new RunsTreeProvider(() => handlers.listRuns());
   context.subscriptions.push(
-    vscode.window.registerTreeDataProvider('specflow.runs', runsTree),
+    vscode.window.registerTreeDataProvider('telar.runs', runsTree),
     changed.event(() => runsTree.refresh()),
-    vscode.commands.registerCommand('specflow.refreshRuns', () => runsTree.refresh()),
-    vscode.commands.registerCommand('specflow.openRun', (runId: string) => open().navigate(`/runs/${runId}`)),
+    vscode.commands.registerCommand('telar.refreshRuns', () => runsTree.refresh()),
+    vscode.commands.registerCommand('telar.openRun', (runId: string) => open().navigate(`/runs/${runId}`)),
   );
 
   context.subscriptions.push(
-    vscode.commands.registerCommand('specflow.openFactory', open),
-    vscode.commands.registerCommand('specflow.newRun', async () => {
-      const runId = await newRun(await getSpecflow());
+    vscode.commands.registerCommand('telar.openFactory', open),
+    vscode.commands.registerCommand('telar.newRun', async () => {
+      const runId = await newRun(await getTelar());
       if (runId) open().navigate(`/runs/${runId}`);
     }),
-    vscode.commands.registerCommand('specflow.resumeRun', async () => {
-      const sf = await getSpecflow();
-      const runs = await Promise.all((await sf.store.listRuns()).map((id) => sf.store.loadState(id)));
+    vscode.commands.registerCommand('telar.resumeRun', async () => {
+      const core = await getTelar();
+      const runs = await Promise.all((await core.store.listRuns()).map((id) => core.store.loadState(id)));
       const openRuns = runs.filter((r) => !['done', 'cancelled'].includes(r.status));
       const pick = await vscode.window.showQuickPick(
         openRuns.map((r) => ({ label: r.title, description: `${r.workflow.id} · ${r.currentPhase} · ${r.status}`, runId: r.runId })),
         { placeHolder: openRuns.length ? 'Run to resume' : 'No open runs' },
       );
       if (!pick) return;
-      await withProgress(`Resuming ${pick.label}`, () => sf.engine.resume(pick.runId));
+      await withProgress(`Resuming ${pick.label}`, () => core.engine.resume(pick.runId));
       open().navigate(`/runs/${pick.runId}`);
     }),
   );
@@ -219,10 +219,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 export function deactivate(): void {}
 
 /** Phase names come from the run's workflow when it is still registered; ids are the fallback. */
-function toRunSummary(s: RunState, sf: Specflow, snapshot?: Workflow): RunSummary {
+function toRunSummary(s: RunState, core: Telar, snapshot?: Workflow): RunSummary {
   let workflow = snapshot;
   try {
-    workflow ??= sf.registry.get(s.workflow.id).workflow;
+    workflow ??= core.registry.get(s.workflow.id).workflow;
   } catch {
     workflow = undefined;
   }
@@ -242,11 +242,11 @@ function toRunSummary(s: RunState, sf: Specflow, snapshot?: Workflow): RunSummar
 }
 
 /** QuickPick the workflow, then ask for every `{{input.x}}` used by its run_naming. */
-export async function newRun(sf: Specflow, workflowId?: string): Promise<string | undefined> {
-  const workflows = sf.registry.list();
-  if (sf.registry.problems.length) {
-    void vscode.window.showWarningMessage(`Specflow: ${sf.registry.problems.length} workflow(s) failed to load`, 'Show').then((a) => {
-      if (a) void vscode.window.showErrorMessage(sf.registry.problems.map((p) => `${p.source}: ${p.errors.map((e) => `${e.path} ${e.message}`).join('; ')}`).join('\n'), { modal: true });
+export async function newRun(core: Telar, workflowId?: string): Promise<string | undefined> {
+  const workflows = core.registry.list();
+  if (core.registry.problems.length) {
+    void vscode.window.showWarningMessage(`Telar: ${core.registry.problems.length} workflow(s) failed to load`, 'Show').then((a) => {
+      if (a) void vscode.window.showErrorMessage(core.registry.problems.map((p) => `${p.source}: ${p.errors.map((e) => `${e.path} ${e.message}`).join('; ')}`).join('\n'), { modal: true });
     });
   }
   const id =
@@ -254,7 +254,7 @@ export async function newRun(sf: Specflow, workflowId?: string): Promise<string 
     (await vscode.window.showQuickPick(workflows.map((w) => ({ label: w.name, description: `${w.id} v${w.version}`, detail: w.description, id: w.id })), { placeHolder: 'Workflow' }))?.id;
   if (!id) return undefined;
 
-  const workflow = sf.registry.get(id).workflow;
+  const workflow = core.registry.get(id).workflow;
   const keys = [...new Set([...workflow.run_naming.matchAll(/\{\{\s*input\.(\w+)\s*\}\}/g)].map((m) => m[1]!))];
   const input: Record<string, string> = {};
   for (const key of keys) {
@@ -272,19 +272,19 @@ export async function newRun(sf: Specflow, workflowId?: string): Promise<string 
   if (description === undefined) return undefined;
   input.description = description.trim();
 
-  const run = await sf.engine.create(id, input);
-  void withProgress(`Running ${run.title}`, () => sf.engine.step(run.runId));
+  const run = await core.engine.create(id, input);
+  void withProgress(`Running ${run.title}`, () => core.engine.step(run.runId));
   return run.runId;
 }
 
 function withProgress<T>(title: string, task: () => Promise<T>): Thenable<T> {
-  return vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Specflow: ${title}` }, task).then(undefined, (e: Error) => {
-    void vscode.window.showErrorMessage(`Specflow: ${e.message}`);
+  return vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Telar: ${title}` }, task).then(undefined, (e: Error) => {
+    void vscode.window.showErrorMessage(`Telar: ${e.message}`);
     throw e;
   });
 }
 
-/** One readable line per event in the "Specflow · agente" output channel. */
+/** One readable line per event in the "Telar · agente" output channel. */
 function logEvent(log: vscode.OutputChannel, runId: string, e: RunEvent): void {
   const time = e.at.slice(11, 19);
   const where = e.phase ? `${runId} · ${e.phase}` : runId;

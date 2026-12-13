@@ -5,7 +5,7 @@ import { renderMarkdown } from './markdown.js';
 
 /**
  * Renders an artifact's `.md` with the phase's `*.md.hbs` template, looked up in each dir in order
- * (project `.specflow/templates` first, then the bundled ones). Falls back to the generic render.
+ * (project `.telar/templates` first, then the bundled ones). Falls back to the generic render.
  */
 export class MarkdownRenderer {
   private readonly hbs = Handlebars.create();

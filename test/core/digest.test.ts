@@ -38,11 +38,11 @@ describe('designWithDeviations', () => {
 describe('prMarkdown', () => {
   it('renders the digest as a PR body, skipping empty sections', () => {
     const d = { ...(SAMPLE_ARTIFACTS.digest as unknown as DigestArtifact), reviewerNotes: ['Empieza por auth.ts'], risks: [] };
-    const md = prMarkdown('Login con Google', d, 'specflow/x');
+    const md = prMarkdown('Login con Google', d, 'telar/x');
     expect(md).toMatch(/^# Login con Google\n/);
     expect(md).toContain('## Para quien lo revise\n\n- Empieza por auth.ts');
     expect(md).toContain('- [ ] Refresh tokens (fuera de alcance)');
     expect(md).not.toContain('## Riesgos');
-    expect(md).toContain('`specflow/x`');
+    expect(md).toContain('`telar/x`');
   });
 });

@@ -1,7 +1,7 @@
 {
-  "name": "specflow",
-  "displayName": "Specflow",
-  "description": "Spec-driven AI workflows for VS Code",
+  "name": "telar",
+  "displayName": "Telar",
+  "description": "Fábrica personal de workflows de IA para VS Code",
   "version": "0.0.1",
   "private": true,
   "publisher": "specflow",
@@ -12,82 +12,83 @@
   },
   "main": "./dist/extension.cjs",
   "activationEvents": [
+    "workspaceContains:.telar",
     "workspaceContains:.specflow"
   ],
   "contributes": {
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "specflow",
-          "title": "Specflow",
-          "icon": "media/specflow.svg"
+          "id": "telar",
+          "title": "Telar",
+          "icon": "media/telar.svg"
         }
       ]
     },
     "views": {
-      "specflow": [
+      "telar": [
         {
-          "id": "specflow.runs",
+          "id": "telar.runs",
           "name": "Runs"
         }
       ]
     },
     "viewsWelcome": [
       {
-        "view": "specflow.runs",
-        "contents": "Todavía no hay runs.\n[Nuevo run](command:specflow.newRun)\n[Abrir Factory](command:specflow.openFactory)"
+        "view": "telar.runs",
+        "contents": "Todavía no hay runs.\n[Nuevo run](command:telar.newRun)\n[Abrir Factory](command:telar.openFactory)"
       }
     ],
     "menus": {
       "view/title": [
-        { "command": "specflow.newRun", "when": "view == specflow.runs", "group": "navigation@1" },
-        { "command": "specflow.openFactory", "when": "view == specflow.runs", "group": "navigation@2" },
-        { "command": "specflow.refreshRuns", "when": "view == specflow.runs", "group": "navigation@3" }
+        { "command": "telar.newRun", "when": "view == telar.runs", "group": "navigation@1" },
+        { "command": "telar.openFactory", "when": "view == telar.runs", "group": "navigation@2" },
+        { "command": "telar.refreshRuns", "when": "view == telar.runs", "group": "navigation@3" }
       ],
       "commandPalette": [
-        { "command": "specflow.openRun", "when": "false" }
+        { "command": "telar.openRun", "when": "false" }
       ]
     },
     "commands": [
       {
-        "command": "specflow.openFactory",
+        "command": "telar.openFactory",
         "title": "Abrir Factory",
-        "category": "Specflow",
+        "category": "Telar",
         "icon": "$(home)"
       },
       {
-        "command": "specflow.newRun",
+        "command": "telar.newRun",
         "title": "Nuevo run",
-        "category": "Specflow",
+        "category": "Telar",
         "icon": "$(add)"
       },
       {
-        "command": "specflow.refreshRuns",
+        "command": "telar.refreshRuns",
         "title": "Refrescar runs",
-        "category": "Specflow",
+        "category": "Telar",
         "icon": "$(refresh)"
       },
       {
-        "command": "specflow.openRun",
+        "command": "telar.openRun",
         "title": "Abrir run",
-        "category": "Specflow"
+        "category": "Telar"
       },
       {
-        "command": "specflow.resumeRun",
+        "command": "telar.resumeRun",
         "title": "Reanudar run",
-        "category": "Specflow"
+        "category": "Telar"
       }
     ],
     "configuration": {
-      "title": "Specflow",
+      "title": "Telar",
       "properties": {
-        "specflow.weeklyBudgetEur": {
+        "telar.weeklyBudgetEur": {
           "type": "number",
           "default": 0,
           "minimum": 0,
           "description": "Presupuesto semanal en euros para todos los runs (0 = sin límite visible)."
         },
-        "specflow.runtime": {
+        "telar.runtime": {
           "type": "string",
           "enum": [
             "claude",
@@ -100,12 +101,12 @@
           ],
           "description": "Qué ejecuta las fases."
         },
-        "specflow.claudePath": {
+        "telar.claudePath": {
           "type": "string",
           "default": "claude",
           "description": "Ejecutable de Claude Code (nombre en PATH o ruta)."
         },
-        "specflow.eurPerUsd": {
+        "telar.eurPerUsd": {
           "type": "number",
           "default": 0.9,
           "minimum": 0,

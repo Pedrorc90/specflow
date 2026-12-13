@@ -13,8 +13,8 @@ import type { RunEvent, RunState } from './store/types.js';
 import { WorkflowRegistry } from './workflow/registry.js';
 import { join } from 'node:path';
 
-export interface SpecflowOptions {
-  /** Repo root; state lives in `<repoRoot>/.specflow`. */
+export interface TelarOptions {
+  /** Repo root; state lives in `<repoRoot>/.telar`. */
   repoRoot: string;
   /** Directory with workflows bundled in the extension. */
   bundledWorkflowsDir: string;
@@ -24,7 +24,7 @@ export interface SpecflowOptions {
   modelAliases?: Record<string, string>;
   /** Directory with the default `<role>.md` prompts shipped with the extension. */
   bundledPromptsDir?: string;
-  /** Directory with the default `*.md.hbs` templates; `<repoRoot>/.specflow/templates` overrides them. */
+  /** Directory with the default `*.md.hbs` templates; `<repoRoot>/.telar/templates` overrides them. */
   bundledTemplatesDir?: string;
   onChange?: (state: RunState) => void;
   /** Per-run git worktrees for code phases (default: git CLI). `null` runs them in the repo (demo). */
@@ -33,8 +33,8 @@ export interface SpecflowOptions {
 }
 
 /** Wires the core with default implementations. */
-export async function createSpecflow(o: SpecflowOptions) {
-  const root = join(o.repoRoot, '.specflow');
+export async function createTelar(o: TelarOptions) {
+  const root = join(o.repoRoot, '.telar');
   const registry = new WorkflowRegistry({ knownViews: o.knownViews });
   await registry.loadDir(o.bundledWorkflowsDir);
   await registry.loadDir(join(root, 'workflows'));

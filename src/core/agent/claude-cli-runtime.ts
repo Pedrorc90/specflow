@@ -6,8 +6,8 @@ import type { AgentRequest, AgentResult, AgentRuntime } from './runtime.js';
 import { spawnSpec } from './spawn-command.js';
 import { toolPolicy } from './tool-policy.js';
 
-/** Specflow's own state: never readable by agents. */
-const PRIVATE_PATHS = ['./.specflow/runs/**', './.specflow/worktrees/**'];
+/** Telar's own state: never readable by agents. */
+const PRIVATE_PATHS = ['./.telar/runs/**', './.telar/worktrees/**'];
 
 export interface ClaudeCliOptions {
   /** Executable name or path; default `claude` from PATH. */
@@ -48,7 +48,7 @@ export class ClaudeCliRuntime implements AgentRuntime {
     for (const t of policy.ignored) req.onEvent({ type: 'warning', text: `tool "${t}" has no Claude Code equivalent; ignored` });
     if (req.skills.length) req.onEvent({ type: 'warning', text: `skills not wired yet: ${req.skills.join(', ')}` });
 
-    const tmp = await mkdtemp(join(tmpdir(), 'specflow-agent-'));
+    const tmp = await mkdtemp(join(tmpdir(), 'telar-agent-'));
     try {
       // Multi-line text never goes on the command line (cmd.exe would split it): system prompt via file, task via stdin.
       const promptFile = join(tmp, 'system.md');

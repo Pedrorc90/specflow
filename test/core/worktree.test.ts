@@ -20,7 +20,7 @@ let repo: string;
 const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
 
 beforeEach(async () => {
-  repo = await mkdtemp(join(tmpdir(), 'specflow-wt-'));
+  repo = await mkdtemp(join(tmpdir(), 'telar-wt-'));
   git('init', '-q', '-b', 'main');
   git('config', 'user.email', 'test@example.com');
   git('config', 'user.name', 'test');
@@ -38,9 +38,9 @@ describe('GitWorktrees', () => {
     const wt = new GitWorktrees(repo, commands);
     const info = await wt.ensure('2026-12-11-x', { setup: 'npm install' });
 
-    expect(info).toEqual({ path: '.specflow/worktrees/2026-12-11-x', branch: 'specflow/2026-12-11-x', base: git('rev-parse', 'HEAD') });
+    expect(info).toEqual({ path: '.telar/worktrees/2026-12-11-x', branch: 'telar/2026-12-11-x', base: git('rev-parse', 'HEAD') });
     expect(existsSync(join(wt.resolve(info), 'a.txt'))).toBe(true);
-    expect(git('branch', '--list', 'specflow/*')).toContain('specflow/2026-12-11-x');
+    expect(git('branch', '--list', 'telar/*')).toContain('telar/2026-12-11-x');
     expect(commands.calls).toEqual([{ command: 'npm install', cwd: wt.resolve(info) }]);
 
     // Resume: same info back, no second setup.
@@ -54,7 +54,7 @@ describe('GitWorktrees', () => {
     await wt.ensure('r2');
     expect(git('status', '--porcelain')).toBe('');
     const exclude = await readFile(join(repo, '.git', 'info', 'exclude'), 'utf8');
-    expect(exclude.match(/\/\.specflow\/worktrees\//g)).toHaveLength(1);
+    expect(exclude.match(/\/\.telar\/worktrees\//g)).toHaveLength(1);
   });
 
   it('flags uncommitted changes in the main checkout', async () => {
@@ -67,7 +67,7 @@ describe('GitWorktrees', () => {
     await expect(new GitWorktrees(repo, new RecordingCommands(1)).ensure('r', { setup: 'npm install' })).rejects.toThrow(/setup.*falló/s);
     const ok = new RecordingCommands();
     const info = await new GitWorktrees(repo, ok).ensure('r', { setup: 'npm install' });
-    expect(info.branch).toBe('specflow/r');
+    expect(info.branch).toBe('telar/r');
     expect(ok.calls).toHaveLength(1);
   });
 
@@ -92,7 +92,7 @@ describe('GitWorktrees', () => {
 
     await wt.remove(info, { deleteBranch: false });
     expect(existsSync(wt.resolve(info))).toBe(false);
-    expect(git('branch', '--list', 'specflow/m')).toContain('specflow/m');
+    expect(git('branch', '--list', 'telar/m')).toContain('telar/m');
   });
 
   it('refuses to merge into a dirty checkout and aborts on conflicts', async () => {
@@ -113,11 +113,11 @@ describe('GitWorktrees', () => {
     const wt = new GitWorktrees(repo, new RecordingCommands());
     const info = await wt.ensure('d');
     await wt.remove(info, { deleteBranch: true });
-    expect(git('branch', '--list', 'specflow/d')).toBe('');
+    expect(git('branch', '--list', 'telar/d')).toBe('');
   });
 
   it('explains when the project is not a git repository', async () => {
-    const plain = await mkdtemp(join(tmpdir(), 'specflow-nogit-'));
+    const plain = await mkdtemp(join(tmpdir(), 'telar-nogit-'));
     try {
       await expect(new GitWorktrees(plain, new RecordingCommands()).ensure('r')).rejects.toThrow(WorktreeError);
     } finally {

@@ -19,7 +19,7 @@ describe('ContextProvider', () => {
   let root: string;
   let provider: ContextProvider;
   beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), 'specflow-ctx-'));
+    root = await mkdtemp(join(tmpdir(), 'telar-ctx-'));
     provider = new ContextProvider(root);
   });
 
