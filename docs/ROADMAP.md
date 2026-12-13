@@ -5,7 +5,7 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 ## Hitos
 - [x] H1 — Motor y modelo: loader YAML, expr `auto_if`, esquemas JSON (ajv), RunStore, RunEngine, FakeRuntime, demo (`npm run demo -- feature|bugfix`)
 - [x] H2 — Extensión y UI base: comandos, webview React (Factory, vista de run, stepper, GateBar, vista genérica)
-- [x] H2 — Smoke test con `@vscode/test-electron` (`npm run test:smoke`: activación + 3 comandos)
+- [x] H2 — Smoke test con `@vscode/test-electron` (`npm run test:smoke`: desde H7c, contra un servidor aislado)
 - [x] H3a — ClaudeCliRuntime (`claude -p`), prompts por rol, sesión por fase, log «Telar · agente»
 - [x] H3b — Pantalla Captura: responder los `gaps` en la UI (rehace la fase en la misma sesión)
 - [x] H3c — Vistas Requisitos y Tareas; trazabilidad captura→req→tarea en `core/spec/coverage.ts`
@@ -24,13 +24,15 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - [ ] H5 — «Crear spec con la deuda», «Pedir otro diagrama», diseño final vs. previsto
 - [x] H7a — Servidor local (`telar serve`), CLI y varios repos; la extensión pasa a ser cliente. Demo: `npm run demo:repo`
 - [x] H7b — UI web (`telar open`): transporte WebSocket, selector de repo, formulario «Nuevo run», `editorUrl`, toasts; la misma UI sirve al webview
-- [ ] H7c — Extensión fina: barra de estado, CodeLens, diff nativo, «abrir fichero» reenviado desde la web
+- [x] H7c — Extensión fina: abre la web (`telar.ui: panel` para el webview), gates en la barra de estado, CodeLens y diff nativo por tarea, «abrir fichero» reenviado desde la web
 
 ## Pendiente de decidir
 - 🟡 Comando de gate que no puede ejecutarse (ENOENT): ¿pausar en vez de reintentar/goto? (descartado por ahora)
 - 🟡 Digest de Refactor: `stats.requirements` sale «0/0» (`digestStats` solo cuenta `requirements`, no los `P…` del análisis)
 - 🟡 `npm test` como comando de gate: ¿configurable por proyecto (Java/Maven en el futuro)? Hoy fijo en los 3 workflows
-- ⚪ Nombre del paquete/binario si algún día se publica: en npm ya existe `telar-cli` (otro proyecto, comando `telar`)
+- ⚪ Acceso remoto o móvil: túnel con autenticación; hoy nada sale de `127.0.0.1`
+- ⚪ Empaquetar como app de escritorio (Tauri)
+- ⚪ Publicar el binario: en npm ya existe `telar-cli` (otro proyecto, comando `telar`); hoy se instala con `npm link`
 - ⚪ Baja prioridad, puede no hacerse: bundle del webview 5,7 MB por Mermaid; trocear (añadir `cspSource` a `script-src`) solo si el arranque del panel molesta
 
 ## Verificado en real
@@ -46,7 +48,7 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - Artefactos en JSON Schema + ajv; zod solo para tipos internos
 - Un solo motor, en el servidor; CLI, extensión y web son clientes. El webview habla por `postMessage` y la extensión por WebSocket
 - Solo `127.0.0.1` + token por arranque; se validan `Host` y `Origin` (los webviews no se aceptan)
-- `EditorPort`: lo que depende del editor lo ejecuta el cliente que lo pidió
+- `EditorPort`: lo que depende del editor lo ejecuta el cliente que lo pidió; si es la web y hay una extensión en ese repo, abre ella
 - Cola en memoria: máximo `maxConcurrentRuns` y uno por repo; al arrancar se reconstruye con los runs `running`
 - Ajustes en `~/.telar/config.json` (antes, ajustes de VS Code); `TELAR_HOME` aísla tests y demos
 - Un solo paquete; core y host sin `vscode`
@@ -78,6 +80,7 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - Worktree borrado a mano sigue «registrado» hasta `git worktree prune`: comprobar la carpeta
 - El `WebSocket` de Node no emite `close` si se rechaza el handshake, solo `error`; los navegadores emiten los dos
 - El token cambia en cada arranque del servidor: una pestaña abierta necesita otro `telar open`
+- El diff nativo de una tarea lee los commits del repo: deja de existir si se descarta la rama y git la limpia
 - El id de un run solo es único dentro de su repo: usar siempre `repoId` + `runId`
 - Parar el servidor mata el árbol de procesos sin soltar el event loop: si el motor ve morir al agente, deja el run `paused` y no se reanuda
 - Si el servidor muere de golpe, el agente puede seguir vivo y la reanudación lanza otro en el mismo worktree
