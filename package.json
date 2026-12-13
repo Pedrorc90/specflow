@@ -15,15 +15,61 @@
     "workspaceContains:.specflow"
   ],
   "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "specflow",
+          "title": "Specflow",
+          "icon": "media/specflow.svg"
+        }
+      ]
+    },
+    "views": {
+      "specflow": [
+        {
+          "id": "specflow.runs",
+          "name": "Runs"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "specflow.runs",
+        "contents": "Todavía no hay runs.\n[Nuevo run](command:specflow.newRun)\n[Abrir Factory](command:specflow.openFactory)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        { "command": "specflow.newRun", "when": "view == specflow.runs", "group": "navigation@1" },
+        { "command": "specflow.openFactory", "when": "view == specflow.runs", "group": "navigation@2" },
+        { "command": "specflow.refreshRuns", "when": "view == specflow.runs", "group": "navigation@3" }
+      ],
+      "commandPalette": [
+        { "command": "specflow.openRun", "when": "false" }
+      ]
+    },
     "commands": [
       {
         "command": "specflow.openFactory",
         "title": "Abrir Factory",
-        "category": "Specflow"
+        "category": "Specflow",
+        "icon": "$(home)"
       },
       {
         "command": "specflow.newRun",
         "title": "Nuevo run",
+        "category": "Specflow",
+        "icon": "$(add)"
+      },
+      {
+        "command": "specflow.refreshRuns",
+        "title": "Refrescar runs",
+        "category": "Specflow",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "specflow.openRun",
+        "title": "Abrir run",
         "category": "Specflow"
       },
       {

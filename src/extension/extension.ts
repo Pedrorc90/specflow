@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { ClaudeCliRuntime, createSpecflow, FakeRuntime, type AgentRuntime, type RunEvent, type RunState, type Workflow } from '../core/index.js';
 import { prMarkdown, type DigestArtifact } from '../core/spec/digest.js';
 import type { RunSummary } from '../shared/protocol.js';
+import { RunsTreeProvider } from './runs-tree.js';
 import { SpecflowPanel, type RpcHandlers } from './specflow-panel.js';
 
 type Specflow = Awaited<ReturnType<typeof createSpecflow>>;
@@ -185,6 +186,14 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   };
 
   const open = () => SpecflowPanel.show(context.extensionUri, handlers, changed.event);
+
+  const runsTree = new RunsTreeProvider(() => handlers.listRuns());
+  context.subscriptions.push(
+    vscode.window.registerTreeDataProvider('specflow.runs', runsTree),
+    changed.event(() => runsTree.refresh()),
+    vscode.commands.registerCommand('specflow.refreshRuns', () => runsTree.refresh()),
+    vscode.commands.registerCommand('specflow.openRun', (runId: string) => open().navigate(`/runs/${runId}`)),
+  );
 
   context.subscriptions.push(
     vscode.commands.registerCommand('specflow.openFactory', open),
