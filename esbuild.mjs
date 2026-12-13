@@ -1,21 +1,26 @@
 import { context } from 'esbuild';
 
 const watch = process.argv.includes('--watch');
-const ctx = await context({
-  entryPoints: ['src/extension/extension.ts'],
+const node = {
   bundle: true,
   platform: 'node',
   format: 'cjs',
   target: 'node20',
-  outfile: 'dist/extension.cjs',
-  external: ['vscode'],
   sourcemap: true,
   logLevel: 'info',
-});
-if (watch) await ctx.watch();
-else {
-  await ctx.rebuild();
-  await ctx.dispose();
+  // Optional native speed-ups of `ws`; it works without them.
+  external: ['bufferutil', 'utf-8-validate'],
+};
+const contexts = await Promise.all([
+  context({ ...node, entryPoints: ['src/extension/extension.ts'], outfile: 'dist/extension.cjs', external: [...node.external, 'vscode'] }),
+  context({ ...node, entryPoints: ['src/cli/bin.ts'], outfile: 'dist/telar.cjs', banner: { js: '#!/usr/bin/env node' } }),
+]);
+for (const ctx of contexts) {
+  if (watch) await ctx.watch();
+  else {
+    await ctx.rebuild();
+    await ctx.dispose();
+  }
 }
 
 // Smoke suite, loaded by the VS Code test host (see test/smoke/runTest.ts).

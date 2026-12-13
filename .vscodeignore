@@ -2,6 +2,7 @@
 **
 !package.json
 !dist/extension.cjs
+!dist/telar.cjs
 !dist/webview/main.js
 !dist/webview/main.css
 !media/**
