@@ -22,6 +22,9 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - [x] Renombrado Specflow → Telar: código y docs
 - [ ] H5 — Editor de workflows, hooks, métricas (KPIs del mockup)
 - [ ] H5 — «Crear spec con la deuda», «Pedir otro diagrama», diseño final vs. previsto
+- [x] H7a — Servidor local (`telar serve`), CLI y varios repos; la extensión pasa a ser cliente. Demo: `npm run demo:repo`
+- [ ] H7b — UI web: transporte WebSocket, selector de repo, formulario «Nuevo run», `editorUrl`
+- [ ] H7c — Extensión fina: barra de estado, CodeLens, diff nativo, «abrir fichero» reenviado desde la web
 
 ## Pendiente de decidir
 - 🟡 Comando de gate que no puede ejecutarse (ENOENT): ¿pausar en vez de reintentar/goto? (descartado por ahora)
@@ -41,7 +44,12 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - Contexto se edita en el editor nativo de VS Code; «✓ Añadido» no se persiste en `digest.json` (duplicado posible, se ve en el `.md`)
 - «Aprendido → contexto» propone el texto (editable) y escribe en `context/*.md` solo al confirmar
 - Artefactos en JSON Schema + ajv; zod solo para tipos internos
-- Un solo paquete (`src/core`, `src/extension`, `src/webview`); core sin `vscode`
+- Un solo motor, en el servidor; CLI, extensión y web son clientes. El webview habla por `postMessage` y la extensión por WebSocket
+- Solo `127.0.0.1` + token por arranque; se validan `Host` y `Origin` (los webviews no se aceptan)
+- `EditorPort`: lo que depende del editor lo ejecuta el cliente que lo pidió
+- Cola en memoria: máximo `maxConcurrentRuns` y uno por repo; al arrancar se reconstruye con los runs `running`
+- Ajustes en `~/.telar/config.json` (antes, ajustes de VS Code); `TELAR_HOME` aísla tests y demos
+- Un solo paquete; core y host sin `vscode`
 - `expect_fail` vive en la gate, no en `options`
 - «Pedir cambios» rehace la fase con la nota; no cuenta como `on_fail`
 - Validación agotada → run `paused`; presupuesto se comprueba antes de cada fase
@@ -68,5 +76,8 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - Line endings: `.gitattributes` con `eol=lf`; editar con Python usando `newline=''` (si no, escribe CRLF)
 - Commits internos del run con `--no-verify` y sin `node_modules`; el setup tiene su propio commit
 - Worktree borrado a mano sigue «registrado» hasta `git worktree prune`: comprobar la carpeta
+- El id de un run solo es único dentro de su repo: usar siempre `repoId` + `runId`
+- Parar el servidor mata el árbol de procesos sin soltar el event loop: si el motor ve morir al agente, deja el run `paused` y no se reanuda
+- Si el servidor muere de golpe, el agente puede seguir vivo y la reanudación lanza otro en el mismo worktree
 - Vistas dentro de `ErrorBoundary`: un artefacto raro no deja el panel en blanco
 - Repo de prueba: `scratchpad/demo-repo` (efímero), con `fake-test.mjs`
