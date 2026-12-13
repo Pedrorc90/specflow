@@ -61,7 +61,7 @@ const checks: Array<[string, () => Promise<void>]> = [
       await vscode.commands.executeCommand(lens.command!.command, ...lens.command!.arguments!);
       await until(() => tabs().some((t) => t.label.startsWith('Tarea 1')));
       const doc = await until(() => vscode.workspace.textDocuments.find((d) => d.uri.scheme === 'telar-diff'));
-      assert.equal(doc.getText().trim(), 'hello');
+      assert.match(doc.getText(), /runtime fake/);
     },
   ],
 ];

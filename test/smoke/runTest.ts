@@ -1,25 +1,15 @@
-import { writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { runTests } from '@vscode/test-electron';
 import { TelarClient } from '../../src/client/telar-client.js';
-import { FakeRuntime, type AgentRequest, type AgentRuntime } from '../../src/core/index.js';
+import { DemoRuntime } from '../../src/server/demo-runtime.js';
 import { startServer } from '../../src/server/serve.js';
 import { Sandbox, until } from '../helpers.js';
 
 const root = resolve(import.meta.dirname, '../..');
 
-/** Fake agents whose tasks do change a file, so there is a diff to open. */
-class WritingRuntime implements AgentRuntime {
-  private readonly inner = new FakeRuntime();
-  async run(req: AgentRequest) {
-    if (req.phaseId === 'implement') await writeFile(join(req.cwd, 'hello.txt'), 'hello\n');
-    return this.inner.run(req);
-  }
-}
-
 // An isolated server with a run whose first task waits for review; never the user's.
 const box = await Sandbox.create();
-const server = await startServer({ home: box.home, assets: root, port: 0, runtime: new WritingRuntime() });
+const server = await startServer({ home: box.home, assets: root, port: 0, runtime: new DemoRuntime() });
 let failed = false;
 try {
   const client = await TelarClient.connect(box.home);

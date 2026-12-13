@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import type { Duplex } from 'node:stream';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { ClaudeCliRuntime, FakeRuntime, type AgentRuntime } from '../core/index.js';
+import { ClaudeCliRuntime, type AgentRuntime } from '../core/index.js';
 import { loadConfig, type TelarConfig } from '../host/config.js';
 import { forwardingEditorPort, remoteEditorPort, type EditorPort } from '../host/editor-port.js';
 import { formatEvent } from '../host/event-log.js';
@@ -14,6 +14,7 @@ import { RunQueue } from '../host/run-queue.js';
 import type { RpcHandlers, RpcRequest, ServerToClient } from '../shared/protocol.js';
 import { PROTOCOL } from '../shared/constants.js';
 import { hasToken, isLocalRequest, SUBPROTOCOL } from './auth.js';
+import { DemoRuntime } from './demo-runtime.js';
 import { createLog, stamp } from './log.js';
 import { findServer, readServerFile, removeServerFile, writeServerFile, type ServerInfo } from './server-file.js';
 import { serveStatic } from './static.js';
@@ -216,7 +217,7 @@ async function answer(handlers: RpcHandlers, text: string, send: (m: ServerToCli
 }
 
 function createRuntime(config: TelarConfig): AgentRuntime {
-  return config.runtime === 'fake' ? new FakeRuntime() : new ClaudeCliRuntime({ claudePath: config.claudePath, eurPerUsd: config.eurPerUsd });
+  return config.runtime === 'fake' ? new DemoRuntime() : new ClaudeCliRuntime({ claudePath: config.claudePath, eurPerUsd: config.eurPerUsd });
 }
 
 function listen(http: ReturnType<typeof createServer>, port: number): Promise<void> {
