@@ -23,7 +23,7 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - [ ] H5 — Editor de workflows, hooks, métricas (KPIs del mockup)
 - [ ] H5 — «Crear spec con la deuda», «Pedir otro diagrama», diseño final vs. previsto
 - [x] H7a — Servidor local (`telar serve`), CLI y varios repos; la extensión pasa a ser cliente. Demo: `npm run demo:repo`
-- [ ] H7b — UI web: transporte WebSocket, selector de repo, formulario «Nuevo run», `editorUrl`
+- [x] H7b — UI web (`telar open`): transporte WebSocket, selector de repo, formulario «Nuevo run», `editorUrl`, toasts; la misma UI sirve al webview
 - [ ] H7c — Extensión fina: barra de estado, CodeLens, diff nativo, «abrir fichero» reenviado desde la web
 
 ## Pendiente de decidir
@@ -53,7 +53,7 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - `expect_fail` vive en la gate, no en `options`
 - «Pedir cambios» rehace la fase con la nota; no cuenta como `on_fail`
 - Validación agotada → run `paused`; presupuesto se comprueba antes de cada fase
-- Router hash propio; New Run con QuickPick/InputBox nativos y descripción obligatoria
+- Router hash propio con el repo en la ruta; «Nuevo run» es un formulario de la UI, y servidor y formulario comparten la validación (`shared/new-run.ts`)
 - Agentes = `claude -p` (login de Claude Code), no Agent SDK; headless con log en panel Output
 - Sesión nueva por fase; `--resume` solo dentro de la fase (reintentos, «Pedir cambios»); `goto` la descarta
 - Artefactos con textos en español; código e identificadores en inglés
@@ -76,6 +76,8 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - Line endings: `.gitattributes` con `eol=lf`; editar con Python usando `newline=''` (si no, escribe CRLF)
 - Commits internos del run con `--no-verify` y sin `node_modules`; el setup tiene su propio commit
 - Worktree borrado a mano sigue «registrado» hasta `git worktree prune`: comprobar la carpeta
+- El `WebSocket` de Node no emite `close` si se rechaza el handshake, solo `error`; los navegadores emiten los dos
+- El token cambia en cada arranque del servidor: una pestaña abierta necesita otro `telar open`
 - El id de un run solo es único dentro de su repo: usar siempre `repoId` + `runId`
 - Parar el servidor mata el árbol de procesos sin soltar el event loop: si el motor ve morir al agente, deja el run `paused` y no se reanuda
 - Si el servidor muere de golpe, el agente puede seguir vivo y la reanudación lanza otro en el mismo worktree
