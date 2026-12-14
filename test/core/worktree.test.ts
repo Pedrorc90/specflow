@@ -48,6 +48,20 @@ describe('GitWorktrees', () => {
     expect(commands.calls).toHaveLength(1);
   });
 
+  it('remembers the commit of what setup changed, so the work of the run is counted after it', async () => {
+    const lockfile: CommandRunner = { run: async (_command, cwd) => (await writeFile(join(cwd, 'package-lock.json'), '{}\n'), { exitCode: 0, output: '' }) };
+    const wt = new GitWorktrees(repo, lockfile);
+    const info = await wt.ensure('r1', { setup: 'npm install' });
+    expect(info.setupCommit).toBe(await wt.head(info));
+    await writeFile(join(wt.resolve(info), 'b.txt'), 'work\n');
+    await wt.commit(info, 'task');
+    expect((await wt.numstat(info, info.setupCommit!)).map((f) => f.path)).toEqual(['b.txt']);
+    expect((await wt.numstat(info, info.base, info.setupCommit)).map((f) => f.path)).toEqual(['package-lock.json']);
+
+    // A setup that changes nothing leaves no setup commit.
+    expect((await new GitWorktrees(repo, new RecordingCommands()).ensure('r2', { setup: 'true' })).setupCommit).toBeUndefined();
+  });
+
   it('keeps the worktree out of git status via info/exclude, once', async () => {
     const wt = new GitWorktrees(repo, new RecordingCommands());
     await wt.ensure('r1');

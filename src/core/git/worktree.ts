@@ -12,6 +12,8 @@ export interface WorktreeInfo {
   base: string;
   /** The main checkout had uncommitted changes when the worktree was created (they are not in the branch). */
   dirtyBase?: boolean;
+  /** Commit of what `setup` changed (lockfiles…), when it changed anything: the run's own work starts after it. */
+  setupCommit?: string;
 }
 
 export interface Worktrees {
@@ -25,8 +27,8 @@ export interface Worktrees {
   head(info: WorktreeInfo): Promise<string>;
   /** Commits everything the agent changed (checkpoint per task); returns HEAD, unchanged if there was nothing to commit. */
   commit(info: WorktreeInfo, message: string): Promise<string>;
-  /** Lines added/removed per file between `from` and HEAD. */
-  numstat(info: WorktreeInfo, from: string): Promise<{ path: string; added: number; removed: number }[]>;
+  /** Lines added/removed per file between `from` and `to` (default HEAD). */
+  numstat(info: WorktreeInfo, from: string, to?: string): Promise<{ path: string; added: number; removed: number }[]>;
   /** Unified diff between two commits of the worktree. */
   diff(info: WorktreeInfo, from: string, to: string): Promise<string>;
   /** Moves the run branch back to `commit`, dropping everything after it (only ever used on the run branch). */
@@ -96,7 +98,9 @@ export class GitWorktrees implements Worktrees {
       const { exitCode, output } = await this.commands.run(opts.setup, abs);
       if (exitCode !== 0) throw new WorktreeError(`El setup del worktree «${opts.setup}» falló (código ${exitCode}):\n${tail(output)}`);
       // Files the setup creates (lockfiles…) get their own commit instead of landing in the first task's diff.
-      await this.commit(info, `telar: worktree setup (${opts.setup})`);
+      const head = await this.commit(info, `telar: worktree setup (${opts.setup})`);
+      const { setupCommit: _previous, ...rest } = info;
+      info = head === info.base ? rest : { ...rest, setupCommit: head };
     }
     return info;
   }
@@ -124,8 +128,8 @@ export class GitWorktrees implements Worktrees {
     return this.head(info);
   }
 
-  async numstat(info: WorktreeInfo, from: string): Promise<{ path: string; added: number; removed: number }[]> {
-    const out = await this.git(['diff', '--numstat', from, 'HEAD'], this.resolve(info));
+  async numstat(info: WorktreeInfo, from: string, to = 'HEAD'): Promise<{ path: string; added: number; removed: number }[]> {
+    const out = await this.git(['diff', '--numstat', from, to], this.resolve(info));
     return out
       .split('\n')
       .filter(Boolean)

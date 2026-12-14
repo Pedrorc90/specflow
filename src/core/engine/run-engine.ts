@@ -312,12 +312,21 @@ export class RunEngine {
   private async digestOptions(state: RunState): Promise<Pick<ExecuteOptions, 'extraInputs' | 'transform'>> {
     const { store, worktrees: wt } = this.deps;
     const load = async <T>(id: string) => ((await store.hasArtifact(state.runId, id)) ? ((await store.loadArtifact(state.runId, id)) as T) : undefined);
-    const branchFiles = wt && state.worktree ? await wt.numstat(state.worktree, state.worktree.base) : undefined;
+    const info = state.worktree;
+    // The run's work starts after the setup commit; what setup changed is reported apart.
+    const from = info?.setupCommit ?? info?.base;
+    const branchFiles = wt && info && from ? await wt.numstat(info, from) : undefined;
+    const setupFiles = wt && info?.setupCommit ? await wt.numstat(info, info.base, info.setupCommit) : undefined;
     const plan = (await load<{ items: Task[] }>('tasks'))?.items ?? [];
     const impl = await load<ImplementationArtifact>('implementation');
-    const reqs = (await load<{ items: Requirement[] }>('requirements'))?.items ?? [];
+    // What tasks cover: requirements (feature) or the problems of an analysis (refactor); bugfix has neither.
+    const reqs =
+      (await load<{ items: Requirement[] }>('requirements'))?.items ?? (await load<{ problems: { id: string }[] }>('analysis'))?.problems;
     return {
-      extraInputs: branchFiles && state.worktree ? { branch: { name: state.worktree.branch, base: state.worktree.base, files: branchFiles } } : {},
+      extraInputs:
+        branchFiles && info
+          ? { branch: { name: info.branch, base: from, files: branchFiles, ...(setupFiles?.length ? { setup: { commit: info.setupCommit, files: setupFiles } } : {}) } }
+          : {},
       transform: (json) => {
         const d = json as DigestArtifact;
         return {
