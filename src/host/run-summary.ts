@@ -33,6 +33,7 @@ export function toRunSummary(s: RunState, repo: RepoEntry, core: Telar, queue: R
     pendingGate: s.status === 'awaiting_gate' && pending ? { type: pending.type, subject: pending.subject, reason: pending.reason } : undefined,
     costEur: s.usage.costEur,
     updatedAt: s.updatedAt,
+    ...(s.test ? { test: true } : {}),
   };
 }
 

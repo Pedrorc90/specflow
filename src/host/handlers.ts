@@ -1,6 +1,7 @@
 import { access, mkdir, open, realpath, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { prMarkdown, type DigestArtifact } from '../core/spec/digest.js';
+import { loadWorkflow, type Workflow } from '../core/index.js';
 import type { FactoryConfig, RpcHandlers, RunSummary } from '../shared/protocol.js';
 import { newRunErrors } from '../shared/new-run.js';
 import type { EditorPort } from './editor-port.js';
@@ -30,6 +31,20 @@ export interface HandlerDeps {
 export function createHandlers({ hub, queue, editor, openerFor, attachEditor, config, shutdown }: HandlerDeps): RpcHandlers {
   const originOf = (repoId: string, source: string): 'bundled' | 'project' =>
     resolve(source).toLowerCase().startsWith(resolve(hub.entry(repoId).path, '.telar').toLowerCase()) ? 'project' : 'bundled';
+
+  /** Checks the inputs the workflow needs and queues a new run of it. */
+  const startRun = async (repoId: string, workflow: Workflow, input: Record<string, string>, description: string, options?: { yaml: string; test: true }) => {
+    const core = await hub.get(repoId);
+    const keys = workflowInputs(workflow);
+    const errors = Object.entries(newRunErrors(keys, input ?? {}, description ?? ''));
+    if (errors.length) throw new Error(`No se puede crear el run. ${errors.map(([k, e]) => `${k}: ${e}`).join('. ')}.`);
+    const values = Object.fromEntries(keys.map((k) => [k, input[k]!.trim()]));
+    return queue.prepare(repoId, async () => {
+      const run = await core.engine.create(workflow.id, { ...values, description: description.trim() }, options);
+      queue.enqueue({ repoId, runId: run.runId });
+      return run.runId;
+    });
+  };
 
   const runsOf = async (repoId: string): Promise<RunSummary[]> => {
     const [core, states] = await Promise.all([hub.get(repoId), hub.runs(repoId)]);
@@ -104,15 +119,13 @@ export function createHandlers({ hub, queue, editor, openerFor, attachEditor, co
     },
     newRun: async ({ repoId, workflowId, input, description }) => {
       const core = await hub.get(repoId);
-      const keys = workflowInputs(core.registry.get(workflowId).workflow);
-      const errors = Object.entries(newRunErrors(keys, input ?? {}, description ?? ''));
-      if (errors.length) throw new Error(`No se puede crear el run. ${errors.map(([k, e]) => `${k}: ${e}`).join('. ')}.`);
-      const values = Object.fromEntries(keys.map((k) => [k, input[k]!.trim()]));
-      return queue.prepare(repoId, async () => {
-        const run = await core.engine.create(workflowId, { ...values, description: description.trim() });
-        queue.enqueue({ repoId, runId: run.runId });
-        return run.runId;
-      });
+      return startRun(repoId, core.registry.get(workflowId).workflow, input, description);
+    },
+    testWorkflow: async ({ repoId, workflowId, yaml, input, description }) => {
+      const check = loadWorkflow(yaml);
+      if (!check.ok) throw new Error(`El borrador tiene errores: ${check.errors.map((e) => `${e.path} ${e.message}`).join('; ')}`);
+      if (check.workflow.id !== workflowId) throw new Error(`El borrador es de «${check.workflow.id}», no de «${workflowId}».`);
+      return startRun(repoId, check.workflow, input, description, { yaml, test: true });
     },
     getConfig: async () => config,
 

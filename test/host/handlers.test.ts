@@ -15,12 +15,17 @@ let hub: RepoHub;
 let rpc: RpcHandlers;
 let repo: string;
 let actions: EditorAction[];
+/** Agents of real runs and of test runs, apart so a test can tell which one worked. */
+let agents: FakeRuntime;
+let trial: FakeRuntime;
 
 beforeEach(async () => {
   box = await Sandbox.create();
   repo = await box.repo('uno');
   actions = [];
-  hub = new RepoHub({ home: box.home, repos: [], assets: ASSETS, runtime: new FakeRuntime() });
+  agents = new FakeRuntime();
+  trial = new FakeRuntime();
+  hub = new RepoHub({ home: box.home, repos: [], assets: ASSETS, runtime: agents, testRuntime: trial });
   const queue = new RunQueue({ max: 2, execute: async (r) => void (await (await hub.get(r.repoId)).engine.step(r.runId)) });
   const editor = remoteEditorPort((a) => actions.push(a));
   rpc = createHandlers({ hub, queue, editor, openerFor: () => editor, attachEditor: () => undefined, config: { editorUrl: '' }, shutdown: () => undefined });
@@ -156,6 +161,40 @@ describe('workflow editing', () => {
     await expect(rpc.saveWorkflow({ repoId: 'uno', workflowId: 'mini', yaml: 'id: [', base })).rejects.toThrow('tiene errores');
     await rpc.saveWorkflow({ repoId: 'uno', workflowId: 'mini', yaml: mine, base });
     expect(await readFile(workflowFile('mini'), 'utf8')).toBe(mine);
+  });
+});
+
+describe('test runs', () => {
+  beforeEach(async () => void (await rpc.addRepo({ path: repo })));
+  const draft = MINI.replace('name: Mini', 'name: Mini sin guardar');
+
+  it('runs an unsaved draft with the test runtime only, and says it is a test', async () => {
+    const runId = await rpc.testWorkflow({ repoId: 'uno', workflowId: 'mini', yaml: draft, input: { slug: 'login' }, description });
+    await atGate('uno', runId);
+
+    expect(trial.calls.map((c) => c.phaseId)).toEqual(['capture']);
+    expect(agents.calls).toEqual([]);
+    expect((await rpc.listRuns({ repoId: 'uno' })).find((r) => r.runId === runId)).toMatchObject({ test: true });
+    expect(await readFile(join(repo, '.telar', 'runs', runId, 'workflow.yaml'), 'utf8')).toBe(draft);
+
+    await rpc.resolveGate({ repoId: 'uno', runId, decision: 'approve' });
+    await atGate('uno', runId, 'requirements');
+    expect(agents.calls).toEqual([]);
+  });
+
+  it('keeps real runs on the real runtime', async () => {
+    const runId = await newRun('uno');
+    await atGate('uno', runId);
+    expect(agents.calls).toHaveLength(1);
+    expect(trial.calls).toEqual([]);
+    expect((await rpc.listRuns({ repoId: 'uno' }))[0]!.test).toBeUndefined();
+  });
+
+  it('refuses drafts with errors, of another workflow or without the inputs', async () => {
+    const start = (yaml: string, input: Record<string, string> = { slug: 'login' }) => rpc.testWorkflow({ repoId: 'uno', workflowId: 'mini', yaml, input, description });
+    await expect(start('id: [')).rejects.toThrow('El borrador tiene errores');
+    await expect(start(draft.replace('id: mini', 'id: otro'))).rejects.toThrow('no de «mini»');
+    await expect(start(draft, {})).rejects.toThrow('No se puede crear el run');
   });
 });
 

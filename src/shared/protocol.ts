@@ -34,6 +34,8 @@ export interface RunSummary {
   updatedAt: string;
   /** Figures for the Factory KPIs; only in run lists. */
   stats?: RunStats;
+  /** A trial of a workflow draft with the test runtime: no real agents, no real cost. */
+  test?: boolean;
 }
 
 export interface RunStats {
@@ -154,6 +156,8 @@ export interface RpcMethods {
   listPhaseBlocks: { params: { repoId: string }; result: PhaseBlock[] };
   /** Returns `yaml` with a phase added, removed or moved; `phaseId` is the id an added phase got. Nothing is written. */
   editWorkflowFlow: { params: { repoId: string; yaml: string; edit: FlowEdit }; result: { yaml: string; phaseId?: string } };
+  /** Starts a test run of `yaml` (a draft, saved or not) with the test runtime; returns its run id. */
+  testWorkflow: { params: { repoId: string; workflowId: string; yaml: string; input: Record<string, string>; description: string }; result: string };
   /** Writes into the repo's `.telar/workflows`; rejects if the file changed since `base` was read or the id changes. */
   saveWorkflow: { params: { repoId: string; workflowId: string; yaml: string; base: string }; result: void };
   /** Creates the run and queues it; returns its id. `input` must cover the workflow's `inputs`. */

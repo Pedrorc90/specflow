@@ -61,6 +61,7 @@ export async function startServer(o: ServeOptions): Promise<TelarServer> {
     home: o.home,
     repos: config.repos,
     assets: o.assets,
+    testRuntime: new DemoRuntime(),
     runtime: o.runtime ?? createRuntime(config),
     onChange: (repoId) => broadcast({ kind: 'event', type: 'runsChanged', repoId }),
     onEvent: (repoId, runId, event) => {

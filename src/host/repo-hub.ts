@@ -17,6 +17,8 @@ export interface RepoHubOptions {
   repos: RepoEntry[];
   assets: AssetsRoot;
   runtime: AgentRuntime;
+  /** Runtime of test runs of workflow drafts (`runtime: fake` in practice). */
+  testRuntime?: AgentRuntime;
   /** Something in the repo's runs changed (engine, queue or another process). Coalesced. */
   onChange?(repoId: string): void;
   onEvent?(repoId: string, runId: string, event: RunEvent): void;
@@ -97,13 +99,14 @@ export class RepoHub {
     const workflows = await fingerprint(join(repo.path, '.telar', 'workflows'));
     const current = this.instances.get(repoId);
     if (current?.workflows === workflows) return current.telar;
-    const { assets, runtime, onEvent } = this.options;
+    const { assets, runtime, testRuntime, onEvent } = this.options;
     const telar = createTelar({
       repoRoot: repo.path,
       bundledWorkflowsDir: join(assets, 'workflows'),
       bundledPromptsDir: join(assets, 'prompts'),
       bundledTemplatesDir: join(assets, 'templates'),
       runtime,
+      testRuntime,
       onChange: () => this.changed(repoId),
       onEvent: (runId, event) => onEvent?.(repoId, runId, event),
     });
