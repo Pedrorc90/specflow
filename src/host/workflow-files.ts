@@ -8,7 +8,7 @@ import type { WorkflowCheck, WorkflowProblem } from '../shared/protocol.js';
 export function checkWorkflow(yaml: string): WorkflowCheck & { id?: string } {
   const r = loadWorkflow(yaml);
   const withLines = (issues: WorkflowIssue[]) => issues.map((i) => locate(yaml, i));
-  return r.ok ? { ok: true, errors: [], warnings: withLines(r.warnings), id: r.workflow.id, phases: r.workflow.phases } : { ok: false, errors: withLines(r.errors), warnings: withLines(r.warnings) };
+  return r.ok ? { ok: true, errors: [], warnings: withLines(r.warnings), id: r.workflow.id, phases: r.workflow.phases } : { ok: false, errors: withLines(r.errors), warnings: withLines(r.warnings), phases: r.parsed?.phases };
 }
 
 export interface SaveTarget {

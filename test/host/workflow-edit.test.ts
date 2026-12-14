@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 import { loadWorkflow } from '../../src/core/index.js';
-import { editPhase } from '../../src/host/workflow-edit.js';
+import { editFlow, editPhase } from '../../src/host/workflow-edit.js';
+import { phaseBlocks } from '../../src/host/phase-blocks.js';
 import { ASSETS } from '../helpers.js';
 
 const bundled = (id: string) => readFileSync(join(ASSETS, 'workflows', `${id}.yaml`), 'utf8');
@@ -63,5 +65,62 @@ describe('editPhase', () => {
 
   it('says which phase does not exist', () => {
     expect(() => editPhase(yaml, 'nope', { name: 'x' })).toThrow('No hay ninguna fase «nope»');
+  });
+});
+
+describe('editFlow', () => {
+  const yaml = bundled('bugfix');
+  // Ids as written: a moved phase can leave the workflow invalid, and that is the validation's job.
+  const ids = (text: string) => (parse(text) as { phases: { id: string }[] }).phases.map((p) => p.id);
+  const block = (key: string) => {
+    const all = phaseBlocks(['bugfix', 'feature', 'refactor'].map((id) => {
+      const r = loadWorkflow(bundled(id));
+      if (!r.ok) throw new Error(id);
+      return r.workflow;
+    }));
+    return all.find((b) => b.key === key)!.phase;
+  };
+
+  it('moves a phase with the comments right above it and back again to the same text', () => {
+    const commented = yaml.replace('  - id: fix\n', '  # the fix itself\n  - id: fix\n');
+    const down = editFlow(commented, { type: 'move', phaseId: 'fix', by: 1 }).yaml;
+    expect(ids(down)).toEqual(['reproduce', 'diagnosis', 'digest', 'fix']);
+    expect(down).toContain('  # the fix itself\n  - id: fix\n');
+    expect(editFlow(down, { type: 'move', phaseId: 'fix', by: -1 }).yaml).toBe(commented);
+    expect(editFlow(yaml, { type: 'move', phaseId: 'reproduce', by: -1 }).yaml).toBe(yaml);
+  });
+
+  it('removes a phase, leaving the references to it for the validation to report', () => {
+    const out = editFlow(yaml, { type: 'remove', phaseId: 'diagnosis' }).yaml;
+    expect(loadWorkflow(out).ok).toBe(false); // fix reads diagnosis and goes back to it
+    expect(out).not.toContain('id: diagnosis');
+    expect(out.endsWith('\n')).toBe(true);
+    expect(() => editFlow(editFlow(editFlow(editFlow(yaml, { type: 'remove', phaseId: 'reproduce' }).yaml, { type: 'remove', phaseId: 'diagnosis' }).yaml, { type: 'remove', phaseId: 'fix' }).yaml, { type: 'remove', phaseId: 'digest' })).toThrow('al menos una fase');
+  });
+
+  it('adds a copy of a block after a phase, with an id and artifact of its own', () => {
+    const { yaml: out, phaseId } = editFlow(yaml, { type: 'add', block: 'bugfix/diagnosis', after: 'diagnosis' }, block('bugfix/diagnosis'));
+    expect(phaseId).toBe('diagnosis-2');
+    expect(ids(out)).toEqual(['reproduce', 'diagnosis', 'diagnosis-2', 'fix', 'digest']);
+    const r = loadWorkflow(out);
+    if (!r.ok) throw new Error(JSON.stringify(r.errors));
+    const copy = r.workflow.phases[2]!;
+    expect(copy).toMatchObject({ name: 'Diagnóstico', output: { artifact: 'diagnosis-2', schema: 'diagnosis' }, gate: { type: 'human', auto_if: 'confidence >= 0.9' } });
+    expect(out.startsWith(yaml.slice(0, yaml.indexOf('  - id: fix')))).toBe(true);
+  });
+
+  it('adds at the end without the next or goto of its original workflow', () => {
+    const { yaml: out, phaseId } = editFlow(yaml, { type: 'add', block: 'bugfix/fix' }, block('bugfix/fix'));
+    expect(phaseId).toBe('fix-2');
+    const r = loadWorkflow(out);
+    if (!r.ok) throw new Error(JSON.stringify(r.errors));
+    expect(r.workflow.phases.at(-1)).toMatchObject({ id: 'fix-2', on_fail: { retry: 3 } });
+    expect(r.workflow.phases.at(-1)!.on_fail?.goto).toBeUndefined();
+  });
+
+  it('lists blocks in the order of the palette', () => {
+    const kinds = phaseBlocks([loadWorkflow(bundled('feature'))].flatMap((r) => (r.ok ? [r.workflow] : []))).map((b) => b.kind);
+    expect(kinds).toEqual([...kinds].sort((a, b) => ['interview', 'generate', 'plan', 'implement', 'command', 'review', 'digest'].indexOf(a) - ['interview', 'generate', 'plan', 'implement', 'command', 'review', 'digest'].indexOf(b)));
+    expect(kinds[0]).toBe('interview');
   });
 });

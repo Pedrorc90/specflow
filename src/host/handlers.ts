@@ -10,7 +10,8 @@ import { changedFiles, fileAt } from './task-files.js';
 import { runStats, type DigestDeviations } from './run-stats.js';
 import { phaseHistory } from './phase-history.js';
 import { checkWorkflow, saveWorkflowFile } from './workflow-files.js';
-import { editPhase } from './workflow-edit.js';
+import { editFlow, editPhase } from './workflow-edit.js';
+import { phaseBlocks } from './phase-blocks.js';
 import { toRunSummary, toWorkflowSummary, workflowInputs } from './run-summary.js';
 
 export interface HandlerDeps {
@@ -91,6 +92,11 @@ export function createHandlers({ hub, queue, editor, openerFor, attachEditor, co
       return { ok, errors, warnings, phases };
     },
     editWorkflowPhase: async ({ yaml, phaseId, patch }) => editPhase(yaml, phaseId, patch),
+    listPhaseBlocks: async ({ repoId }) => phaseBlocks((await hub.get(repoId)).registry.list()).map(({ phase: _phase, ...b }) => b),
+    editWorkflowFlow: async ({ repoId, yaml, edit }) => {
+      const block = edit.type === 'add' ? phaseBlocks((await hub.get(repoId)).registry.list()).find((b) => b.key === edit.block)?.phase : undefined;
+      return editFlow(yaml, edit, block);
+    },
     saveWorkflow: async ({ repoId, workflowId, yaml, base }) => {
       const { source } = (await hub.get(repoId)).registry.get(workflowId);
       await saveWorkflowFile({ repoPath: hub.entry(repoId).path, workflowId, source, origin: originOf(repoId, source) }, yaml, base);

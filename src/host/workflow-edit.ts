@@ -1,7 +1,9 @@
 import { isMap, isScalar, isSeq, parseDocument, stringify, type Document, type Pair, type YAMLMap } from 'yaml';
-import type { PhasePatch } from '../shared/protocol.js';
+import type { Phase } from '../core/index.js';
+import type { FlowEdit, PhasePatch } from '../shared/protocol.js';
 
-type Value = string | number | boolean | string[] | Record<string, string | number | boolean>;
+type Scalar = string | number | boolean;
+type Value = Scalar | Value[] | { [key: string]: Value };
 
 /**
  * Applies a panel edit to one phase of a workflow, touching only the text of the values that change:
@@ -88,19 +90,124 @@ function insertPair(yaml: string, phase: YAMLMap, key: string, value: Value): st
 
 /** Inline YAML in the bundled workflows' style: `[a, b]` and `{ a: b }`. */
 function render(value: Value): string {
-  if (Array.isArray(value)) return `[${value.map(scalar).join(', ')}]`;
-  if (typeof value === 'object') {
-    const entries = Object.entries(value);
-    return entries.length ? `{ ${entries.map(([k, v]) => `${k}: ${scalar(v)}`).join(', ')} }` : '{}';
-  }
+  if (typeof value === 'object') return inline(value);
   // A value on its own line only needs quotes when YAML would read it otherwise.
   const plain = stringify(value, { lineWidth: 0 }).trimEnd();
   return plain.includes('\n') ? JSON.stringify(value) : plain;
 }
 
-function scalar(v: string | number | boolean): string {
+function inline(value: Value): string {
+  if (Array.isArray(value)) return `[${value.map(inline).join(', ')}]`;
+  if (typeof value === 'object') {
+    const entries = Object.entries(value);
+    return entries.length ? `{ ${entries.map(([k, v]) => `${k}: ${inline(v)}`).join(', ')} }` : '{}';
+  }
+  return scalar(value);
+}
+
+function scalar(v: Scalar): string {
   if (typeof v !== 'string') return String(v);
   const plain = stringify(v, { lineWidth: 0 }).trimEnd();
   // Quoted like the bundled workflows (commands, expressions) and whenever plain would break `[...]` or `{...}`.
   return /[\s,[\]{}#:"'&*!|>%@`]/.test(v) || plain !== v ? JSON.stringify(v) : v;
+}
+
+/**
+ * Adds, removes or moves a whole phase. The phases' text is cut into one chunk per phase (with the comments
+ * right above it) and put back in the new order with the same separation, so nothing else changes.
+ * `add` inserts `block` after `after` (or at the end) and returns the id it got.
+ */
+export function editFlow(yaml: string, edit: FlowEdit, block?: Phase): { yaml: string; phaseId?: string } {
+  const doc = parseDocument(yaml);
+  const seq = doc.get('phases');
+  if (!isSeq(seq) || !seq.items.length) throw new Error('El workflow no tiene fases.');
+  const items = seq.items as YAMLMap[];
+  const ids = items.map((p) => String(p.get('id')));
+
+  const starts = items.map((item) => chunkStart(yaml, range(item)[0]));
+  const lastEnd = lineEnd(yaml, range(items.at(-1)!)[1]);
+  const chunks = starts.map((start, i) => yaml.slice(start, starts[i + 1] ?? lastEnd));
+  const cores = chunks.map((c) => c.replace(/\s+$/, ''));
+  const gap = chunks.length > 1 ? chunks[0]!.slice(cores[0]!.length) : '\n\n';
+  const trailing = chunks.at(-1)!.slice(cores.at(-1)!.length);
+  const index = (id: string) => {
+    const i = ids.indexOf(id);
+    if (i < 0) throw new Error(`No hay ninguna fase «${id}» en el workflow.`);
+    return i;
+  };
+
+  let phaseId: string | undefined;
+  if (edit.type === 'remove') {
+    if (cores.length === 1) throw new Error('Un workflow necesita al menos una fase.');
+    cores.splice(index(edit.phaseId), 1);
+  } else if (edit.type === 'move') {
+    const from = index(edit.phaseId);
+    const to = from + edit.by;
+    if (to < 0 || to >= cores.length) return { yaml };
+    [cores[from], cores[to]] = [cores[to]!, cores[from]!];
+  } else {
+    if (!block) throw new Error(`No existe el bloque «${edit.block}».`);
+    const at = edit.after ? index(edit.after) + 1 : cores.length;
+    const dash = range(items[0]!)[0] - 2 - (yaml.lastIndexOf('\n', range(items[0]!)[0] - 1) + 1);
+    const phase = uniquePhase(block, ids, items.map((p) => String((p.get('output') as YAMLMap | undefined)?.get('artifact'))));
+    phaseId = phase.id;
+    cores.splice(at, 0, renderPhase(phase, ' '.repeat(Math.max(0, dash))));
+  }
+  return { yaml: yaml.slice(0, starts[0]) + cores.join(gap) + trailing + yaml.slice(lastEnd), phaseId };
+}
+
+/** Start of the line of `- `, moved up over the comment lines right above it. */
+function chunkStart(yaml: string, itemStart: number): number {
+  let start = yaml.lastIndexOf('\n', itemStart - 1) + 1;
+  while (start > 0) {
+    const prev = yaml.lastIndexOf('\n', start - 2) + 1;
+    if (!yaml.slice(prev, start).trim().startsWith('#')) break;
+    start = prev;
+  }
+  return start;
+}
+
+const lineEnd = (yaml: string, at: number) => {
+  const end = yaml.indexOf('\n', Math.max(at - 1, 0));
+  return end < 0 ? yaml.length : end + 1;
+};
+
+/** A copy whose id and artifact do not clash, without references to phases of another workflow. */
+function uniquePhase(block: Phase, ids: string[], artifacts: string[]): Phase {
+  const free = (base: string, taken: string[]) => {
+    if (!taken.includes(base)) return base;
+    let n = 2;
+    while (taken.includes(`${base}-${n}`)) n++;
+    return `${base}-${n}`;
+  };
+  const { next: _next, on_fail, ...rest } = block;
+  return {
+    ...rest,
+    id: free(block.id, ids),
+    output: { ...block.output, artifact: free(block.output.artifact, artifacts) },
+    ...(on_fail?.retry ? { on_fail: { retry: on_fail.retry } } : {}),
+  };
+}
+
+/** A phase in the bundled workflows' layout: one key per line, values inline. */
+function renderPhase(phase: Phase, indent: string): string {
+  const pad = `${indent}  `;
+  const lines: string[] = [];
+  const put = (key: string, value: Value | undefined) => {
+    if (value === undefined || (Array.isArray(value) && !value.length) || (typeof value === 'object' && !Array.isArray(value) && !Object.keys(value).length)) return;
+    lines.push(`${lines.length ? pad : `${indent}- `}${key}: ${render(value)}`);
+  };
+  put('id', phase.id);
+  put('name', phase.name);
+  put('kind', phase.kind);
+  put('agent', phase.agent as Value);
+  put('inputs', phase.inputs);
+  put('skills', phase.skills);
+  put('tools', phase.tools);
+  put('output', phase.output as Value);
+  put('views', phase.views);
+  put('gate', phase.gate as Value);
+  put('on_fail', phase.on_fail as Value | undefined);
+  put('options', phase.options as Value);
+  return lines.join('\n');
 }

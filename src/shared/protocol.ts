@@ -95,8 +95,22 @@ export interface WorkflowCheck {
   ok: boolean;
   errors: WorkflowProblem[];
   warnings: WorkflowProblem[];
-  /** The phases as they would load, when `ok`. */
+  /** The phases as written, also when only references between them fail; absent if the YAML cannot be read. */
   phases?: WorkflowPhase[];
+}
+
+/** A change to the list of phases of a workflow. */
+export type FlowEdit =
+  | { type: 'add'; block: string; after?: string }
+  | { type: 'remove'; phaseId: string }
+  | { type: 'move'; phaseId: string; by: -1 | 1 };
+
+/** A phase of a registered workflow, offered as a starting point for a new one. */
+export interface PhaseBlock {
+  key: string;
+  kind: string;
+  name: string;
+  workflowName: string;
 }
 
 /** A change made from the phase panel; undefined fields are left alone. */
@@ -136,6 +150,10 @@ export interface RpcMethods {
   validateWorkflow: { params: { yaml: string }; result: WorkflowCheck };
   /** Returns `yaml` with one phase changed, keeping the rest of the text as it was; nothing is written. */
   editWorkflowPhase: { params: { yaml: string; phaseId: string; patch: PhasePatch }; result: string };
+  /** Phases of the repo's workflows that can be added to another one. */
+  listPhaseBlocks: { params: { repoId: string }; result: PhaseBlock[] };
+  /** Returns `yaml` with a phase added, removed or moved; `phaseId` is the id an added phase got. Nothing is written. */
+  editWorkflowFlow: { params: { repoId: string; yaml: string; edit: FlowEdit }; result: { yaml: string; phaseId?: string } };
   /** Writes into the repo's `.telar/workflows`; rejects if the file changed since `base` was read or the id changes. */
   saveWorkflow: { params: { repoId: string; workflowId: string; yaml: string; base: string }; result: void };
   /** Creates the run and queues it; returns its id. `input` must cover the workflow's `inputs`. */
