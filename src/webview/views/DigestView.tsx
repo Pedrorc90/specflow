@@ -255,7 +255,8 @@ function List({ title, items, tone, empty = 'Nada que señalar.' }: { title: str
 }
 
 /** "3/4" → warn when not complete. */
-function ratioTone(ratio: string): 'ok' | 'warn' {
+function ratioTone(ratio: string): 'ok' | 'warn' | undefined {
+  if (!ratio.includes('/')) return undefined; // «—»: nothing to cover
   const [a, b] = ratio.split('/').map(Number);
   return a === b ? 'ok' : 'warn';
 }
