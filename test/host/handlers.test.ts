@@ -131,7 +131,7 @@ describe('workflow editing', () => {
     expect(check.ok).toBe(false);
     expect(check.errors[0]).toMatchObject({ path: expect.stringMatching(/^phases\[0\]\.gate\.type/), line: bad.split('\n').findIndex((l) => l.includes('humano')) + 1 });
     expect((await rpc.validateWorkflow({ yaml: 'id: [' })).errors[0]).toMatchObject({ path: '', line: 1 });
-    expect(await rpc.validateWorkflow({ yaml: MINI })).toEqual({ ok: true, errors: [], warnings: [] });
+    expect(await rpc.validateWorkflow({ yaml: MINI })).toMatchObject({ ok: true, errors: [], warnings: [], phases: [{ id: 'capture' }, {}] });
   });
 
   it('saves a bundled workflow as a copy in the repo, which then overrides it', async () => {

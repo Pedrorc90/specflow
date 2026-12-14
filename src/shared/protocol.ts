@@ -95,6 +95,20 @@ export interface WorkflowCheck {
   ok: boolean;
   errors: WorkflowProblem[];
   warnings: WorkflowProblem[];
+  /** The phases as they would load, when `ok`. */
+  phases?: WorkflowPhase[];
+}
+
+/** A change made from the phase panel; undefined fields are left alone. */
+export interface PhasePatch {
+  name?: string;
+  /** Empty: use the workflow's default model. */
+  model?: string;
+  inputs?: string[];
+  skills?: string[];
+  tools?: string[];
+  views?: string[];
+  gate?: WorkflowPhase['gate'];
 }
 
 export interface WorkflowSummary {
@@ -120,6 +134,8 @@ export interface RpcMethods {
   getWorkflow: { params: { repoId: string; workflowId: string }; result: WorkflowDetail };
   /** Checks YAML as the server would load it; nothing is written. */
   validateWorkflow: { params: { yaml: string }; result: WorkflowCheck };
+  /** Returns `yaml` with one phase changed, keeping the rest of the text as it was; nothing is written. */
+  editWorkflowPhase: { params: { yaml: string; phaseId: string; patch: PhasePatch }; result: string };
   /** Writes into the repo's `.telar/workflows`; rejects if the file changed since `base` was read or the id changes. */
   saveWorkflow: { params: { repoId: string; workflowId: string; yaml: string; base: string }; result: void };
   /** Creates the run and queues it; returns its id. `input` must cover the workflow's `inputs`. */

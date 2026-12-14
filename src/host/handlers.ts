@@ -10,6 +10,7 @@ import { changedFiles, fileAt } from './task-files.js';
 import { runStats, type DigestDeviations } from './run-stats.js';
 import { phaseHistory } from './phase-history.js';
 import { checkWorkflow, saveWorkflowFile } from './workflow-files.js';
+import { editPhase } from './workflow-edit.js';
 import { toRunSummary, toWorkflowSummary, workflowInputs } from './run-summary.js';
 
 export interface HandlerDeps {
@@ -86,9 +87,10 @@ export function createHandlers({ hub, queue, editor, openerFor, attachEditor, co
       };
     },
     validateWorkflow: async ({ yaml }) => {
-      const { ok, errors, warnings } = checkWorkflow(yaml);
-      return { ok, errors, warnings };
+      const { ok, errors, warnings, phases } = checkWorkflow(yaml);
+      return { ok, errors, warnings, phases };
     },
+    editWorkflowPhase: async ({ yaml, phaseId, patch }) => editPhase(yaml, phaseId, patch),
     saveWorkflow: async ({ repoId, workflowId, yaml, base }) => {
       const { source } = (await hub.get(repoId)).registry.get(workflowId);
       await saveWorkflowFile({ repoPath: hub.entry(repoId).path, workflowId, source, origin: originOf(repoId, source) }, yaml, base);
