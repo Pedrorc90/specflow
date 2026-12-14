@@ -33,7 +33,7 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - [x] H7b — UI web (`telar open`): transporte WebSocket, selector de repo, formulario «Nuevo run», `editorUrl`, toasts; la misma UI sirve al webview
 - [x] H8a — Comandos por proyecto: `.telar/project.yaml` o detección (npm/Maven/Gradle); workflows con `{{commands.*}}` y `args`; desvíos con los `tests` del proyecto. Demo: `npm run demo:repo -- --java`
 - [x] H8b — Gate `agent-review`: revisor con otro modelo, solo lectura y sesión nueva; `<fase>.review@1`; fallo → feedback, duda/error → humano. En `refactor.yaml` revisa `tasks`. Demo: `npm run demo -- refactor --review`
-- [x] H8c — Sondeo de `runs/*/state.json` cada 2 s como respaldo del watcher; CI (GitHub Actions) con `typecheck` y `npm test` en ubuntu y windows; el smoke de VS Code queda fuera (descarga VS Code y necesita pantalla)
+- [x] H8c — Sondeo de `runs/*/state.json` cada 2 s como respaldo del watcher (sin verificar en Linux)
 - [x] H7c — Extensión fina: abre la web (`telar.ui: panel` para el webview), gates en la barra de estado, CodeLens y diff nativo por tarea, «abrir fichero» reenviado desde la web
 
 ## Pendiente de decidir
@@ -93,6 +93,7 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - Comandos por proyecto: `.telar/project.yaml` o detección (npm/Maven/Gradle); varios o ninguno → el run no arranca. Los comandos se guardan en el run al crearlo
 - Gate `agent-review`: revisor con modelo distinto del de la fase (salvo `allow_same_model`), solo lectura y sesión nueva; `fail` → feedback y cuenta para `on_fail`; duda, score bajo o error → humano, nunca un pass silencioso
 - Watcher de runs: `fs.watch` para la latencia y sondeo cada 2 s como respaldo, en todas las plataformas
+- Sin CI: uso personal, se prueba en local (Windows); Linux queda sin cubrir
 - Acceso remoto o móvil: delegado en las funciones de Claude (sesiones remotas/Dispatch); Telar no expone nada fuera de `127.0.0.1`
 
 ## Trampas técnicas
