@@ -24,6 +24,10 @@ export interface RepoHubOptions {
   onEvent?(repoId: string, runId: string, event: RunEvent): void;
   /** A workflow of the repo could not be loaded. */
   onProblem?(repoId: string, problem: string): void;
+  /** How often the runs are polled as a backup of the watcher (default 2 s). */
+  pollMs?: number;
+  /** `false` leaves only the poll (tests, to prove it alone). */
+  fsWatch?: boolean;
 }
 
 /** The registered repos and their core instances, created on demand. */
@@ -31,6 +35,8 @@ export class RepoHub {
   private readonly repos: RepoEntry[];
   private readonly instances = new Map<string, { workflows: string; telar: Promise<Telar> }>();
   private readonly watchers = new Map<string, FSWatcher>();
+  /** Backup of the watcher: on Linux, Node's recursive watch loses a file once it is replaced by a rename. */
+  private readonly pollers = new Map<string, { timer: NodeJS.Timeout; last?: string }>();
   private readonly notifying = new Map<string, NodeJS.Timeout>();
   private adding: Promise<unknown> = Promise.resolve();
 
@@ -85,6 +91,8 @@ export class RepoHub {
       this.repos.splice(this.repos.indexOf(repo), 1);
       this.instances.delete(repoId);
       this.unwatch(repoId);
+      clearInterval(this.pollers.get(repoId)?.timer);
+      this.pollers.delete(repoId);
       this.changed(repoId);
     });
     this.adding = removed.catch(() => undefined);
@@ -154,13 +162,16 @@ export class RepoHub {
 
   close(): void {
     for (const id of [...this.watchers.keys()]) this.unwatch(id);
+    for (const p of this.pollers.values()) clearInterval(p.timer);
+    this.pollers.clear();
     for (const t of this.notifying.values()) clearTimeout(t);
     this.notifying.clear();
   }
 
   /** Runs edited by someone else (git pull, by hand) also refresh the clients. */
   private watch(repo: RepoEntry): void {
-    if (this.watchers.has(repo.id)) return;
+    this.poll(repo);
+    if (this.options.fsWatch === false || this.watchers.has(repo.id)) return;
     try {
       const watcher = watch(join(repo.path, '.telar', 'runs'), { recursive: true }, (_, file) => {
         if (file && basename(file) === 'state.json') this.changed(repo.id);
@@ -176,6 +187,39 @@ export class RepoHub {
     this.watchers.get(repoId)?.close();
     this.watchers.delete(repoId);
   }
+
+  /**
+   * Every `pollMs`, the mtime and size of each `runs/<id>/state.json`; any difference with the last look is a change.
+   * Runs alongside the watcher on every platform: the watcher is fast where it works, the poll is never silent.
+   */
+  private poll(repo: RepoEntry): void {
+    if (this.pollers.has(repo.id)) return;
+    const runs = join(repo.path, '.telar', 'runs');
+    let busy = false; // a slow look must not finish after the next one and undo it
+    const look = () => {
+      if (busy) return;
+      busy = true;
+      void runsSignature(runs)
+        .then((sig) => {
+          if (poller.last !== undefined && sig !== poller.last && this.pollers.get(repo.id) === poller) this.changed(repo.id);
+          poller.last = sig;
+        })
+        .finally(() => (busy = false));
+    };
+    const poller: { timer: NodeJS.Timeout; last?: string } = { timer: setInterval(look, this.options.pollMs ?? 2000) };
+    look(); // the baseline: what is there now is not a change
+    poller.timer.unref();
+    this.pollers.set(repo.id, poller);
+  }
+}
+
+/** `<runId>:<mtime>:<size>` of every state.json, sorted; empty without a runs folder. */
+async function runsSignature(runs: string): Promise<string> {
+  const ids = await readdir(runs).catch(() => [] as string[]);
+  const parts = await Promise.all(
+    ids.sort().map((id) => stat(join(runs, id, 'state.json')).then((s) => `${id}:${s.mtimeMs}:${s.size}`, () => '')),
+  );
+  return parts.filter(Boolean).join('|');
 }
 
 async function summary(repo: RepoEntry): Promise<RepoSummary> {
