@@ -7,6 +7,7 @@ import type { EditorPort } from './editor-port.js';
 import type { RepoHub } from './repo-hub.js';
 import type { RunQueue } from './run-queue.js';
 import { changedFiles, fileAt } from './task-files.js';
+import { runStats, type DigestDeviations } from './run-stats.js';
 import { toRunSummary, toWorkflowSummary, workflowInputs } from './run-summary.js';
 
 export interface HandlerDeps {
@@ -25,7 +26,12 @@ export interface HandlerDeps {
 export function createHandlers({ hub, queue, editor, openerFor, attachEditor, config, shutdown }: HandlerDeps): RpcHandlers {
   const runsOf = async (repoId: string): Promise<RunSummary[]> => {
     const [core, states] = await Promise.all([hub.get(repoId), hub.runs(repoId)]);
-    return states.map((s) => toRunSummary(s, hub.entry(repoId), core, queue));
+    return Promise.all(
+      states.map(async (s) => {
+        const digest = s.phases.digest?.status === 'passed' ? await core.store.loadArtifact(s.runId, 'digest').catch(() => undefined) : undefined;
+        return { ...toRunSummary(s, hub.entry(repoId), core, queue), stats: runStats(s, digest as DigestDeviations | undefined) };
+      }),
+    );
   };
 
   /** Reports the failure in the client's editor too: the UI fires these calls without waiting for them. */

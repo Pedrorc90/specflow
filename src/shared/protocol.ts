@@ -32,6 +32,19 @@ export interface RunSummary {
   pendingGate?: { type: string; subject?: string; reason?: string };
   costEur: number;
   updatedAt: string;
+  /** Figures for the Factory KPIs; only in run lists. */
+  stats?: RunStats;
+}
+
+export interface RunStats {
+  /** Tasks accepted, engine fix-up tasks left out. */
+  tasksDone: number;
+  /** Of those, accepted on their first attempt. */
+  tasksFirstTry: number;
+  /** Deviations from the design not yet written into it. */
+  openDeviations: number;
+  /** Creation to the last gate passed, once the run is done. */
+  durationMs?: number;
 }
 
 export interface WorkflowSummary {
