@@ -26,7 +26,7 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - [x] H5b·3a — Editar una fase desde el panel (nombre, modelo, gate, listas); mismo borrador que el YAML
 - [x] H5b·3b — Añadir (bloques = fases de los workflows existentes), quitar y mover fases; «Deshacer»
 - [x] H5b·4a — Runs de prueba de un borrador (`testWorkflow`): mismo repo, runtime de prueba (`fake`), marcados `test`
-- [ ] H5b·4b — Botón «Probar», etiqueta «prueba» y pruebas fuera de los KPIs
+- [x] H5b·4b — Botón «Probar» (también sin guardar), etiqueta «prueba»; las pruebas no cuentan en KPIs, coste ni historial
 - [ ] H5 — Hooks
 - [ ] H5 — «Crear spec con la deuda», «Pedir otro diagrama», diseño final vs. previsto
 - [x] H7a — Servidor local (`telar serve`), CLI y varios repos; la extensión pasa a ser cliente. Demo: `npm run demo:repo`
