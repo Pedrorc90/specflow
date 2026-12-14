@@ -21,7 +21,9 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - [x] H5b — Workflow `refactor` («Refactor seguro»): análisis → red de seguridad (tests de caracterización) → propuesta (`design`) → tareas → implementación → digest; sin vistas ni motor nuevos salvo el commit de fase
 - [x] Renombrado Specflow → Telar: código y docs
 - [x] H5a — KPIs de la Factory: aceptadas a la primera, tiempo medio feature, desvíos sin anotar, uso de cada workflow
-- [ ] H5 — Editor de workflows, hooks
+- [x] H5b·1 — Ver un workflow (`/repos/:repo/workflows/:id`): flujo, YAML, panel de fase e historial de sus 10 últimas ejecuciones
+- [ ] H5b·2-4 — Editor de workflows: YAML con validación en vivo → panel y bloques → «Probar con…»
+- [ ] H5 — Hooks
 - [ ] H5 — «Crear spec con la deuda», «Pedir otro diagrama», diseño final vs. previsto
 - [x] H7a — Servidor local (`telar serve`), CLI y varios repos; la extensión pasa a ser cliente. Demo: `npm run demo:repo`
 - [x] H7b — UI web (`telar open`): transporte WebSocket, selector de repo, formulario «Nuevo run», `editorUrl`, toasts; la misma UI sirve al webview
@@ -59,6 +61,7 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - «Pedir cambios» rehace la fase con la nota; no cuenta como `on_fail`
 - Validación agotada → run `paused`; presupuesto se comprueba antes de cada fase
 - Router hash propio con el repo en la ruta; «Nuevo run» es un formulario de la UI, y servidor y formulario comparten la validación (`shared/new-run.ts`)
+- Coste por fase: evento `agent.cost` en cada ejecución de agente (los runs anteriores no lo tienen)
 - Agentes = `claude -p` (login de Claude Code), no Agent SDK; headless con log en panel Output
 - Sesión nueva por fase; `--resume` solo dentro de la fase (reintentos, «Pedir cambios»); `goto` la descarta
 - Artefactos con textos en español; código e identificadores en inglés
