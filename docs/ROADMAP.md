@@ -20,13 +20,15 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - [x] H5a — Contexto: vista `.telar/context/*.md` (abre en editor nativo) + «Aprendido → contexto» del Digest con confirmación
 - [x] H5b — Workflow `refactor` («Refactor seguro»): análisis → red de seguridad (tests de caracterización) → propuesta (`design`) → tareas → implementación → digest; sin vistas ni motor nuevos salvo el commit de fase
 - [x] Renombrado Specflow → Telar: código y docs
-- [ ] H5 — Editor de workflows, hooks, métricas (KPIs del mockup)
+- [x] H5a — KPIs de la Factory: aceptadas a la primera, tiempo medio feature, desvíos sin anotar, uso de cada workflow
+- [ ] H5 — Editor de workflows, hooks
 - [ ] H5 — «Crear spec con la deuda», «Pedir otro diagrama», diseño final vs. previsto
 - [x] H7a — Servidor local (`telar serve`), CLI y varios repos; la extensión pasa a ser cliente. Demo: `npm run demo:repo`
 - [x] H7b — UI web (`telar open`): transporte WebSocket, selector de repo, formulario «Nuevo run», `editorUrl`, toasts; la misma UI sirve al webview
 - [x] H7c — Extensión fina: abre la web (`telar.ui: panel` para el webview), gates en la barra de estado, CodeLens y diff nativo por tarea, «abrir fichero» reenviado desde la web
 
 ## Pendiente de decidir
+- ⚪ KPIs: «+N pts vs. semana pasada» del mockup necesita guardar cuándo se acepta cada tarea; hoy no se muestra
 - 🟡 Comando de gate que no puede ejecutarse (ENOENT): ¿pausar en vez de reintentar/goto? (descartado por ahora)
 - 🟡 Digest de Refactor: `stats.requirements` sale «0/0» (`digestStats` solo cuenta `requirements`, no los `P…` del análisis)
 - 🟡 `npm test` como comando de gate: ¿configurable por proyecto (Java/Maven en el futuro)? Hoy fijo en los 3 workflows
