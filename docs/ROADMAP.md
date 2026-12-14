@@ -38,7 +38,6 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - ⚪ «Restaurar el incluido» (borrar la copia del repo) y «Duplicar» workflow
 - ⚪ KPIs: «+N pts vs. semana pasada» del mockup necesita guardar cuándo se acepta cada tarea; hoy no se muestra
 - 🟡 Comando de gate que no puede ejecutarse (ENOENT): ¿pausar en vez de reintentar/goto? (descartado por ahora)
-- 🟡 Digest de Refactor: `stats.requirements` sale «0/0» (`digestStats` solo cuenta `requirements`, no los `P…` del análisis)
 - 🟡 `npm test` como comando de gate: ¿configurable por proyecto (Java/Maven en el futuro)? Hoy fijo en los 3 workflows
 - ⚪ Acceso remoto o móvil: túnel con autenticación; hoy nada sale de `127.0.0.1`
 - ⚪ Empaquetar como app de escritorio (Tauri)
@@ -78,6 +77,7 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - Gates por fase, no por requisito: dudas/huecos se responden con una nota que rehace la fase
 - Mermaid (dependencia) para diagramas; el LLM nunca escribe Mermaid
 - git por CLI (sin simple-git); `node_modules` vía `worktree.setup`, no enlazado
+- Cifras del digest desde el commit de `setup`; lo que cambió `setup` se le pasa aparte al digester (sigue entrando al fusionar). «Requisitos» = problemas `P…` en Refactor, «—» en Bugfix
 - Fases de código sin tareas (`reproduce`, `fix`, `safety-net`) se commitean al pasar su gate (`phase.committed`): descartar tareas no las borra
 - Tareas en secuencia; el agente informa (`task-report`), el motor compone `implementation` y las cifras del digest
 - Gate de fase fallida con el plan terminado → tarea de corrección (id 1001+)
