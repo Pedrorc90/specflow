@@ -241,6 +241,7 @@ export class RunEngine {
       });
       if (result.sessionId) ts.session = result.sessionId;
       state.usage.costEur = round(state.usage.costEur + result.costEur);
+      await this.event(state.runId, { type: 'agent.cost', phase: phase.id, task: task.id, costEur: result.costEur });
       state.usage.tokensIn += result.tokensIn;
       state.usage.tokensOut += result.tokensOut;
       if (!result.ok) {
@@ -404,6 +405,7 @@ export class RunEngine {
       });
       if (result.sessionId) ps.session = result.sessionId;
       state.usage.costEur = round(state.usage.costEur + result.costEur);
+      await this.event(state.runId, { type: 'agent.cost', phase: phase.id, costEur: result.costEur });
       state.usage.tokensIn += result.tokensIn;
       state.usage.tokensOut += result.tokensOut;
 
