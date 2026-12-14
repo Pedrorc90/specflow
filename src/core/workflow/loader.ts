@@ -10,7 +10,8 @@ export interface WorkflowIssue {
 
 export type LoadResult =
   | { ok: true; workflow: Workflow; warnings: WorkflowIssue[] }
-  | { ok: false; errors: WorkflowIssue[]; warnings: WorkflowIssue[] };
+  /** `parsed`: the workflow when only cross-references failed (an editor can still draw it). */
+  | { ok: false; errors: WorkflowIssue[]; warnings: WorkflowIssue[]; parsed?: Workflow };
 
 export interface LoadOptions {
   /** View ids known to the UI; unknown views produce a warning and fall back to `generic`. */
@@ -41,7 +42,7 @@ export function loadWorkflow(yamlText: string, options: LoadOptions = {}): LoadR
 
   const workflow = parsed.data;
   const { errors, warnings } = checkSemantics(workflow, options);
-  return errors.length ? { ok: false, errors, warnings } : { ok: true, workflow, warnings };
+  return errors.length ? { ok: false, errors, warnings, parsed: workflow } : { ok: true, workflow, warnings };
 }
 
 /** Like loadWorkflow but throws a readable WorkflowLoadError. */
