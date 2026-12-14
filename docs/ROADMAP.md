@@ -27,7 +27,7 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - [x] H5b·3b — Añadir (bloques = fases de los workflows existentes), quitar y mover fases; «Deshacer»
 - [x] H5b·4a — Runs de prueba de un borrador (`testWorkflow`): mismo repo, runtime de prueba (`fake`), marcados `test`
 - [x] H5b·4b — Botón «Probar» (también sin guardar), etiqueta «prueba»; las pruebas no cuentan en KPIs, coste ni historial
-- [ ] H5 — Hooks
+- [x] H5 — Hooks: `hooks: { evento: comando }` en el YAML (run.created, gate.waiting, task.accepted, run.done/failed/closed), con `TELAR_*`
 - [ ] H5 — «Crear spec con la deuda», «Pedir otro diagrama», diseño final vs. previsto
 - [x] H7a — Servidor local (`telar serve`), CLI y varios repos; la extensión pasa a ser cliente. Demo: `npm run demo:repo`
 - [x] H7b — UI web (`telar open`): transporte WebSocket, selector de repo, formulario «Nuevo run», `editorUrl`, toasts; la misma UI sirve al webview
@@ -77,6 +77,7 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - Gates por fase, no por requisito: dudas/huecos se responden con una nota que rehace la fase
 - Mermaid (dependencia) para diagramas; el LLM nunca escribe Mermaid
 - git por CLI (sin simple-git); `node_modules` vía `worktree.setup`, no enlazado
+- Hooks: el run espera (máx 2 min); si fallan, evento `hook.failed` y el run sigue; los runs de prueba nunca los lanzan
 - Cifras del digest desde el commit de `setup`; lo que cambió `setup` se le pasa aparte al digester (sigue entrando al fusionar). «Requisitos» = problemas `P…` en Refactor, «—» en Bugfix
 - Fases de código sin tareas (`reproduce`, `fix`, `safety-net`) se commitean al pasar su gate (`phase.committed`): descartar tareas no las borra
 - Tareas en secuencia; el agente informa (`task-report`), el motor compone `implementation` y las cifras del digest
