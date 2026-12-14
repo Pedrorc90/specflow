@@ -348,5 +348,14 @@ pre.markdown { margin: 0; color: var(--telar-text); }
 .wf-panel { display: flex; flex-direction: column; gap: 12px; }
 .wf-panel-title { margin: 0; letter-spacing: 0.04em; text-transform: uppercase; }
 .wf-field { display: flex; flex-direction: column; gap: 4px; }
-.wf-yaml { white-space: pre; overflow: auto; font-family: var(--telar-mono); font-size: 12px; margin: 0; }
 @media (max-width: 900px) { .wf-layout { grid-template-columns: 1fr; } }
+
+.wf-yaml-tab { display: flex; flex-direction: column; gap: 10px; }
+.yaml-editor { display: flex; flex-direction: column; gap: 8px; }
+.yaml-box { display: flex; padding: 0; overflow: hidden; height: 60vh; min-height: 320px; }
+.yaml-gutter { padding: 10px 8px; text-align: right; color: var(--telar-muted); font-size: 12px; line-height: 18px; overflow: hidden; user-select: none; border-right: 1px solid var(--telar-border); min-width: 40px; }
+.yaml-text { flex: 1; resize: none; border: 0; outline: none; padding: 10px 12px; font-size: 12px; line-height: 18px; background: transparent; color: var(--telar-text); white-space: pre; overflow: auto; tab-size: 2; }
+.yaml-text[aria-invalid='true'] { box-shadow: inset 3px 0 0 var(--telar-err); }
+.yaml-problems { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.link-btn { background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; font: inherit; }
+.link-btn:disabled { text-decoration: none; cursor: default; opacity: 1; }
