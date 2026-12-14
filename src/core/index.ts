@@ -56,3 +56,4 @@ export { ClaudeCliRuntime, type ClaudeCliOptions } from './agent/claude-cli-runt
 export type { GateDecision } from './engine/run-engine.js';
 export type * from './store/types.js';
 export type { Workflow, Phase, Gate } from './workflow/schema.js';
+export { loadWorkflow, type WorkflowIssue } from './workflow/loader.js';

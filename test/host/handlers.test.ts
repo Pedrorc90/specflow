@@ -121,6 +121,44 @@ describe('runs', () => {
   });
 });
 
+describe('workflow editing', () => {
+  beforeEach(async () => void (await rpc.addRepo({ path: repo })));
+  const workflowFile = (id: string) => join(repo, '.telar', 'workflows', `${id}.yaml`);
+
+  it('points errors to their line, syntax errors included', async () => {
+    const bad = MINI.replace('type: human', 'type: humano');
+    const check = await rpc.validateWorkflow({ yaml: bad });
+    expect(check.ok).toBe(false);
+    expect(check.errors[0]).toMatchObject({ path: expect.stringMatching(/^phases\[0\]\.gate\.type/), line: bad.split('\n').findIndex((l) => l.includes('humano')) + 1 });
+    expect((await rpc.validateWorkflow({ yaml: 'id: [' })).errors[0]).toMatchObject({ path: '', line: 1 });
+    expect(await rpc.validateWorkflow({ yaml: MINI })).toEqual({ ok: true, errors: [], warnings: [] });
+  });
+
+  it('saves a bundled workflow as a copy in the repo, which then overrides it', async () => {
+    const { yaml, origin } = await rpc.getWorkflow({ repoId: 'uno', workflowId: 'bugfix' });
+    expect(origin).toBe('bundled');
+    const edited = yaml.replace('name: Bugfix', 'name: Bugfix propio');
+    await rpc.saveWorkflow({ repoId: 'uno', workflowId: 'bugfix', yaml: edited, base: yaml });
+
+    expect(await readFile(workflowFile('bugfix'), 'utf8')).toBe(edited);
+    const after = await rpc.getWorkflow({ repoId: 'uno', workflowId: 'bugfix' });
+    expect(after).toMatchObject({ origin: 'project', yaml: edited, summary: { name: 'Bugfix propio' } });
+  });
+
+  it('refuses to overwrite changes made meanwhile, to change the id or to save errors', async () => {
+    const { yaml } = await rpc.getWorkflow({ repoId: 'uno', workflowId: 'mini' });
+    await writeFile(workflowFile('mini'), yaml.replace('name: Mini', 'name: Otro'));
+    const mine = yaml.replace('name: Mini', 'name: Mío');
+    await expect(rpc.saveWorkflow({ repoId: 'uno', workflowId: 'mini', yaml: mine, base: yaml })).rejects.toThrow('ha cambiado en disco');
+
+    const base = await readFile(workflowFile('mini'), 'utf8');
+    await expect(rpc.saveWorkflow({ repoId: 'uno', workflowId: 'mini', yaml: base.replace('id: mini', 'id: otro'), base })).rejects.toThrow('El id no puede cambiar');
+    await expect(rpc.saveWorkflow({ repoId: 'uno', workflowId: 'mini', yaml: 'id: [', base })).rejects.toThrow('tiene errores');
+    await rpc.saveWorkflow({ repoId: 'uno', workflowId: 'mini', yaml: mine, base });
+    expect(await readFile(workflowFile('mini'), 'utf8')).toBe(mine);
+  });
+});
+
 describe('editor actions', () => {
   beforeEach(async () => void (await rpc.addRepo({ path: repo })));
 

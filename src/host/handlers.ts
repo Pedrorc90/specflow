@@ -9,6 +9,7 @@ import type { RunQueue } from './run-queue.js';
 import { changedFiles, fileAt } from './task-files.js';
 import { runStats, type DigestDeviations } from './run-stats.js';
 import { phaseHistory } from './phase-history.js';
+import { checkWorkflow, saveWorkflowFile } from './workflow-files.js';
 import { toRunSummary, toWorkflowSummary, workflowInputs } from './run-summary.js';
 
 export interface HandlerDeps {
@@ -25,6 +26,9 @@ export interface HandlerDeps {
 
 /** Telar's RPC surface, independent of the transport and of any editor. */
 export function createHandlers({ hub, queue, editor, openerFor, attachEditor, config, shutdown }: HandlerDeps): RpcHandlers {
+  const originOf = (repoId: string, source: string): 'bundled' | 'project' =>
+    resolve(source).toLowerCase().startsWith(resolve(hub.entry(repoId).path, '.telar').toLowerCase()) ? 'project' : 'bundled';
+
   const runsOf = async (repoId: string): Promise<RunSummary[]> => {
     const [core, states] = await Promise.all([hub.get(repoId), hub.runs(repoId)]);
     return Promise.all(
@@ -72,15 +76,23 @@ export function createHandlers({ hub, queue, editor, openerFor, attachEditor, co
       const { workflow, source, yaml } = core.registry.get(workflowId);
       const own = (await hub.runs(repoId)).filter((s) => s.workflow.id === workflowId);
       const events = await Promise.all(own.map((s) => core.store.readEvents(s.runId).catch(() => [])));
-      const project = resolve(hub.entry(repoId).path, '.telar').toLowerCase();
       return {
         summary: toWorkflowSummary(workflow),
-        origin: resolve(source).toLowerCase().startsWith(project) ? 'project' : 'bundled',
+        origin: originOf(repoId, source),
         yaml,
         defaults: workflow.defaults,
         phases: workflow.phases,
         history: phaseHistory(events),
       };
+    },
+    validateWorkflow: async ({ yaml }) => {
+      const { ok, errors, warnings } = checkWorkflow(yaml);
+      return { ok, errors, warnings };
+    },
+    saveWorkflow: async ({ repoId, workflowId, yaml, base }) => {
+      const { source } = (await hub.get(repoId)).registry.get(workflowId);
+      await saveWorkflowFile({ repoPath: hub.entry(repoId).path, workflowId, source, origin: originOf(repoId, source) }, yaml, base);
+      hub.changed(repoId);
     },
     newRun: async ({ repoId, workflowId, input, description }) => {
       const core = await hub.get(repoId);

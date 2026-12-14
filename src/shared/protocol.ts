@@ -84,6 +84,19 @@ export interface WorkflowDetail {
   history: Record<string, PhaseHistory>;
 }
 
+export interface WorkflowProblem {
+  /** Where in the workflow (`phases[1].gate.type`); empty for YAML syntax errors. */
+  path: string;
+  message: string;
+  line?: number;
+}
+
+export interface WorkflowCheck {
+  ok: boolean;
+  errors: WorkflowProblem[];
+  warnings: WorkflowProblem[];
+}
+
 export interface WorkflowSummary {
   id: string;
   name: string;
@@ -105,6 +118,10 @@ export interface RpcMethods {
   listRuns: { params: { repoId?: string }; result: RunSummary[] };
   listWorkflows: { params: { repoId: string }; result: WorkflowSummary[] };
   getWorkflow: { params: { repoId: string; workflowId: string }; result: WorkflowDetail };
+  /** Checks YAML as the server would load it; nothing is written. */
+  validateWorkflow: { params: { yaml: string }; result: WorkflowCheck };
+  /** Writes into the repo's `.telar/workflows`; rejects if the file changed since `base` was read or the id changes. */
+  saveWorkflow: { params: { repoId: string; workflowId: string; yaml: string; base: string }; result: void };
   /** Creates the run and queues it; returns its id. `input` must cover the workflow's `inputs`. */
   newRun: { params: { repoId: string; workflowId: string; input: Record<string, string>; description: string }; result: string };
   getConfig: { params: void; result: FactoryConfig };
