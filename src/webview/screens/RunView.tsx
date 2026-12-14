@@ -88,6 +88,7 @@ export function RunView({ repoId, runId, phaseId }: RunRef & { phaseId?: string 
           <div className="grow">
             <h1>
               {selected.name} <span className="muted small">· {summary.title}</span>
+              {summary.test && <span className="chip chip-outline xsmall test-chip" title="Run de prueba de un borrador: agentes de prueba, sin coste real">prueba</span>}
             </h1>
             <span className={`small tone-${status.tone}`}>{status.text}</span>
             {selected.attempts > 1 && <span className="muted small"> · intento {selected.attempts}</span>}

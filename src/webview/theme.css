@@ -374,3 +374,6 @@ pre.markdown { margin: 0; color: var(--telar-text); }
 .wf-phase-select { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 14px; background: transparent; border: 0; text-align: left; color: var(--telar-text); width: 100%; }
 .wf-phase-actions { padding: 0 10px 10px; gap: 4px; }
 @media (max-width: 1100px) { .wf-layout-edit { grid-template-columns: 1fr; } }
+
+.test-chip { margin-left: 6px; vertical-align: middle; }
+.test-run-form { display: flex; flex-direction: column; gap: 10px; max-width: 640px; }

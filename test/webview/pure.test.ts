@@ -85,6 +85,13 @@ describe('factory KPIs', () => {
     expect(k).toEqual({ tasksDone: 8, tasksFirstTry: 6, firstTryPct: 75, featureRuns: 2, featureAvgMs: 2 * 60 * 60_000, openDeviations: 3 });
   });
 
+  it('leaves test runs out of the figures and of workflow usage', () => {
+    const trial = { ...run('feature', { tasksDone: 5, tasksFirstTry: 0, openDeviations: 3, durationMs: 1 }), test: true };
+    const real = run('feature', { tasksDone: 1, tasksFirstTry: 1 });
+    expect(factoryKpis([trial, real])).toEqual(factoryKpis([real]));
+    expect(workflowUsage([trial], 'feature')).toBeUndefined();
+  });
+
   it('has no percentage or average without data', () => {
     expect(factoryKpis([])).toEqual({ tasksDone: 0, tasksFirstTry: 0, featureRuns: 0, openDeviations: 0 });
   });

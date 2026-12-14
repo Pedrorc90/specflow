@@ -10,8 +10,12 @@ export interface FactoryKpis {
   openDeviations: number;
 }
 
-/** The Factory's figures over the runs on screen (all repos or the chosen one). */
-export function factoryKpis(runs: RunSummary[]): FactoryKpis {
+/** Test runs use fake agents: they count for nothing but their pending gates. */
+export const realRuns = (runs: RunSummary[]) => runs.filter((r) => !r.test);
+
+/** The Factory's figures over the real runs on screen (all repos or the chosen one). */
+export function factoryKpis(all: RunSummary[]): FactoryKpis {
+  const runs = realRuns(all);
   const sum = (pick: (r: RunSummary) => number) => runs.reduce((n, r) => n + pick(r), 0);
   const tasksDone = sum((r) => r.stats?.tasksDone ?? 0);
   const tasksFirstTry = sum((r) => r.stats?.tasksFirstTry ?? 0);
@@ -28,7 +32,7 @@ export function factoryKpis(runs: RunSummary[]): FactoryKpis {
 
 /** «Usado 14 veces · 87 % aceptación» on a workflow card; acceptance only once a task was accepted. */
 export function workflowUsage(runs: RunSummary[], workflowId: string): string | undefined {
-  const own = runs.filter((r) => r.workflow.id === workflowId);
+  const own = realRuns(runs).filter((r) => r.workflow.id === workflowId);
   if (!own.length) return undefined;
   const { firstTryPct } = factoryKpis(own);
   const used = own.length === 1 ? 'Usado 1 vez' : `Usado ${own.length} veces`;

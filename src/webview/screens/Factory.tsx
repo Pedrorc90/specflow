@@ -1,5 +1,5 @@
 import type { CatalogWorkflow } from '../components/WorkflowCatalog';
-import { factoryKpis, formatDuration } from '../kpis';
+import { factoryKpis, formatDuration, realRuns } from '../kpis';
 import { useEffect, useState } from 'react';
 import type { FactoryConfig, RunSummary, WorkflowSummary } from '../../shared/protocol';
 import { GateInbox } from '../components/GateInbox';
@@ -54,7 +54,7 @@ export function Factory({ runs: allRuns, repoId }: { runs: RunSummary[]; repoId?
   const working = runs.filter((r) => r.status === 'running');
   const kpis = factoryKpis(runs);
   // The budget is the machine's, not the repo's.
-  const weekCost = allRuns.filter((r) => Date.now() - Date.parse(r.updatedAt) < WEEK_MS).reduce((sum, r) => sum + r.costEur, 0);
+  const weekCost = realRuns(allRuns).filter((r) => Date.now() - Date.parse(r.updatedAt) < WEEK_MS).reduce((sum, r) => sum + r.costEur, 0);
   const budget = config.weeklyBudgetEur;
   const budgetPct = budget ? Math.min(100, Math.round((weekCost / budget) * 100)) : 0;
 

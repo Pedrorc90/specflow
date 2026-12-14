@@ -36,6 +36,7 @@ export function RunsTable({ runs }: { runs: RunSummary[] }) {
           >
             <span>
               <span className="strong">{r.title}</span>
+              {r.test && <span className="chip chip-outline xsmall test-chip">prueba</span>}
               <span className="muted xsmall run-repo">{r.repo.name}</span>
             </span>
             <span className="small">{r.workflow.name}</span>

@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import type { FlowEdit, PhaseBlock, PhasePatch, WorkflowCheck, WorkflowDetail } from '../../shared/protocol';
 import { BlockPalette } from '../components/BlockPalette';
 import { PhaseForm } from '../components/PhaseForm';
+import { TestRunForm } from '../components/TestRunForm';
 import { YamlEditor } from '../components/YamlEditor';
 import { gateLabel, historyText } from '../workflow-text';
 import { Link } from '../link';
-import { factoryPath, navigate, newRunPath } from '../router';
+import { factoryPath, navigate, newRunPath, runPath } from '../router';
 import { call, onHostMessage } from '../rpc';
 
 /** Unsaved YAML: `base` is what the file held when editing started, so a save can spot changes made meanwhile. */
@@ -49,6 +50,7 @@ export function WorkflowView({ repoId, workflowId }: { repoId: string; workflowI
     setDraftState(d);
   };
   const [blocks, setBlocks] = useState<PhaseBlock[]>([]);
+  const [testing, setTesting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string>();
   const [saved, setSaved] = useState(false);
@@ -175,10 +177,29 @@ export function WorkflowView({ repoId, workflowId }: { repoId: string; workflowI
             YAML{dirty ? ' •' : ''}
           </button>
         </div>
+        <button
+          type="button"
+          className="secondary"
+          disabled={testing || (dirty && !check?.ok)}
+          title={dirty && !check?.ok ? 'Corrige los errores del borrador para probarlo' : 'Ejecutar el workflow (también sin guardar) con agentes de prueba'}
+          onClick={() => setTesting(true)}
+        >
+          Probar
+        </button>
         <button type="button" className="primary" onClick={() => navigate(newRunPath({ repoId, workflowId }))}>
           + Nuevo run
         </button>
       </header>
+      {testing && (
+        <TestRunForm
+          inputs={(dirty ? check?.inputs : undefined) ?? detail.summary.inputs}
+          onCancel={() => setTesting(false)}
+          onStart={async (input, description) => {
+            const runId = await call('testWorkflow', { repoId, workflowId, yaml: draft?.yaml ?? detail.yaml, input, description });
+            navigate(runPath({ repoId, runId }));
+          }}
+        />
+      )}
       {detail.summary.description && <p className="muted">{detail.summary.description}</p>}
 
       {tab === 'yaml' ? (
