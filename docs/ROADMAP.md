@@ -22,7 +22,8 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - [x] Renombrado Specflow → Telar: código y docs
 - [x] H5a — KPIs de la Factory: aceptadas a la primera, tiempo medio feature, desvíos sin anotar, uso de cada workflow
 - [x] H5b·1 — Ver un workflow (`/repos/:repo/workflows/:id`): flujo, YAML, panel de fase e historial de sus 10 últimas ejecuciones
-- [ ] H5b·2-4 — Editor de workflows: YAML con validación en vivo → panel y bloques → «Probar con…»
+- [x] H5b·2 — Editar el YAML de un workflow: validación en vivo con línea, guardar con detección de conflicto
+- [ ] H5b·3-4 — Editor de workflows: panel y bloques → «Probar con…»
 - [ ] H5 — Hooks
 - [ ] H5 — «Crear spec con la deuda», «Pedir otro diagrama», diseño final vs. previsto
 - [x] H7a — Servidor local (`telar serve`), CLI y varios repos; la extensión pasa a ser cliente. Demo: `npm run demo:repo`
@@ -30,6 +31,8 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - [x] H7c — Extensión fina: abre la web (`telar.ui: panel` para el webview), gates en la barra de estado, CodeLens y diff nativo por tarea, «abrir fichero» reenviado desde la web
 
 ## Pendiente de decidir
+- ⚪ Mensajes de validación del YAML en inglés (vienen de zod); traducirlos si molestan
+- ⚪ «Restaurar el incluido» (borrar la copia del repo) y «Duplicar» workflow
 - ⚪ KPIs: «+N pts vs. semana pasada» del mockup necesita guardar cuándo se acepta cada tarea; hoy no se muestra
 - 🟡 Comando de gate que no puede ejecutarse (ENOENT): ¿pausar en vez de reintentar/goto? (descartado por ahora)
 - 🟡 Digest de Refactor: `stats.requirements` sale «0/0» (`digestStats` solo cuenta `requirements`, no los `P…` del análisis)
@@ -61,6 +64,7 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - «Pedir cambios» rehace la fase con la nota; no cuenta como `on_fail`
 - Validación agotada → run `paused`; presupuesto se comprueba antes de cada fase
 - Router hash propio con el repo en la ruta; «Nuevo run» es un formulario de la UI, y servidor y formulario comparten la validación (`shared/new-run.ts`)
+- Editar un workflow incluido crea una copia en `.telar/workflows/` del repo; el `id` no cambia al guardar. Editor = `textarea`, sin dependencias
 - Coste por fase: evento `agent.cost` en cada ejecución de agente (los runs anteriores no lo tienen)
 - Agentes = `claude -p` (login de Claude Code), no Agent SDK; headless con log en panel Output
 - Sesión nueva por fase; `--resume` solo dentro de la fase (reintentos, «Pedir cambios»); `goto` la descarta
