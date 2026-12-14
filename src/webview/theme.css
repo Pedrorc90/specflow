@@ -377,3 +377,5 @@ pre.markdown { margin: 0; color: var(--telar-text); }
 
 .test-chip { margin-left: 6px; vertical-align: middle; }
 .test-run-form { display: flex; flex-direction: column; gap: 10px; max-width: 640px; }
+.hook-failure { margin-bottom: 10px; }
+.hook-failure pre { white-space: pre-wrap; margin: 8px 0 0; max-height: 200px; overflow: auto; }

@@ -246,7 +246,18 @@ export interface RunDetail {
   closed?: { branch: 'merge' | 'keep' | 'discard'; at: string; into?: string; mergeCommit?: string };
   /** Branch of the main checkout: where «Fusionar» would merge. */
   currentBranch?: string;
+  /** Hooks of the workflow that failed in this run, newest first. */
+  hookFailures: HookFailure[];
   phases: PhaseDetail[];
+}
+
+export interface HookFailure {
+  at: string;
+  hook: string;
+  command: string;
+  exitCode: number;
+  /** Tail of the command's output. */
+  output: string;
 }
 
 export interface ArtifactPayload {

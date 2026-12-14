@@ -182,6 +182,17 @@ describe('test runs', () => {
     expect(agents.calls).toEqual([]);
   });
 
+  it('shows the hooks that failed in a run, newest first', async () => {
+    const runId = await newRun('uno');
+    await atGate('uno', runId);
+    const { store } = await hub.get('uno');
+    await store.appendEvent(runId, { type: 'hook.failed', hook: 'run.created', command: 'notify', exitCode: 1, output: 'no such command' });
+    await store.appendEvent(runId, { type: 'hook.failed', hook: 'gate.waiting', command: 'notify', exitCode: 2, output: '' });
+    const { hookFailures } = await rpc.getRun({ repoId: 'uno', runId });
+    expect(hookFailures.map((f) => [f.hook, f.exitCode])).toEqual([['gate.waiting', 2], ['run.created', 1]]);
+    expect(hookFailures[1]).toMatchObject({ command: 'notify', output: 'no such command' });
+  });
+
   it('keeps real runs on the real runtime', async () => {
     const runId = await newRun('uno');
     await atGate('uno', runId);

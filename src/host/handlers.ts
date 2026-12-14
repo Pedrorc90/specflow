@@ -132,13 +132,21 @@ export function createHandlers({ hub, queue, editor, openerFor, attachEditor, co
 
     getRun: async ({ repoId, runId }) => {
       const core = await hub.get(repoId);
-      const [state, workflow] = await Promise.all([core.store.loadState(safeId(runId)), core.engine.getWorkflow(runId)]);
+      const [state, workflow, events] = await Promise.all([
+        core.store.loadState(safeId(runId)),
+        core.engine.getWorkflow(runId),
+        core.store.readEvents(runId).catch(() => []),
+      ]);
       return {
         summary: toRunSummary(state, hub.entry(repoId), core, queue, workflow),
         input: state.input,
         worktree: state.worktree,
         closed: state.closed,
         currentBranch: state.worktree && !state.closed ? await core.worktrees?.currentBranch().catch(() => undefined) : undefined,
+        hookFailures: events
+          .filter((e) => e.type === 'hook.failed')
+          .map((e) => ({ at: e.at, hook: String(e.hook), command: String(e.command), exitCode: Number(e.exitCode), output: String(e.output ?? '') }))
+          .reverse(),
         phases: workflow.phases.map((p) => {
           const ps = state.phases[p.id] ?? { status: 'pending' as const, attempts: 0 };
           return {

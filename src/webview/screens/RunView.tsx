@@ -84,6 +84,14 @@ export function RunView({ repoId, runId, phaseId }: RunRef & { phaseId?: string 
       </header>
 
       <main className="run-main">
+        {run.hookFailures.map((f) => (
+          <details key={f.at + f.hook} className="notice notice-warn hook-failure" role="status">
+            <summary>
+              ⚠ Falló el hook <span className="mono">{f.hook}</span>: <span className="mono">{f.command}</span> (código {f.exitCode})
+            </summary>
+            {f.output && <pre className="mono xsmall">{f.output}</pre>}
+          </details>
+        ))}
         <div className="row">
           <div className="grow">
             <h1>
