@@ -31,6 +31,9 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - [ ] H5 — «Crear spec con la deuda», «Pedir otro diagrama», diseño final vs. previsto
 - [x] H7a — Servidor local (`telar serve`), CLI y varios repos; la extensión pasa a ser cliente. Demo: `npm run demo:repo`
 - [x] H7b — UI web (`telar open`): transporte WebSocket, selector de repo, formulario «Nuevo run», `editorUrl`, toasts; la misma UI sirve al webview
+- [x] H8a — Comandos por proyecto: `.telar/project.yaml` o detección (npm/Maven/Gradle); workflows con `{{commands.*}}` y `args`; desvíos con los `tests` del proyecto. Demo: `npm run demo:repo -- --java`
+- [ ] H8b — Gate `agent-review`
+- [ ] H8c — Watcher en Linux y CI
 - [x] H7c — Extensión fina: abre la web (`telar.ui: panel` para el webview), gates en la barra de estado, CodeLens y diff nativo por tarea, «abrir fichero» reenviado desde la web
 
 ## Pendiente de decidir
@@ -40,13 +43,13 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - ⚪ «Restaurar el incluido» (borrar la copia del repo) y «Duplicar» workflow
 - ⚪ KPIs: «+N pts vs. semana pasada» del mockup necesita guardar cuándo se acepta cada tarea; hoy no se muestra
 - 🟡 Comando de gate que no puede ejecutarse (ENOENT): ¿pausar en vez de reintentar/goto? (descartado por ahora)
-- 🟡 `npm test` como comando de gate: ¿configurable por proyecto (Java/Maven en el futuro)? Hoy fijo en los 3 workflows
 - ⚪ Acceso remoto o móvil: túnel con autenticación; hoy nada sale de `127.0.0.1`
 - ⚪ Empaquetar como app de escritorio (Tauri)
 - ⚪ Publicar el binario: en npm ya existe `telar-cli` (otro proyecto, comando `telar`); hoy se instala con `npm link`
 - ⚪ Baja prioridad, puede no hacerse: bundle del webview 5,7 MB por Mermaid; trocear (añadir `cspSource` a `script-src`) solo si el arranque del panel molesta
 
 ## Verificado en real
+- _pendiente_ · Primer run real en Java/Maven con `claude` (lo hace Pedro)
 - 2026-12-14 · Bugfix con `claude` real a través del servidor (H7): 0,29 €, fix de una línea y tests en verde. El primer intento (0,44 €) destapó que el agente no sabía qué comandos tenía permitidos; ahora se le dicen en el prompt
 - 2026-12-12 · Plantillas `.md.hbs`: run Feature en la extensión (runtime `fake`, repo sandbox) hasta Digest; los `.md` salen de `templates/`
 - 2026-12-11 · run Feature «descuentos» con `claude` real: Captura→fusión en 1,66 €, 13/13 tests; 0 lecturas de `.specflow/runs|worktrees` (33 tool calls)
@@ -105,3 +108,4 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - Si el servidor muere de golpe, el agente puede seguir vivo y la reanudación lanza otro en el mismo worktree
 - Vistas dentro de `ErrorBoundary`: un artefacto raro no deja el panel en blanco
 - Repo de prueba: `scratchpad/demo-repo` (efímero), con `fake-test.mjs`
+- `test_one` que no selecciona ningún test sale ≠ 0: con `expect_fail` pasaría en falso. Bugfix usa `name: Repro` (Maven `-Dtest=Repro*`) y el reproducer nombra el test para que el comando lo seleccione
