@@ -27,13 +27,15 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - [x] H5b·3b — Añadir (bloques = fases de los workflows existentes), quitar y mover fases; «Deshacer»
 - [x] H5b·4a — Runs de prueba de un borrador (`testWorkflow`): mismo repo, runtime de prueba (`fake`), marcados `test`
 - [x] H5b·4b — Botón «Probar» (también sin guardar), etiqueta «prueba»; las pruebas no cuentan en KPIs, coste ni historial
-- [x] H5 — Hooks: `hooks: { evento: comando }` en el YAML (run.created, gate.waiting, task.accepted, run.done/failed/closed), con `TELAR_*`
+- [x] H5 — Hooks: `hooks: { evento: comando }` en el YAML (run.created, gate.waiting, task.accepted, run.done/failed/closed), con `TELAR_*`; los fallidos se avisan en la pantalla del run
 - [ ] H5 — «Crear spec con la deuda», «Pedir otro diagrama», diseño final vs. previsto
 - [x] H7a — Servidor local (`telar serve`), CLI y varios repos; la extensión pasa a ser cliente. Demo: `npm run demo:repo`
 - [x] H7b — UI web (`telar open`): transporte WebSocket, selector de repo, formulario «Nuevo run», `editorUrl`, toasts; la misma UI sirve al webview
 - [x] H7c — Extensión fina: abre la web (`telar.ui: panel` para el webview), gates en la barra de estado, CodeLens y diff nativo por tarea, «abrir fichero» reenviado desde la web
 
 ## Pendiente de decidir
+- ⚪ Siguiente hito tras H5: sin definir (candidatos: KPI «vs semana pasada», panel de hooks en el editor, Restaurar/Duplicar)
+- ⚪ Aviso de hook fallido: ¿descartable? Hoy queda para siempre en el run
 - ⚪ Mensajes de validación del YAML en inglés (vienen de zod); traducirlos si molestan
 - ⚪ «Restaurar el incluido» (borrar la copia del repo) y «Duplicar» workflow
 - ⚪ KPIs: «+N pts vs. semana pasada» del mockup necesita guardar cuándo se acepta cada tarea; hoy no se muestra
