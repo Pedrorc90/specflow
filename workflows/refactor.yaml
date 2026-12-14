@@ -50,7 +50,8 @@ phases:
     inputs: [analysis, design]
     output: { artifact: tasks, schema: tasks, markdown: tasks.md.hbs }
     views: [spec-overview, tasks-board]
-    gate: { type: human }
+    gate: { type: agent-review, rubric: refactor-tasks, model: claude-opus, threshold: 0.8 }
+    on_fail: { retry: 2 }
 
   - id: implement
     name: Implementación

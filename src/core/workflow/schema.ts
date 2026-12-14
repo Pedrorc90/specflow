@@ -14,12 +14,17 @@ export const GateSpec = z
     expect_fail: z.boolean().optional(),
     rubric: z.string().optional(),
     threshold: z.number().min(0).max(1).optional(),
+    /** agent-review: the reviewer's model; it must differ from the phase's unless `allow_same_model`. */
+    model: z.string().min(1).optional(),
+    allow_same_model: z.boolean().optional(),
     auto_if: z.string().optional(),
   })
   .strict()
   .superRefine((g, ctx) => {
     if (g.type === 'command' && !g.command) ctx.addIssue({ code: 'custom', path: ['command'], message: 'required when type=command' });
     if (g.type === 'eval' && !g.rubric) ctx.addIssue({ code: 'custom', path: ['rubric'], message: 'required when type=eval' });
+    if (g.type === 'agent-review' && !g.rubric) ctx.addIssue({ code: 'custom', path: ['rubric'], message: 'required when type=agent-review' });
+    if (g.type === 'agent-review' && !g.model) ctx.addIssue({ code: 'custom', path: ['model'], message: 'required when type=agent-review' });
   });
 
 export const PhaseSpec = z

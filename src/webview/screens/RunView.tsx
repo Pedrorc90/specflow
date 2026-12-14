@@ -3,6 +3,7 @@ import type { ArtifactPayload, PhaseDetail, RunDetail } from '../../shared/proto
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { GateBar } from '../components/GateBar';
 import { PhaseStepper } from '../components/PhaseStepper';
+import { ReviewPanel } from '../components/ReviewPanel';
 import { runStatus } from '../components/ui';
 import { Link } from '../link';
 import { factoryPath, type RunRef } from '../router';
@@ -119,6 +120,7 @@ export function RunView({ repoId, runId, phaseId }: RunRef & { phaseId?: string 
         </div>
 
         <PhaseNotice phase={selected} />
+        {selected.gateType === 'agent-review' && <ReviewPanel runRef={runRef} run={run} phase={selected} />}
 
         {artifact === undefined ? (
           <p className="muted">Cargando artefacto…</p>

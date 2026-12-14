@@ -23,7 +23,7 @@ export interface GateEvaluator {
   evaluate(ctx: GateContext): Promise<GateOutcome>;
 }
 
-/** Dispatches on gate.type. eval / agent-review are stubs that defer to a human until H3+. */
+/** Dispatches on gate.type. agent-review needs an agent: the engine runs it. eval is still a stub that defers to a human. */
 export class DefaultGateEvaluator implements GateEvaluator {
   constructor(private readonly commands: CommandRunner) {}
 

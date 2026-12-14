@@ -132,6 +132,14 @@ export const BUILTIN_SCHEMAS: Record<string, S> = {
     traceability: arr(obj({ requirement: str, files: strArr })),
   }),
 
+  // Output of an agent-review gate (`<phase>.review`).
+  review: artifact('review', {
+    verdict: { enum: ['pass', 'fail', 'unsure'] },
+    score: unit,
+    findings: arr(obj({ severity: { enum: ['high', 'medium', 'low'] }, description: str, ref: str }, ['severity', 'description'])),
+    summary: str,
+  }),
+
   diagnosis: artifact('diagnosis', {
     hypotheses: arr(obj({ text: str, confidence: unit, evidence: strArr })),
     rootCause: str,

@@ -5,13 +5,10 @@ import type { ContextProvider } from '../context/context-provider.js';
 import type { SchemaRegistry } from '../schemas/registry.js';
 import type { RunStore } from '../store/run-store.js';
 import type { Phase, Workflow } from '../workflow/schema.js';
+import { DEFAULT_MODEL_ALIASES } from '../agent/models.js';
 import { MarkdownRenderer } from './template.js';
 
-export const DEFAULT_MODEL_ALIASES: Record<string, string> = {
-  'claude-opus': 'claude-opus-5-5',
-  'claude-sonnet': 'claude-sonnet-5-5',
-  'claude-haiku': 'claude-haiku-5-5',
-};
+export { DEFAULT_MODEL_ALIASES };
 
 export interface PhaseExecutorDeps {
   root: string;
@@ -143,8 +140,18 @@ export class PhaseExecutor {
   }
 
   private async loadPrompt(role: string): Promise<string> {
-    const read = (dir?: string) => (dir ? readFile(join(dir, `${role}.md`), 'utf8').catch(() => undefined) : Promise.resolve(undefined));
-    const custom = (await read(join(this.deps.root, 'prompts'))) ?? (await read(this.deps.bundledPromptsDir));
-    return custom ?? `You are the "${role}" agent of a spec-driven workflow. Return only a JSON artifact that matches the output schema.`;
+    return (await this.promptFile(`${role}.md`)) ?? `You are the "${role}" agent of a spec-driven workflow. Return only a JSON artifact that matches the output schema.`;
+  }
+
+  /** `prompts/rubrics/<id>.md`, overridable in `.telar/prompts/rubrics/`. */
+  async loadRubric(id: string): Promise<string> {
+    const text = await this.promptFile(join('rubrics', `${id}.md`));
+    if (text === undefined) throw new Error(`rubric "${id}" not found (prompts/rubrics/${id}.md)`);
+    return text;
+  }
+
+  private async promptFile(file: string): Promise<string | undefined> {
+    const read = (dir?: string) => (dir ? readFile(join(dir, file), 'utf8').catch(() => undefined) : Promise.resolve(undefined));
+    return (await read(join(this.deps.root, 'prompts'))) ?? (await read(this.deps.bundledPromptsDir));
   }
 }

@@ -10,8 +10,9 @@ import type { Requirement, Task } from '../spec/coverage.js';
 import { designWithDeviations, digestStats, type DigestArtifact, type ImplementationArtifact } from '../spec/digest.js';
 import { filesOutsideDesign } from '../spec/deviations.js';
 import { ProjectConfigError, resolveCommands, usesProjectCommands } from '../project/project.js';
+import { decideReview, DEFAULT_THRESHOLD, reviewerPhase, type Review } from './agent-review.js';
 import type { DesignArtifact } from '../spec/diagrams.js';
-import type { CommandRunner, GateEvaluator } from './gates.js';
+import type { CommandRunner, GateEvaluator, GateOutcome } from './gates.js';
 import { addFixupTask, composeImplementation, isTaskPhase, nextTask } from './task-runner.js';
 import type { ExecuteOptions, PhaseExecutor } from './phase-executor.js';
 import type { AgentRuntime } from '../agent/runtime.js';
@@ -448,7 +449,7 @@ export class RunEngine {
       });
       if (result.sessionId) ps.session = result.sessionId;
       state.usage.costEur = round(state.usage.costEur + result.costEur);
-      await this.event(state.runId, { type: 'agent.cost', phase: phase.id, costEur: result.costEur });
+      await this.event(state.runId, { type: 'agent.cost', phase: phase.id, role: phase.agent.role, costEur: result.costEur });
       state.usage.tokensIn += result.tokensIn;
       state.usage.tokensOut += result.tokensOut;
 
@@ -462,7 +463,7 @@ export class RunEngine {
       artifact = result.artifact;
     }
 
-    const outcome = await this.deps.gates.evaluate({ gate: phase.gate, artifact, cwd });
+    const outcome = phase.gate.type === 'agent-review' ? await this.review(state, workflow, phase, artifact, cwd) : await this.deps.gates.evaluate({ gate: phase.gate, artifact, cwd });
     await this.event(state.runId, { type: 'gate.evaluated', phase: phase.id, gate: phase.gate.type, ...outcome });
 
     if (outcome.result === 'ask') {
@@ -479,6 +480,32 @@ export class RunEngine {
       await this.handleFail(state, workflow, phase, outcome.reason);
     }
     return state;
+  }
+
+  /**
+   * agent-review gate: a `reviewer` with another model, read-only tools and a fresh session reads the phase's work
+   * against the rubric. Its review is saved as `<phase>.review`; any failure of the reviewer goes to a human.
+   */
+  private async review(state: RunState, workflow: Workflow, phase: Phase, artifact: unknown, cwd: string): Promise<GateOutcome> {
+    const gate = phase.gate;
+    const threshold = gate.threshold ?? DEFAULT_THRESHOLD;
+    try {
+      const rubric = await this.deps.executor.loadRubric(gate.rubric!);
+      const extraInputs: Record<string, unknown> = { [phase.output.artifact]: artifact, review: { phase: phase.id, artifact: phase.output.artifact, rubric } };
+      const wt = this.deps.worktrees;
+      if (wt && state.worktree && CODE_PHASES.has(phase.kind)) {
+        const base = state.worktree.setupCommit ?? state.worktree.base;
+        extraInputs.diff = { base, committed: await wt.diff(state.worktree, base, 'HEAD'), note: `Run \`git diff ${base}\` to also see what is not committed yet.` };
+      }
+      const result = await this.deps.executor.execute(state.runId, workflow, reviewerPhase(phase), cwd, { runInput: state.input, extraInputs, runtime: this.runtimeOf(state) });
+      state.usage.costEur = round(state.usage.costEur + result.costEur);
+      state.usage.tokensIn += result.tokensIn;
+      state.usage.tokensOut += result.tokensOut;
+      await this.event(state.runId, { type: 'agent.cost', phase: phase.id, role: 'reviewer', costEur: result.costEur });
+      return result.ok ? decideReview(result.artifact as Review, threshold) : decideReview(undefined, threshold, result.error);
+    } catch (e) {
+      return decideReview(undefined, threshold, (e as Error).message);
+    }
   }
 
   private async advance(state: RunState, workflow: Workflow, phase: Phase): Promise<void> {

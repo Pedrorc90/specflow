@@ -2,6 +2,7 @@ import { parse, YAMLParseError } from 'yaml';
 import type { ZodError } from 'zod';
 import { parseExpression, ExpressionError } from '../expr/expr.js';
 import { COMMAND_KEYS, commandRefs } from '../project/project.js';
+import { DEFAULT_MODEL_ALIASES } from '../agent/models.js';
 import { WorkflowSpec, type Workflow } from './schema.js';
 
 export interface WorkflowIssue {
@@ -90,6 +91,13 @@ function checkSemantics(wf: Workflow, options: LoadOptions) {
     produced.add(phase.output.artifact);
     checkCommand(phase.gate.command, at('gate.command'), phase.gate.args);
 
+    if (phase.gate.type === 'agent-review' && phase.gate.model && !phase.gate.allow_same_model) {
+      const generator = phase.agent.model ?? wf.defaults.model;
+      if (modelId(phase.gate.model) === modelId(generator)) {
+        errors.push({ path: at('gate.model'), message: `the reviewer uses the same model as the phase ("${generator}"); pick another or set allow_same_model: true` });
+      }
+    }
+
     if (phase.gate.auto_if) {
       try {
         parseExpression(phase.gate.auto_if);
@@ -118,3 +126,5 @@ function checkSemantics(wf: Workflow, options: LoadOptions) {
 
   return { errors, warnings };
 }
+
+const modelId = (name: string) => DEFAULT_MODEL_ALIASES[name] ?? name;

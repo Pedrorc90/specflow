@@ -98,6 +98,13 @@ export const SAMPLE_ARTIFACTS: Record<string, Record<string, unknown>> = {
     learnings: [{ text: 'Middleware lives in src/middleware', targetContextFile: 'structure.md' }],
     traceability: [{ requirement: 'R1', files: ['src/auth/AuthService.ts'] }],
   },
+  review: {
+    schema: 'review@1',
+    verdict: 'pass',
+    score: 0.9,
+    findings: [{ severity: 'low', description: 'La tarea 2 podría partirse en dos pasos', ref: 'tasks#2' }],
+    summary: 'Las tareas cumplen la rúbrica',
+  },
   diagnosis: {
     schema: 'diagnosis@1',
     hypotheses: [{ text: 'Dates serialized with toISOString()', confidence: 0.82, evidence: ['csv.ts:42'] }],

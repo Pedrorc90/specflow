@@ -175,7 +175,8 @@ button:disabled { opacity: 0.5; cursor: default; }
 .tab { font-size: 12px; padding: 4px 10px; border-radius: 12px; color: var(--telar-muted); background: transparent; }
 .tab[aria-selected='true'] { background: var(--telar-border); color: var(--telar-text-strong); }
 .notice { margin: 0; }
-.notice-err, .notice-warn { padding: 10px 12px; border-radius: 8px; }
+.notice-err, .notice-warn, .notice-ok { padding: 10px 12px; border-radius: 8px; }
+.notice-ok { background: var(--telar-ok-bg); color: var(--telar-ok); }
 .notice-err { background: color-mix(in srgb, var(--telar-err) 12%, var(--telar-bg)); color: var(--telar-err); }
 .notice-warn { background: var(--telar-warn-bg); color: var(--telar-warn); }
 .notice pre, pre.markdown { white-space: pre-wrap; font-family: var(--telar-mono); font-size: 12px; margin: 6px 0 0; }
