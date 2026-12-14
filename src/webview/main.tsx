@@ -1,3 +1,4 @@
+import { WorkflowView } from './screens/WorkflowView';
 import { StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { RunSummary } from '../shared/protocol';
@@ -38,6 +39,7 @@ function App() {
 
   if (route.name === 'run') return <RunView key={`${route.repoId}/${route.runId}`} repoId={route.repoId} runId={route.runId} phaseId={route.phaseId} />;
   if (route.name === 'context') return <ContextView key={route.repoId} repoId={route.repoId} />;
+  if (route.name === 'workflow') return <WorkflowView key={`${route.repoId}/${route.workflowId}`} repoId={route.repoId} workflowId={route.workflowId} />;
   if (route.name === 'newRun') return <NewRun repoId={route.repoId} workflowId={route.workflowId} />;
   if (route.name === 'notFound') return <div className="page">Not found: {route.path}</div>;
 

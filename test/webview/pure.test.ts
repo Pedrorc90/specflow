@@ -6,6 +6,8 @@ import { factoryKpis, formatDuration, workflowUsage } from '../../src/webview/kp
 import type { RunStats, RunSummary } from '../../src/shared/protocol';
 import { newRunPath, parseRoute, runPath } from '../../src/webview/router';
 import { parseOpenFragment } from '../../src/webview/session';
+import { gateDescription, gateLabel, historyText } from '../../src/webview/workflow-text';
+import { workflowPath } from '../../src/shared/routes';
 
 describe('newRunErrors (new run form)', () => {
   const text = 'Entrar con la cuenta de Google';
@@ -99,5 +101,25 @@ describe('factory KPIs', () => {
     expect(formatDuration(35 * 60_000)).toBe('35 m');
     expect(formatDuration(160 * 60_000)).toBe('2 h 40 m');
     expect(formatDuration(27 * 60 * 60_000)).toBe('1 d 3 h');
+  });
+});
+
+describe('workflow view', () => {
+  it('routes to a workflow of a repo', () => {
+    expect(parseRoute(`#${workflowPath('a b', 'bugfix')}`)).toEqual({ name: 'workflow', repoId: 'a b', workflowId: 'bugfix' });
+    expect(parseRoute('#/repos/a/workflows/bugfix/x').name).toBe('notFound');
+  });
+
+  it('describes gates', () => {
+    expect(gateLabel({ type: 'command', command: 'npm test', expect_fail: true })).toBe('gate: el test falla');
+    expect(gateLabel({ type: 'none' })).toBe('sin gate');
+    expect(gateDescription({ type: 'human', auto_if: 'confidence >= 0.9' })).toBe('Aprobación humana · se salta si confidence >= 0.9');
+    expect(gateDescription({ type: 'command', command: 'npm test' })).toBe('Debe pasar: npm test');
+  });
+
+  it('summarises the history of a phase', () => {
+    expect(historyText(undefined)).toBe('Aún no se ha ejecutado en este repo.');
+    expect(historyText({ executions: 1, approved: 1, corrected: 0 })).toBe('1 aprobada · 0 corregidas');
+    expect(historyText({ executions: 10, approved: 8, corrected: 2, avgCostEur: 0.2 })).toMatch(/^8 aprobadas · 2 corregidas · 0,20\s€ media$/);
   });
 });

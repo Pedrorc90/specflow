@@ -1,3 +1,4 @@
+import type { CatalogWorkflow } from '../components/WorkflowCatalog';
 import { factoryKpis, formatDuration } from '../kpis';
 import { useEffect, useState } from 'react';
 import type { FactoryConfig, RunSummary, WorkflowSummary } from '../../shared/protocol';
@@ -14,14 +15,14 @@ const WEEK_MS = 7 * 86_400_000;
 const ACTIVE = new Set<RunSummary['status']>(['running', 'queued', 'awaiting_gate', 'paused']);
 
 /** Workflows of the given repos; those in several of them (the bundled ones) appear once. */
-async function loadWorkflows(repoIds: string[]): Promise<WorkflowSummary[]> {
-  const lists = await Promise.all(repoIds.map((repoId) => call('listWorkflows', { repoId }).catch(() => [])));
+async function loadWorkflows(repoIds: string[]): Promise<CatalogWorkflow[]> {
+  const lists = await Promise.all(repoIds.map((repoId) => call('listWorkflows', { repoId }).then((ws) => ws.map((w) => ({ ...w, repoId })), () => [])));
   return [...new Map(lists.flat().map((w) => [w.id, w])).values()];
 }
 
 /** `repoIds`: comma-joined, so it is stable between renders. */
 function useFactoryData(repoIds: string) {
-  const [workflows, setWorkflows] = useState<WorkflowSummary[]>([]);
+  const [workflows, setWorkflows] = useState<CatalogWorkflow[]>([]);
   const [config, setConfig] = useState<Partial<FactoryConfig>>({});
   useEffect(() => {
     const load = () => {
@@ -143,7 +144,7 @@ export function Factory({ runs: allRuns, repoId }: { runs: RunSummary[]; repoId?
         <RunsTable runs={runs} />
       </main>
 
-      <WorkflowCatalog workflows={workflows} runs={runs} repoId={repoId} />
+      <WorkflowCatalog workflows={workflows} runs={runs} />
     </div>
   );
 }

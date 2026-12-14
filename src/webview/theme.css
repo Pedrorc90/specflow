@@ -333,3 +333,20 @@ pre.markdown { margin: 0; color: var(--telar-text); }
 .file-text { flex: 1; margin: 0; overflow: auto; font-family: var(--telar-mono); font-size: 12px; }
 .file-no { display: inline-block; width: 44px; padding-right: 12px; text-align: right; color: var(--telar-muted); user-select: none; }
 .file-line-current { background: color-mix(in srgb, var(--telar-accent) 18%, transparent); }
+
+/* ---- Workflow ---- */
+.workflow-page { display: flex; flex-direction: column; gap: 14px; max-width: 1280px; }
+.wf-header { gap: 14px; }
+.wf-header h1 { margin: 0; }
+.wf-layout { display: grid; grid-template-columns: 1fr 320px; gap: 16px; align-items: start; }
+.wf-canvas { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.wf-flow { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.wf-flow li { display: flex; align-items: center; gap: 8px; }
+.wf-arrow { color: var(--telar-muted); }
+.wf-phase { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 150px; text-align: left; color: var(--telar-text); }
+.wf-phase[aria-pressed='true'] { border-color: var(--telar-accent); box-shadow: 0 0 0 1px var(--telar-accent); }
+.wf-panel { display: flex; flex-direction: column; gap: 12px; }
+.wf-panel-title { margin: 0; letter-spacing: 0.04em; text-transform: uppercase; }
+.wf-field { display: flex; flex-direction: column; gap: 4px; }
+.wf-yaml { white-space: pre; overflow: auto; font-family: var(--telar-mono); font-size: 12px; margin: 0; }
+@media (max-width: 900px) { .wf-layout { grid-template-columns: 1fr; } }

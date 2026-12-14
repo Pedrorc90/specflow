@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { RunRef } from '../shared/routes';
 
-export { contextPath, factoryPath, newRunPath, runPath, type RunRef } from '../shared/routes';
+export { contextPath, factoryPath, newRunPath, runPath, workflowPath, type RunRef } from '../shared/routes';
 
 /** Minimal hash router. The factory shows every repo unless the route names one. */
 export type Route =
   | { name: 'factory'; repoId?: string }
   | { name: 'context'; repoId: string }
+  | { name: 'workflow'; repoId: string; workflowId: string }
   | ({ name: 'run'; phaseId?: string } & RunRef)
   | { name: 'newRun'; repoId?: string; workflowId?: string }
   | { name: 'notFound'; path: string };
@@ -31,6 +32,7 @@ export function parseRoute(hash: string): Route {
   if (section === undefined) return { name: 'factory', repoId };
   if (section === 'context' && runId === undefined) return { name: 'context', repoId };
   if (section === 'runs' && runId) return { name: 'run', repoId, runId, phaseId };
+  if (section === 'workflows' && runId && phaseId === undefined) return { name: 'workflow', repoId, workflowId: runId };
   return notFound;
 }
 
