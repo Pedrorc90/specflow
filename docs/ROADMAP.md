@@ -33,7 +33,7 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - [x] H7b — UI web (`telar open`): transporte WebSocket, selector de repo, formulario «Nuevo run», `editorUrl`, toasts; la misma UI sirve al webview
 - [x] H8a — Comandos por proyecto: `.telar/project.yaml` o detección (npm/Maven/Gradle); workflows con `{{commands.*}}` y `args`; desvíos con los `tests` del proyecto. Demo: `npm run demo:repo -- --java`
 - [x] H8b — Gate `agent-review`: revisor con otro modelo, solo lectura y sesión nueva; `<fase>.review@1`; fallo → feedback, duda/error → humano. En `refactor.yaml` revisa `tasks`. Demo: `npm run demo -- refactor --review`
-- [ ] H8c — Watcher en Linux y CI
+- [x] H8c — Sondeo de `runs/*/state.json` cada 2 s como respaldo del watcher; CI (GitHub Actions) con `typecheck` y `npm test` en ubuntu y windows; el smoke de VS Code queda fuera (descarga VS Code y necesita pantalla)
 - [x] H7c — Extensión fina: abre la web (`telar.ui: panel` para el webview), gates en la barra de estado, CodeLens y diff nativo por tarea, «abrir fichero» reenviado desde la web
 
 ## Pendiente de decidir
@@ -43,7 +43,6 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - ⚪ «Restaurar el incluido» (borrar la copia del repo) y «Duplicar» workflow
 - ⚪ KPIs: «+N pts vs. semana pasada» del mockup necesita guardar cuándo se acepta cada tarea; hoy no se muestra
 - 🟡 Comando de gate que no puede ejecutarse (ENOENT): ¿pausar en vez de reintentar/goto? (descartado por ahora)
-- ⚪ Acceso remoto o móvil: túnel con autenticación; hoy nada sale de `127.0.0.1`
 - ⚪ Empaquetar como app de escritorio (Tauri)
 - ⚪ Publicar el binario: en npm ya existe `telar-cli` (otro proyecto, comando `telar`); hoy se instala con `npm link`
 - ⚪ Baja prioridad, puede no hacerse: bundle del webview 5,7 MB por Mermaid; trocear (añadir `cspSource` a `script-src`) solo si el arranque del panel molesta
@@ -91,6 +90,11 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - Desvíos → `design.json` solo por acción humana («Actualizar diseño»)
 - Cerrar spec: merge --no-ff solo con checkout limpio, aborta en conflicto; worktree siempre se borra
 
+- Comandos por proyecto: `.telar/project.yaml` o detección (npm/Maven/Gradle); varios o ninguno → el run no arranca. Los comandos se guardan en el run al crearlo
+- Gate `agent-review`: revisor con modelo distinto del de la fase (salvo `allow_same_model`), solo lectura y sesión nueva; `fail` → feedback y cuenta para `on_fail`; duda, score bajo o error → humano, nunca un pass silencioso
+- Watcher de runs: `fs.watch` para la latencia y sondeo cada 2 s como respaldo, en todas las plataformas
+- Acceso remoto o móvil: delegado en las funciones de Claude (sesiones remotas/Dispatch); Telar no expone nada fuera de `127.0.0.1`
+
 ## Trampas técnicas
 - El webview de VS Code intercepta `<a href="#…">`: usar `<Link>` (button)
 - Extensión en CJS (`dist/extension.cjs`) aunque el paquete es ESM
@@ -107,5 +111,6 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - Parar el servidor mata el árbol de procesos sin soltar el event loop: si el motor ve morir al agente, deja el run `paused` y no se reanuda
 - Si el servidor muere de golpe, el agente puede seguir vivo y la reanudación lanza otro en el mismo worktree
 - Vistas dentro de `ErrorBoundary`: un artefacto raro no deja el panel en blanco
+- Linux: el `fs.watch` recursivo de Node vigila cada fichero por inodo; un `rename` atómico (como el de `state.json`) lo deja sordo para ese fichero. Por eso el sondeo
 - Repo de prueba: `scratchpad/demo-repo` (efímero), con `fake-test.mjs`
 - `test_one` que no selecciona ningún test sale ≠ 0: con `expect_fail` pasaría en falso. Bugfix usa `name: Repro` (Maven `-Dtest=Repro*`) y el reproducer nombra el test para que el comando lo seleccione
