@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
-import type { WorkflowCheck, WorkflowDetail } from '../../shared/protocol';
+import { useEffect, useRef, useState } from 'react';
+import type { PhasePatch, WorkflowCheck, WorkflowDetail } from '../../shared/protocol';
+import { PhaseForm } from '../components/PhaseForm';
 import { YamlEditor } from '../components/YamlEditor';
-import { gateDescription, gateLabel, historyText } from '../workflow-text';
+import { gateLabel, historyText } from '../workflow-text';
 import { Link } from '../link';
 import { factoryPath, navigate, newRunPath } from '../router';
 import { call, onHostMessage } from '../rpc';
@@ -36,7 +37,14 @@ export function WorkflowView({ repoId, workflowId }: { repoId: string; workflowI
   const [error, setError] = useState<string>();
   const [tab, setTab] = useState<'visual' | 'yaml'>('visual');
   const [selected, setSelected] = useState<string>();
-  const [draft, setDraft] = useState<Draft>();
+  const [draft, setDraftState] = useState<Draft>();
+  // Panel edits chain on the latest draft, not on the one of the last render.
+  const latest = useRef<Draft | undefined>(undefined);
+  const edits = useRef(Promise.resolve());
+  const setDraft = (d: Draft | undefined) => {
+    latest.current = d;
+    setDraftState(d);
+  };
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string>();
   const [saved, setSaved] = useState(false);
@@ -81,9 +89,48 @@ export function WorkflowView({ repoId, workflowId }: { repoId: string; workflowI
     }
   };
 
-  const phase = detail.phases.find((p) => p.id === selected) ?? detail.phases[0]!;
-  const nameOf = (id: string) => detail.phases.find((p) => p.id === id)?.name ?? id;
-  const loops = detail.phases.filter((p) => p.on_fail?.goto);
+  const editPhase = (phaseId: string, patch: PhasePatch) => {
+    edits.current = edits.current
+      .then(async () => {
+        const current = latest.current ?? { yaml: detail.yaml, base: detail.yaml };
+        const yaml = await call('editWorkflowPhase', { yaml: current.yaml, phaseId, patch });
+        setDraft({ yaml, base: current.base });
+        setSaved(false);
+        setSaveError(undefined);
+      })
+      .catch((e: Error) => setSaveError(e.message));
+  };
+
+  // The flow shows the draft while it is valid; with errors, the saved version and a warning.
+  const broken = dirty && check !== undefined && !check.ok;
+  const phases = (dirty && check?.ok && check.phases) || detail.phases;
+  const phase = phases.find((p) => p.id === selected) ?? phases[0]!;
+  const nameOf = (id: string) => phases.find((p) => p.id === id)?.name ?? id;
+  const loops = phases.filter((p) => p.on_fail?.goto);
+
+  const saveBar = (
+    <>
+      <div className="row small">
+        <span className="grow muted">
+          {detail.origin === 'project'
+            ? 'Se guarda en el fichero del repo. Los runs ya creados siguen con su copia.'
+            : 'Incluido en Telar: al guardar se crea una copia en .telar/workflows/ que lo sustituye solo en este repo.'}
+        </span>
+        {saved && !dirty && <span className="tone-ok">✓ Guardado</span>}
+        <button type="button" className="secondary" disabled={!dirty || saving} onClick={() => (setDraft(undefined), setSaveError(undefined))}>
+          Descartar cambios
+        </button>
+        <button type="button" className="primary" disabled={!dirty || saving || checking || !check?.ok} onClick={() => void save()}>
+          {saving ? 'Guardando…' : 'Guardar'}
+        </button>
+      </div>
+      {saveError && (
+        <p role="alert" className="notice notice-err">
+          {saveError}
+        </p>
+      )}
+    </>
+  );
 
   return (
     <div className="page workflow-page">
@@ -111,30 +158,12 @@ export function WorkflowView({ repoId, workflowId }: { repoId: string; workflowI
 
       {tab === 'yaml' ? (
         <section className="wf-yaml-tab">
-          <div className="row small">
-            <span className="grow muted">
-              {detail.origin === 'project'
-                ? 'Se guarda en el fichero del repo. Los runs ya creados siguen con su copia.'
-                : 'Incluido en Telar: al guardar se crea una copia en .telar/workflows/ que lo sustituye solo en este repo.'}
-            </span>
-            {saved && !dirty && <span className="tone-ok">✓ Guardado</span>}
-            <button type="button" className="secondary" disabled={!dirty || saving} onClick={() => (setDraft(undefined), setSaveError(undefined))}>
-              Descartar cambios
-            </button>
-            <button type="button" className="primary" disabled={!dirty || saving || checking || !check?.ok} onClick={() => void save()}>
-              {saving ? 'Guardando…' : 'Guardar'}
-            </button>
-          </div>
-          {saveError && (
-            <p role="alert" className="notice notice-err">
-              {saveError}
-            </p>
-          )}
+          {saveBar}
           <YamlEditor
             value={draft?.yaml ?? detail.yaml}
             onChange={(yaml) => {
               setSaved(false);
-              setDraft((d) => ({ yaml, base: d?.base ?? detail.yaml }));
+              setDraft({ yaml, base: latest.current?.base ?? detail.yaml });
             }}
             errors={dirty ? (check?.errors ?? []) : []}
             warnings={dirty ? (check?.warnings ?? []) : []}
@@ -142,12 +171,13 @@ export function WorkflowView({ repoId, workflowId }: { repoId: string; workflowI
         </section>
       ) : (
         <>
-        {dirty && <p className="notice notice-warn small">Hay cambios sin guardar en la pestaña YAML; aquí se ve la versión guardada.</p>}
+        {saveBar}
+        {broken && <p className="notice notice-warn small">El borrador tiene errores: corrígelos en la pestaña YAML. Mientras, aquí se ve la versión guardada.</p>}
         <div className="wf-layout">
           <section className="wf-canvas">
             <p className="muted small">Cada fase = agente + skills + artefacto de salida + vista + gate</p>
             <ol className="wf-flow">
-              {detail.phases.map((p, i) => (
+              {phases.map((p, i) => (
                 <li key={p.id}>
                   {i > 0 && (
                     <span className="wf-arrow" aria-hidden="true">
@@ -172,27 +202,12 @@ export function WorkflowView({ repoId, workflowId }: { repoId: string; workflowI
 
           <aside className="card wf-panel" aria-label={`Fase ${phase.name}`}>
             <h2 className="xsmall muted wf-panel-title">Fase · {phase.name}</h2>
-            <PanelField label="Agente">
-              <span className="strong">{phase.agent.role}</span> <span className="muted small">{phase.agent.model ?? detail.defaults.model}</span>
-            </PanelField>
-            <PanelField label="Entradas">
-              <Chips items={phase.inputs} empty="ninguna" />
-            </PanelField>
-            <PanelField label="Skills">
-              <Chips items={phase.skills} empty="ninguna" />
-            </PanelField>
-            <PanelField label="Herramientas">
-              <Chips items={phase.tools} empty="ninguna" />
-            </PanelField>
-            <PanelField label="Vistas del artefacto">
-              <Chips items={phase.views} empty="genérica" />
-            </PanelField>
+            <PhaseForm phase={phase} defaultModel={detail.defaults.model} disabled={broken || saving} onPatch={(patch) => editPhase(phase.id, patch)} />
             <PanelField label="Salida">
               <span className="mono small">
                 {phase.output.artifact} · {phase.output.schema}
               </span>
             </PanelField>
-            <PanelField label="Gate">{gateDescription(phase.gate)}</PanelField>
             <PanelField label="Últimas 10 ejecuciones de esta fase">{historyText(detail.history[phase.id])}</PanelField>
           </aside>
         </div>
@@ -208,18 +223,5 @@ function PanelField({ label, children }: { label: string; children: React.ReactN
       <div className="muted xsmall">{label}</div>
       <div>{children}</div>
     </div>
-  );
-}
-
-function Chips({ items, empty }: { items: string[]; empty: string }) {
-  if (!items.length) return <span className="muted small">{empty}</span>;
-  return (
-    <span className="chips">
-      {items.map((x) => (
-        <span key={x} className="chip mono">
-          {x}
-        </span>
-      ))}
-    </span>
   );
 }
