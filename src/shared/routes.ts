@@ -15,6 +15,7 @@ export function openUrl(server: { port: number; token: string }, route = '/'): s
 
 export const factoryPath = (repoId?: string) => (repoId ? `/repos/${enc(repoId)}` : '/');
 export const contextPath = (repoId: string) => `/repos/${enc(repoId)}/context`;
+export const workflowPath = (repoId: string, workflowId: string) => `/repos/${enc(repoId)}/workflows/${enc(workflowId)}`;
 export const runPath = ({ repoId, runId }: RunRef, phaseId?: string) => `/repos/${enc(repoId)}/runs/${enc(runId)}${phaseId ? `/${enc(phaseId)}` : ''}`;
 export function newRunPath(preset: { repoId?: string; workflowId?: string } = {}): string {
   const query = new URLSearchParams();

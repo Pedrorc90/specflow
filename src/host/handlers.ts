@@ -8,6 +8,7 @@ import type { RepoHub } from './repo-hub.js';
 import type { RunQueue } from './run-queue.js';
 import { changedFiles, fileAt } from './task-files.js';
 import { runStats, type DigestDeviations } from './run-stats.js';
+import { phaseHistory } from './phase-history.js';
 import { toRunSummary, toWorkflowSummary, workflowInputs } from './run-summary.js';
 
 export interface HandlerDeps {
@@ -66,6 +67,21 @@ export function createHandlers({ hub, queue, editor, openerFor, attachEditor, co
       return lists.flat().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     },
     listWorkflows: async ({ repoId }) => (await hub.get(repoId)).registry.list().map(toWorkflowSummary),
+    getWorkflow: async ({ repoId, workflowId }) => {
+      const core = await hub.get(repoId);
+      const { workflow, source, yaml } = core.registry.get(workflowId);
+      const own = (await hub.runs(repoId)).filter((s) => s.workflow.id === workflowId);
+      const events = await Promise.all(own.map((s) => core.store.readEvents(s.runId).catch(() => [])));
+      const project = resolve(hub.entry(repoId).path, '.telar').toLowerCase();
+      return {
+        summary: toWorkflowSummary(workflow),
+        origin: resolve(source).toLowerCase().startsWith(project) ? 'project' : 'bundled',
+        yaml,
+        defaults: workflow.defaults,
+        phases: workflow.phases,
+        history: phaseHistory(events),
+      };
+    },
     newRun: async ({ repoId, workflowId, input, description }) => {
       const core = await hub.get(repoId);
       const keys = workflowInputs(core.registry.get(workflowId).workflow);

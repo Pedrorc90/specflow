@@ -47,6 +47,43 @@ export interface RunStats {
   durationMs?: number;
 }
 
+/** A phase as the workflow YAML declares it. */
+export interface WorkflowPhase {
+  id: string;
+  name: string;
+  kind: string;
+  agent: { role: string; model?: string };
+  inputs: string[];
+  skills: string[];
+  tools: string[];
+  output: { artifact: string; schema: string; markdown?: string };
+  views: string[];
+  gate: { type: string; command?: string; expect_fail?: boolean; rubric?: string; threshold?: number; auto_if?: string };
+  next?: string;
+  on_fail?: { retry: number; goto?: string };
+  options: Record<string, unknown>;
+}
+
+/** How the last executions of a phase went, in every run of the workflow in the repo. */
+export interface PhaseHistory {
+  executions: number;
+  approved: number;
+  /** Needed changes, a retry or a jump back before passing. */
+  corrected: number;
+  /** Only runs that recorded their cost per phase. */
+  avgCostEur?: number;
+}
+
+export interface WorkflowDetail {
+  summary: WorkflowSummary;
+  /** `bundled` ships with Telar; `project` lives in the repo's `.telar/workflows`. */
+  origin: 'bundled' | 'project';
+  yaml: string;
+  defaults: { model: string; max_retries: number; budget_eur?: number };
+  phases: WorkflowPhase[];
+  history: Record<string, PhaseHistory>;
+}
+
 export interface WorkflowSummary {
   id: string;
   name: string;
@@ -67,6 +104,7 @@ export interface RpcMethods {
   /** Without `repoId`: the runs of every repo. */
   listRuns: { params: { repoId?: string }; result: RunSummary[] };
   listWorkflows: { params: { repoId: string }; result: WorkflowSummary[] };
+  getWorkflow: { params: { repoId: string; workflowId: string }; result: WorkflowDetail };
   /** Creates the run and queues it; returns its id. `input` must cover the workflow's `inputs`. */
   newRun: { params: { repoId: string; workflowId: string; input: Record<string, string>; description: string }; result: string };
   getConfig: { params: void; result: FactoryConfig };
