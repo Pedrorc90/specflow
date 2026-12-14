@@ -13,6 +13,7 @@ import type { DesignArtifact } from '../spec/diagrams.js';
 import type { GateEvaluator } from './gates.js';
 import { addFixupTask, composeImplementation, isTaskPhase, nextTask } from './task-runner.js';
 import type { ExecuteOptions, PhaseExecutor } from './phase-executor.js';
+import type { AgentRuntime } from '../agent/runtime.js';
 
 export interface RunEngineDeps {
   registry: WorkflowRegistry;
@@ -27,6 +28,15 @@ export interface RunEngineDeps {
   maxPhaseExecutions?: number;
   now?: () => Date;
   onChange?: (state: RunState) => void;
+  /** Runtime of test runs (`create(..., { test: true })`); without it they cannot be created. */
+  testRuntime?: AgentRuntime;
+}
+
+export interface CreateOptions {
+  /** Run this YAML (an unsaved draft) instead of the registered workflow. */
+  yaml?: string;
+  /** A trial: its agents are `testRuntime`. */
+  test?: boolean;
 }
 
 const CODE_PHASES: ReadonlySet<string> = new Set(['implement', 'digest']);
@@ -44,8 +54,11 @@ export type GateDecision =
 export class RunEngine {
   constructor(private readonly deps: RunEngineDeps) {}
 
-  async create(workflowId: string, input: Record<string, string>): Promise<RunState> {
-    const { workflow, yaml } = this.deps.registry.get(workflowId);
+  async create(workflowId: string, input: Record<string, string>, options: CreateOptions = {}): Promise<RunState> {
+    if (options.test && !this.deps.testRuntime) throw new Error('This Telar has no test runtime: test runs are not available.');
+    const { workflow, yaml } = options.yaml
+      ? { workflow: loadWorkflowOrThrow(options.yaml, `draft of ${workflowId}`), yaml: options.yaml }
+      : this.deps.registry.get(workflowId);
     const now = this.now();
     const title = renderTemplate(workflow.run_naming, { input }) || workflow.id;
     const runId = await this.uniqueRunId(`${now.toISOString().slice(0, 10)}-${slugify(title)}`);
@@ -64,11 +77,19 @@ export class RunEngine {
       currentPhase: workflow.phases[0]!.id,
       phases,
       usage: { tokensIn: 0, tokensOut: 0, costEur: 0, budgetEur: workflow.defaults.budget_eur },
+      ...(options.test ? { test: true } : {}),
     };
     await this.deps.store.saveState(state);
     await writeFile(join(this.deps.store.runDir(runId), 'workflow.yaml'), yaml, 'utf8');
     await this.event(runId, { type: 'run.created', workflow: `${workflow.id}@${workflow.version}` });
     return state;
+  }
+
+  /** Test runs never reach the real agents, even if the test runtime went missing since. */
+  private runtimeOf(state: RunState): AgentRuntime | undefined {
+    if (!state.test) return undefined;
+    if (!this.deps.testRuntime) throw new Error('This Telar has no test runtime: a test run cannot go on.');
+    return this.deps.testRuntime;
   }
 
   /** Runs phases until a human gate is pending, the run pauses/fails, or it is done. */
@@ -238,6 +259,7 @@ export class RunEngine {
         extraInputs: { task },
         save: false,
         eventTags: { task: task.id },
+        runtime: this.runtimeOf(state),
       });
       if (result.sessionId) ts.session = result.sessionId;
       state.usage.costEur = round(state.usage.costEur + result.costEur);
@@ -402,6 +424,7 @@ export class RunEngine {
         sessionId: ps.session,
         runInput: state.input,
         ...(phase.kind === 'digest' ? await this.digestOptions(state) : {}),
+        runtime: this.runtimeOf(state),
       });
       if (result.sessionId) ps.session = result.sessionId;
       state.usage.costEur = round(state.usage.costEur + result.costEur);

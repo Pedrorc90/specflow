@@ -86,6 +86,8 @@ export interface RunState {
   /** How the human closed a finished run: what happened to its branch. */
   closed?: { branch: 'merge' | 'keep' | 'discard'; at: string; into?: string; mergeCommit?: string };
   usage: Usage;
+  /** A trial of a workflow draft: its agents are the test runtime, never the real one. */
+  test?: boolean;
 }
 
 export type RunEvent = { at: string; type: string; phase?: string } & Record<string, unknown>;

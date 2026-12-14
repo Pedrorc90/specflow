@@ -43,6 +43,8 @@ export interface ExecuteOptions {
   eventTags?: Record<string, unknown>;
   /** Applied to the validated output before saving (e.g. replace LLM numbers with computed ones). */
   transform?: (json: unknown) => unknown | Promise<unknown>;
+  /** Overrides the executor's runtime for this execution (test runs). */
+  runtime?: AgentRuntime;
 }
 
 export type PhaseRun =
@@ -58,7 +60,8 @@ export class PhaseExecutor {
   }
 
   async execute(runId: string, workflow: Workflow, phase: Phase, cwd: string, options: ExecuteOptions = {}): Promise<PhaseRun> {
-    const { runtime, store, schemas } = this.deps;
+    const { store, schemas } = this.deps;
+    const runtime = options.runtime ?? this.deps.runtime;
     const schemaId = options.schemaId ?? phase.output.schema;
     const outputSchema = schemas.get(schemaId);
     const inputs = await this.resolveInputs(runId, phase);
