@@ -91,7 +91,8 @@ export function createHandlers({ hub, queue, editor, openerFor, attachEditor, co
     getWorkflow: async ({ repoId, workflowId }) => {
       const core = await hub.get(repoId);
       const { workflow, source, yaml } = core.registry.get(workflowId);
-      const own = (await hub.runs(repoId)).filter((s) => s.workflow.id === workflowId);
+      // Test runs use fake agents: they say nothing about how a phase really goes.
+      const own = (await hub.runs(repoId)).filter((s) => s.workflow.id === workflowId && !s.test);
       const events = await Promise.all(own.map((s) => core.store.readEvents(s.runId).catch(() => [])));
       return {
         summary: toWorkflowSummary(workflow),
@@ -103,8 +104,8 @@ export function createHandlers({ hub, queue, editor, openerFor, attachEditor, co
       };
     },
     validateWorkflow: async ({ yaml }) => {
-      const { ok, errors, warnings, phases } = checkWorkflow(yaml);
-      return { ok, errors, warnings, phases };
+      const { ok, errors, warnings, phases, inputs } = checkWorkflow(yaml);
+      return { ok, errors, warnings, phases, inputs };
     },
     editWorkflowPhase: async ({ yaml, phaseId, patch }) => editPhase(yaml, phaseId, patch),
     listPhaseBlocks: async ({ repoId }) => phaseBlocks((await hub.get(repoId)).registry.list()).map(({ phase: _phase, ...b }) => b),

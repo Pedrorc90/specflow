@@ -97,6 +97,8 @@ export interface WorkflowCheck {
   ok: boolean;
   errors: WorkflowProblem[];
   warnings: WorkflowProblem[];
+  /** Keys a run of this YAML needs, when it is valid. */
+  inputs?: string[];
   /** The phases as written, also when only references between them fail; absent if the YAML cannot be read. */
   phases?: WorkflowPhase[];
 }

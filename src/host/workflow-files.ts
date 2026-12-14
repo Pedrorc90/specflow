@@ -3,12 +3,13 @@ import { dirname, join, resolve } from 'node:path';
 import { LineCounter, parseDocument } from 'yaml';
 import { loadWorkflow, type WorkflowIssue } from '../core/index.js';
 import type { WorkflowCheck, WorkflowProblem } from '../shared/protocol.js';
+import { workflowInputs } from './run-summary.js';
 
 /** Validates a workflow as the server would load it, pointing every problem to its line when it can. */
 export function checkWorkflow(yaml: string): WorkflowCheck & { id?: string } {
   const r = loadWorkflow(yaml);
   const withLines = (issues: WorkflowIssue[]) => issues.map((i) => locate(yaml, i));
-  return r.ok ? { ok: true, errors: [], warnings: withLines(r.warnings), id: r.workflow.id, phases: r.workflow.phases } : { ok: false, errors: withLines(r.errors), warnings: withLines(r.warnings), phases: r.parsed?.phases };
+  return r.ok ? { ok: true, errors: [], warnings: withLines(r.warnings), id: r.workflow.id, phases: r.workflow.phases, inputs: workflowInputs(r.workflow) } : { ok: false, errors: withLines(r.errors), warnings: withLines(r.warnings), phases: r.parsed?.phases };
 }
 
 export interface SaveTarget {
