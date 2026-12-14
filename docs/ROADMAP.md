@@ -32,7 +32,7 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - [x] H7a — Servidor local (`telar serve`), CLI y varios repos; la extensión pasa a ser cliente. Demo: `npm run demo:repo`
 - [x] H7b — UI web (`telar open`): transporte WebSocket, selector de repo, formulario «Nuevo run», `editorUrl`, toasts; la misma UI sirve al webview
 - [x] H8a — Comandos por proyecto: `.telar/project.yaml` o detección (npm/Maven/Gradle); workflows con `{{commands.*}}` y `args`; desvíos con los `tests` del proyecto. Demo: `npm run demo:repo -- --java`
-- [ ] H8b — Gate `agent-review`
+- [x] H8b — Gate `agent-review`: revisor con otro modelo, solo lectura y sesión nueva; `<fase>.review@1`; fallo → feedback, duda/error → humano. En `refactor.yaml` revisa `tasks`. Demo: `npm run demo -- refactor --review`
 - [ ] H8c — Watcher en Linux y CI
 - [x] H7c — Extensión fina: abre la web (`telar.ui: panel` para el webview), gates en la barra de estado, CodeLens y diff nativo por tarea, «abrir fichero» reenviado desde la web
 
