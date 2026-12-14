@@ -40,7 +40,7 @@ export function TaskQueueView({ json, run, runRef }: ArtifactViewProps) {
   const [selected, setSelected] = useState<number>();
   const current = impl.find((t) => t.id === (selected ?? inReview)) ?? impl.find((t) => t.status === 'running') ?? [...impl].reverse().find((t) => t.status === 'done') ?? impl[0];
   const done = impl.filter((t) => t.status === 'done').length;
-  const outside = current && design ? filesOutsideDesign(current.files, design) : [];
+  const outside = current && design ? filesOutsideDesign(current.files, design, run.summary.testGlobs) : [];
   const diff = useTaskDiff(runRef, tab === 'diff' ? current : undefined);
 
   return (

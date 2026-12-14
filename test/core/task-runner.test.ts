@@ -84,6 +84,7 @@ class Worktree implements Worktrees {
 let repo: string;
 beforeEach(async () => {
   repo = await mkdtemp(join(tmpdir(), 'telar-tasks-'));
+  await writeFile(join(repo, 'package.json'), '{}'); // an npm project: the bundled workflows name its commands
 });
 afterEach(async () => {
   await rm(repo, { recursive: true, force: true });

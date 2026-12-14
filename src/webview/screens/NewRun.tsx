@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { WorkflowSummary } from '../../shared/protocol';
+import type { RpcMethods, WorkflowSummary } from '../../shared/protocol';
 import { newRunErrors } from '../../shared/new-run';
 import { Link } from '../link';
 import { factoryPath, navigate, runPath } from '../router';
@@ -17,12 +17,15 @@ export function NewRun({ repoId: presetRepo, workflowId: presetWorkflow }: { rep
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string>();
+  const [commands, setCommands] = useState<RpcMethods['projectCommands']['result']>();
 
   const repoId = repos?.find((r) => r.id === chosenRepo)?.id ?? repos?.[0]?.id;
   useEffect(() => {
     if (!repoId) return;
     let alive = true;
     setWorkflows(undefined);
+    setCommands(undefined);
+    call('projectCommands', { repoId }).then((c) => alive && setCommands(c), () => undefined);
     call('listWorkflows', { repoId }).then(
       (w) => alive && (setWorkflows(w), setFailure(undefined)),
       (e: Error) => alive && (setWorkflows([]), setFailure(e.message)),
@@ -98,6 +101,20 @@ export function NewRun({ repoId: presetRepo, workflowId: presetWorkflow }: { rep
             </span>
           )}
         </div>
+        {commands && (
+          <div className="field">
+            <span className="muted small">Comandos del proyecto</span>
+            {'source' in commands ? (
+              <span className="small">
+                {commands.source} · <code>{commands.test}</code>
+              </span>
+            ) : (
+              <pre className="tone-err small" style={{ whiteSpace: 'pre-wrap' }}>
+                {commands.error}
+              </pre>
+            )}
+          </div>
+        )}
         {inputs.map((key) => (
           <div key={key} className="field">
             <label htmlFor={`new-${key}`}>{key}</label>
@@ -125,7 +142,7 @@ export function NewRun({ repoId: presetRepo, workflowId: presetWorkflow }: { rep
           <FieldError id="new-description-error" text={shown.description} />
         </div>
         {failure && (
-          <p role="alert" className="tone-err small">
+          <p role="alert" className="tone-err small" style={{ whiteSpace: 'pre-wrap' }}>
             ✕ {failure}
           </p>
         )}

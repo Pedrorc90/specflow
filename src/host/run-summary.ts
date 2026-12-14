@@ -34,6 +34,7 @@ export function toRunSummary(s: RunState, repo: RepoEntry, core: Telar, queue: R
     costEur: s.usage.costEur,
     updatedAt: s.updatedAt,
     ...(s.test ? { test: true } : {}),
+    ...(s.project?.tests.length ? { testGlobs: s.project.tests } : {}),
   };
 }
 

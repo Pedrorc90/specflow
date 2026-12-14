@@ -9,6 +9,8 @@ export const GateSpec = z
   .object({
     type: z.enum(GATE_TYPES),
     command: z.string().optional(),
+    /** Fills `{key}` in the command, e.g. `{name}` of `{{commands.test_one}}`. */
+    args: z.record(z.string(), z.string()).optional(),
     expect_fail: z.boolean().optional(),
     rubric: z.string().optional(),
     threshold: z.number().min(0).max(1).optional(),

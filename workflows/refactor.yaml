@@ -9,7 +9,7 @@ defaults:
   max_retries: 2
   budget_eur: 6
 
-worktree: { setup: "npm install" }
+worktree: { setup: "{{commands.setup}}" }
 
 phases:
   - id: analysis
@@ -30,7 +30,7 @@ phases:
     tools: [fs.read, fs.write, shell.allowlisted]
     output: { artifact: safety-net, schema: safety-net, markdown: safety-net.md.hbs }
     views: [generic]
-    gate: { type: command, command: "npm test" }
+    gate: { type: command, command: "{{commands.test}}" }
     on_fail: { retry: 2 }
 
   - id: proposal
@@ -60,7 +60,7 @@ phases:
     tools: [fs.read, fs.write, shell.allowlisted]
     output: { artifact: implementation, schema: implementation, markdown: implementation.md.hbs }
     views: [task-queue, diff-review, agent-activity]
-    gate: { type: command, command: "npm test" }
+    gate: { type: command, command: "{{commands.test}}" }
     options: { mode: review_each }
     on_fail: { retry: 3, goto: proposal }
 

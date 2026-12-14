@@ -11,6 +11,7 @@ import { SchemaRegistry } from './schemas/registry.js';
 import { RunStore } from './store/run-store.js';
 import type { RunEvent, RunState } from './store/types.js';
 import { WorkflowRegistry } from './workflow/registry.js';
+import { loadProject } from './project/project.js';
 import { join } from 'node:path';
 
 export interface TelarOptions {
@@ -47,8 +48,9 @@ export async function createTelar(o: TelarOptions) {
   const commands = o.commands ?? new NodeCommandRunner();
   const gates = new DefaultGateEvaluator(commands);
   const worktrees = o.worktrees === null ? undefined : (o.worktrees ?? new GitWorktrees(o.repoRoot, commands));
-  const engine = new RunEngine({ registry, store, executor, gates, cwd: o.repoRoot, worktrees, onChange: o.onChange, testRuntime: o.testRuntime, commands });
-  return { engine, registry, store, schemas, worktrees, context };
+  const project = () => loadProject(o.repoRoot);
+  const engine = new RunEngine({ registry, store, executor, gates, cwd: o.repoRoot, worktrees, onChange: o.onChange, testRuntime: o.testRuntime, commands, project });
+  return { engine, registry, store, schemas, worktrees, context, project };
 }
 
 export * from './agent/runtime.js';
@@ -59,3 +61,4 @@ export type { GateDecision } from './engine/run-engine.js';
 export type * from './store/types.js';
 export type { Workflow, Phase, Gate } from './workflow/schema.js';
 export { loadWorkflow, type WorkflowIssue } from './workflow/loader.js';
+export { loadProject, ProjectConfigError, PROJECT_FILE, PROJECT_TEMPLATE, usesProjectCommands, type ProjectCommands } from './project/project.js';

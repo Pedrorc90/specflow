@@ -72,6 +72,15 @@ export interface Usage {
   budgetEur?: number;
 }
 
+/** The project commands a run was created with (`.telar/project.yaml` or detected). */
+export interface RunProject {
+  /** «.telar/project.yaml» or «detectado: Maven». */
+  source: string;
+  commands: { setup?: string; test: string; test_one?: string };
+  /** Globs of test files. */
+  tests: string[];
+}
+
 export interface RunState {
   runId: string;
   workflow: { id: string; version: number };
@@ -88,6 +97,8 @@ export interface RunState {
   usage: Usage;
   /** A trial of a workflow draft: its agents are the test runtime, never the real one. */
   test?: boolean;
+  /** Snapshot of the project commands, so resuming a run never re-detects them. */
+  project?: RunProject;
 }
 
 export type RunEvent = { at: string; type: string; phase?: string } & Record<string, unknown>;

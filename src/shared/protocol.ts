@@ -36,6 +36,8 @@ export interface RunSummary {
   stats?: RunStats;
   /** A trial of a workflow draft with the test runtime: no real agents, no real cost. */
   test?: boolean;
+  /** Globs of the project's test files: they never count as deviations. */
+  testGlobs?: string[];
 }
 
 export interface RunStats {
@@ -149,6 +151,8 @@ export interface RpcMethods {
   /** Without `repoId`: the runs of every repo. */
   listRuns: { params: { repoId?: string }; result: RunSummary[] };
   listWorkflows: { params: { repoId: string }; result: WorkflowSummary[] };
+  /** Where the repo's commands come from («.telar/project.yaml», «detectado: Maven»), or why they cannot be told. */
+  projectCommands: { params: { repoId: string }; result: { source: string; test: string } | { error: string } };
   getWorkflow: { params: { repoId: string; workflowId: string }; result: WorkflowDetail };
   /** Checks YAML as the server would load it; nothing is written. */
   validateWorkflow: { params: { yaml: string }; result: WorkflowCheck };

@@ -88,6 +88,11 @@ export function createHandlers({ hub, queue, editor, openerFor, attachEditor, co
       return lists.flat().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     },
     listWorkflows: async ({ repoId }) => (await hub.get(repoId)).registry.list().map(toWorkflowSummary),
+    projectCommands: async ({ repoId }) =>
+      (await hub.get(repoId)).project().then(
+        (p) => ({ source: p.source, test: p.commands.test }),
+        (e: Error) => ({ error: e.message }),
+      ),
     getWorkflow: async ({ repoId, workflowId }) => {
       const core = await hub.get(repoId);
       const { workflow, source, yaml } = core.registry.get(workflowId);

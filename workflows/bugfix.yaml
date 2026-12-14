@@ -9,7 +9,7 @@ defaults:
   max_retries: 2
   budget_eur: 3
 
-worktree: { setup: "npm install" }
+worktree: { setup: "{{commands.setup}}" }
 
 phases:
   - id: reproduce
@@ -20,7 +20,7 @@ phases:
     tools: [fs.read, fs.write, shell.allowlisted, jira.read]
     output: { artifact: repro, schema: repro, markdown: repro.md.hbs }
     views: [generic]
-    gate: { type: command, command: "npm test -- --run repro", expect_fail: true }
+    gate: { type: command, command: "{{commands.test_one}}", args: { name: Repro }, expect_fail: true }
 
   - id: diagnosis
     name: Diagnóstico
@@ -41,7 +41,7 @@ phases:
     tools: [fs.read, fs.write, shell.allowlisted]
     output: { artifact: implementation, schema: implementation, markdown: implementation.md.hbs }
     views: [diff-review, agent-activity]
-    gate: { type: command, command: "npm test" }
+    gate: { type: command, command: "{{commands.test}}" }
     on_fail: { retry: 3, goto: diagnosis }
 
   - id: digest

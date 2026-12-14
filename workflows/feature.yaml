@@ -9,7 +9,7 @@ defaults:
   max_retries: 2
   budget_eur: 10
 
-worktree: { setup: "npm install" }
+worktree: { setup: "{{commands.setup}}" }
 
 phases:
   - id: capture
@@ -59,7 +59,7 @@ phases:
     tools: [fs.read, fs.write, shell.allowlisted, search]
     output: { artifact: implementation, schema: implementation, markdown: implementation.md.hbs }
     views: [task-queue, diff-review, agent-activity]
-    gate: { type: command, command: "npm test" }
+    gate: { type: command, command: "{{commands.test}}" }
     options: { parallel: 2, mode: review_each }
     on_fail: { retry: 3, goto: design }
 

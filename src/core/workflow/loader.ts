@@ -1,6 +1,7 @@
 import { parse, YAMLParseError } from 'yaml';
 import type { ZodError } from 'zod';
 import { parseExpression, ExpressionError } from '../expr/expr.js';
+import { COMMAND_KEYS, commandRefs } from '../project/project.js';
 import { WorkflowSpec, type Workflow } from './schema.js';
 
 export interface WorkflowIssue {
@@ -66,6 +67,14 @@ function checkSemantics(wf: Workflow, options: LoadOptions) {
   const phaseIds = new Set<string>();
   const produced = new Set<string>();
 
+  const checkCommand = (text: string | undefined, path: string, args?: Record<string, string>) => {
+    for (const key of commandRefs(text ?? '')) {
+      if (!(COMMAND_KEYS as readonly string[]).includes(key)) errors.push({ path, message: `unknown command "commands.${key}" (known: ${COMMAND_KEYS.join(', ')})` });
+      else if (key === 'test_one' && !args?.name) errors.push({ path, message: '"commands.test_one" needs the test name in the gate: args: { name: ... }' });
+    }
+  };
+  checkCommand(wf.worktree?.setup, 'worktree.setup');
+
   wf.phases.forEach((phase, i) => {
     const at = (field: string) => `phases[${i}].${field}`;
 
@@ -79,6 +88,7 @@ function checkSemantics(wf: Workflow, options: LoadOptions) {
       }
     }
     produced.add(phase.output.artifact);
+    checkCommand(phase.gate.command, at('gate.command'), phase.gate.args);
 
     if (phase.gate.auto_if) {
       try {

@@ -4,7 +4,7 @@
  *   npm run demo -- bugfix
  *   npm run demo -- refactor
  */
-import { mkdtemp } from 'node:fs/promises';
+import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +12,7 @@ import { createTelar, FakeRuntime, type RunState } from '../src/core/index.js';
 
 const workflowId = process.argv[2] ?? 'feature';
 const repo = await mkdtemp(join(tmpdir(), 'telar-demo-'));
+await writeFile(join(repo, 'package.json'), '{}'); // an npm project: the workflows name its commands
 // Gate commands are simulated: tests "fail" for the bugfix reproduce step (as expected) and pass otherwise.
 const commands = { run: async (cmd: string) => ({ exitCode: cmd.includes('repro') ? 1 : 0, output: '' }) };
 

@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,6 +29,7 @@ class FakeCommands implements CommandRunner {
 let repo: string;
 beforeEach(async () => {
   repo = await mkdtemp(join(tmpdir(), 'telar-test-'));
+  await writeFile(join(repo, 'package.json'), '{}'); // an npm project: the bundled workflows name its commands
 });
 afterEach(async () => {
   await rm(repo, { recursive: true, force: true });
@@ -240,7 +241,7 @@ describe('RunEngine · worktree', () => {
 
 describe('RunEngine · bugfix', () => {
   it('passes reproduce only when the test fails (expect_fail)', async () => {
-    const { engine } = await setup(undefined, new FakeCommands({ 'npm test -- --run repro': [1] }));
+    const { engine } = await setup(undefined, new FakeCommands({ 'npm test -- --run Repro': [1] }));
     const run = await engine.create('bugfix', { ticket: '212' });
     expect(run.title).toBe('bug-212');
     const s = await engine.step(run.runId);
@@ -249,7 +250,7 @@ describe('RunEngine · bugfix', () => {
   });
 
   it('fails the run when reproduce cannot reproduce and there is no on_fail', async () => {
-    const { engine } = await setup(undefined, new FakeCommands({ 'npm test -- --run repro': [0] }));
+    const { engine } = await setup(undefined, new FakeCommands({ 'npm test -- --run Repro': [0] }));
     const run = await engine.create('bugfix', { ticket: '1' });
     const s = await engine.step(run.runId);
     expect(s.status).toBe('failed');
@@ -257,7 +258,7 @@ describe('RunEngine · bugfix', () => {
   });
 
   it('retries fix 3 times, then goes back to diagnosis with the failure as feedback', async () => {
-    const commands = new FakeCommands({ 'npm test -- --run repro': [1], 'npm test': [1, 1, 1, 1, 0] });
+    const commands = new FakeCommands({ 'npm test -- --run Repro': [1], 'npm test': [1, 1, 1, 1, 0] });
     const { engine, runtime } = await setup(undefined, commands);
     const run = await engine.create('bugfix', { ticket: '212' });
     await engine.step(run.runId);
@@ -282,7 +283,7 @@ describe('RunEngine · bugfix', () => {
 
   it('commits reproduce when it passes its gate', async () => {
     const worktrees = new FakeWorktrees();
-    const { engine, store } = await setup(undefined, new FakeCommands({ 'npm test -- --run repro': [1] }), worktrees);
+    const { engine, store } = await setup(undefined, new FakeCommands({ 'npm test -- --run Repro': [1] }), worktrees);
     const run = await engine.create('bugfix', { ticket: '9' });
     await engine.step(run.runId);
     expect(worktrees.commits).toEqual(['telar: Reproducir']);
@@ -290,7 +291,7 @@ describe('RunEngine · bugfix', () => {
   });
 
   it('stops goto loops with the execution guard', async () => {
-    const commands = new FakeCommands({ 'npm test -- --run repro': [1], 'npm test': [1] });
+    const commands = new FakeCommands({ 'npm test -- --run Repro': [1], 'npm test': [1] });
     const runtime = new FakeRuntime(0).script('diagnosis', ...Array(20).fill(withField('diagnosis', { confidence: 0.95 })));
     const { engine } = await setup(runtime, commands);
     const run = await engine.create('bugfix', { ticket: 'loop' });

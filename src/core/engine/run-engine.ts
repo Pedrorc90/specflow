@@ -4,11 +4,12 @@ import { loadWorkflowOrThrow } from '../workflow/loader.js';
 import type { WorkflowRegistry } from '../workflow/registry.js';
 import { HOOK_EVENTS, type HookEvent, type Phase, type Workflow } from '../workflow/schema.js';
 import type { RunStore } from '../store/run-store.js';
-import type { PhaseState, RunState, TaskReport } from '../store/types.js';
+import type { PhaseState, RunProject, RunState, TaskReport } from '../store/types.js';
 import type { Worktrees } from '../git/worktree.js';
 import type { Requirement, Task } from '../spec/coverage.js';
 import { designWithDeviations, digestStats, type DigestArtifact, type ImplementationArtifact } from '../spec/digest.js';
 import { filesOutsideDesign } from '../spec/deviations.js';
+import { ProjectConfigError, resolveCommands, usesProjectCommands } from '../project/project.js';
 import type { DesignArtifact } from '../spec/diagrams.js';
 import type { CommandRunner, GateEvaluator } from './gates.js';
 import { addFixupTask, composeImplementation, isTaskPhase, nextTask } from './task-runner.js';
@@ -32,6 +33,8 @@ export interface RunEngineDeps {
   testRuntime?: AgentRuntime;
   /** Runs the workflow's hooks; without it hooks are ignored. */
   commands?: CommandRunner;
+  /** The repo's project commands (`.telar/project.yaml` or detected); throws if they cannot be told. */
+  project?: () => Promise<RunProject>;
 }
 
 const HOOK_TIMEOUT_MS = 2 * 60_000;
@@ -63,6 +66,7 @@ export class RunEngine {
     const { workflow, yaml } = options.yaml
       ? { workflow: loadWorkflowOrThrow(options.yaml, `draft of ${workflowId}`), yaml: options.yaml }
       : this.deps.registry.get(workflowId);
+    const project = await this.projectFor(workflow);
     const now = this.now();
     const title = renderTemplate(workflow.run_naming, { input }) || workflow.id;
     const runId = await this.uniqueRunId(`${now.toISOString().slice(0, 10)}-${slugify(title)}`);
@@ -82,6 +86,7 @@ export class RunEngine {
       phases,
       usage: { tokensIn: 0, tokensOut: 0, costEur: 0, budgetEur: workflow.defaults.budget_eur },
       ...(options.test ? { test: true } : {}),
+      ...(project ? { project } : {}),
     };
     await this.deps.store.saveState(state);
     await writeFile(join(this.deps.store.runDir(runId), 'workflow.yaml'), yaml, 'utf8');
@@ -391,7 +396,8 @@ export class RunEngine {
 
   private async filesOutsideDesign(runId: string, files: { path: string }[]): Promise<string[]> {
     if (!(await this.deps.store.hasArtifact(runId, 'design'))) return [];
-    return filesOutsideDesign(files, (await this.deps.store.loadArtifact(runId, 'design')) as DesignArtifact);
+    const tests = (await this.deps.store.loadState(runId)).project?.tests;
+    return filesOutsideDesign(files, (await this.deps.store.loadArtifact(runId, 'design')) as DesignArtifact, tests);
   }
 
   /** Code phases work in the run's worktree (created on first use); the rest in the repo. */
@@ -581,7 +587,20 @@ export class RunEngine {
 
   private async workflowOf(runId: string): Promise<Workflow> {
     const file = join(this.deps.store.runDir(runId), 'workflow.yaml');
-    return loadWorkflowOrThrow(await readFile(file, 'utf8'), file);
+    const workflow = loadWorkflowOrThrow(await readFile(file, 'utf8'), file);
+    return resolveCommands(workflow, (await this.deps.store.loadState(runId)).project);
+  }
+
+  /**
+   * The project commands a new run keeps. A workflow that names them cannot start without them;
+   * one with literal commands starts anyway (its project only tells which files are tests).
+   */
+  private async projectFor(workflow: Workflow): Promise<RunProject | undefined> {
+    if (!usesProjectCommands(workflow)) return this.deps.project?.().catch(() => undefined);
+    if (!this.deps.project) throw new ProjectConfigError(`El workflow «${workflow.id}» usa comandos del proyecto y este Telar no los conoce.`);
+    const project = await this.deps.project();
+    resolveCommands(workflow, project);
+    return project;
   }
 
   private async uniqueRunId(base: string): Promise<string> {
