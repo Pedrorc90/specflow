@@ -40,6 +40,23 @@ type StreamMessage =
  * Runs each phase as a headless `claude -p` process in the repo: structured output validated by the CLI
  * against the artifact schema, least-privilege tools, `dontAsk` permissions, and resumable sessions.
  */
+/**
+ * With `dontAsk` a command outside the allowlist is denied without the agent knowing why,
+ * so it is told which ones it may run. Grants nothing: the rules stay in `--allowedTools`.
+ */
+export function shellNote(allowedTools: string[]): string {
+  const commands = allowedTools.flatMap((rule) => /^Bash\((.+):\*\)$/.exec(rule)?.[1] ?? []);
+  if (!commands.length) return '';
+  return [
+    '',
+    '',
+    '## Shell commands',
+    'Bash only runs commands that start with one of these prefixes; anything else is denied:',
+    ...commands.map((c) => `- \`${c}\``),
+    'Use them exactly as written (extra arguments after the prefix are fine).',
+  ].join('\n');
+}
+
 export class ClaudeCliRuntime implements AgentRuntime {
   constructor(private readonly options: ClaudeCliOptions = {}) {}
 
@@ -52,7 +69,7 @@ export class ClaudeCliRuntime implements AgentRuntime {
     try {
       // Multi-line text never goes on the command line (cmd.exe would split it): system prompt via file, task via stdin.
       const promptFile = join(tmp, 'system.md');
-      await writeFile(promptFile, req.systemPrompt, 'utf8');
+      await writeFile(promptFile, req.systemPrompt + shellNote(policy.allowedTools), 'utf8');
       const { $id: _id, ...schema } = req.outputSchema;
 
       const args = [

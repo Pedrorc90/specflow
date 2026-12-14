@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ClaudeCliRuntime } from '../../src/core/agent/claude-cli-runtime.js';
+import { ClaudeCliRuntime, shellNote } from '../../src/core/agent/claude-cli-runtime.js';
 import type { AgentEvent, AgentRequest } from '../../src/core/agent/runtime.js';
 import { BUILTIN_SCHEMAS } from '../../src/core/schemas/builtin.js';
 
@@ -46,7 +46,8 @@ describe.skipIf(process.platform !== 'win32')('ClaudeCliRuntime (fake CLI via cm
 
     const { $id: _id, ...schema } = BUILTIN_SCHEMAS.design!;
     expect(echo.schema).toEqual(schema);
-    expect(echo.systemPrompt).toBe(request().systemPrompt);
+    expect(echo.systemPrompt).toBe(request().systemPrompt + shellNote(echo.allowedTools));
+    expect(echo.systemPrompt).toContain('- `npm test`');
     expect(echo.tools).toBe('Bash,Edit,Glob,Grep,Read,Write');
     expect(echo.allowedTools).toContain('Bash(npm test:*)');
     expect(echo.allowedTools).toContain('Bash(git diff:*)');

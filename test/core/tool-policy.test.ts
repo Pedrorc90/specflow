@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { shellNote } from '../../src/core/agent/claude-cli-runtime.js';
 import { toolPolicy } from '../../src/core/agent/tool-policy.js';
 
 describe('toolPolicy', () => {
@@ -23,5 +24,12 @@ describe('toolPolicy', () => {
 
   it('reports integrations it cannot map', () => {
     expect(toolPolicy(['jira.read', 'sentry.read']).ignored).toEqual(['jira.read', 'sentry.read']);
+  });
+
+  it('tells the agent the exact commands it may run, and nothing without shell', () => {
+    const note = shellNote(toolPolicy(['fs.read', 'shell.allowlisted'], ['npm test -- --run repro']).allowedTools);
+    expect(note).toContain('- `npm test -- --run repro`');
+    expect(note).toContain('- `git diff`');
+    expect(shellNote(toolPolicy(['fs.read', 'fs.write']).allowedTools)).toBe('');
   });
 });
