@@ -25,7 +25,8 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - [x] H5b·2 — Editar el YAML de un workflow: validación en vivo con línea, guardar con detección de conflicto
 - [x] H5b·3a — Editar una fase desde el panel (nombre, modelo, gate, listas); mismo borrador que el YAML
 - [x] H5b·3b — Añadir (bloques = fases de los workflows existentes), quitar y mover fases; «Deshacer»
-- [ ] H5b·4 — «Probar con…» (run con runtime `fake`)
+- [x] H5b·4a — Runs de prueba de un borrador (`testWorkflow`): mismo repo, runtime de prueba (`fake`), marcados `test`
+- [ ] H5b·4b — Botón «Probar», etiqueta «prueba» y pruebas fuera de los KPIs
 - [ ] H5 — Hooks
 - [ ] H5 — «Crear spec con la deuda», «Pedir otro diagrama», diseño final vs. previsto
 - [x] H7a — Servidor local (`telar serve`), CLI y varios repos; la extensión pasa a ser cliente. Demo: `npm run demo:repo`
@@ -69,6 +70,7 @@ Spec: `PROMPT.md` + `telar-kit/` (docs, mockups, workflows de ejemplo). Uso pers
 - Editar un workflow incluido crea una copia en `.telar/workflows/` del repo; el `id` no cambia al guardar. Editor = `textarea`, sin dependencias
 - Los cambios del panel reescriben solo el texto de los valores tocados (la librería `yaml` reformatearía todo el fichero)
 - Fases se colocan con botones ← →, no arrastrando; un bloque copiado pierde `next` y `goto` de su workflow
+- Run de prueba = run normal en el repo con `test: true`: su runtime es `testRuntime`, nunca el real; deja rama hasta cerrarlo
 - Coste por fase: evento `agent.cost` en cada ejecución de agente (los runs anteriores no lo tienen)
 - Agentes = `claude -p` (login de Claude Code), no Agent SDK; headless con log en panel Output
 - Sesión nueva por fase; `--resume` solo dentro de la fase (reintentos, «Pedir cambios»); `goto` la descarta
