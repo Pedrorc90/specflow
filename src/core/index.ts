@@ -47,7 +47,7 @@ export async function createTelar(o: TelarOptions) {
   const commands = o.commands ?? new NodeCommandRunner();
   const gates = new DefaultGateEvaluator(commands);
   const worktrees = o.worktrees === null ? undefined : (o.worktrees ?? new GitWorktrees(o.repoRoot, commands));
-  const engine = new RunEngine({ registry, store, executor, gates, cwd: o.repoRoot, worktrees, onChange: o.onChange, testRuntime: o.testRuntime });
+  const engine = new RunEngine({ registry, store, executor, gates, cwd: o.repoRoot, worktrees, onChange: o.onChange, testRuntime: o.testRuntime, commands });
   return { engine, registry, store, schemas, worktrees, context };
 }
 

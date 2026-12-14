@@ -1,8 +1,14 @@
 import { evaluate } from '../expr/expr.js';
 import type { Gate } from '../workflow/schema.js';
 
+export interface CommandOptions {
+  /** Added to the process environment. */
+  env?: Record<string, string>;
+  timeoutMs?: number;
+}
+
 export interface CommandRunner {
-  run(command: string, cwd: string): Promise<{ exitCode: number; output: string }>;
+  run(command: string, cwd: string, options?: CommandOptions): Promise<{ exitCode: number; output: string }>;
 }
 
 export interface GateContext {

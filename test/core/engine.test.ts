@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,10 +14,12 @@ const BUNDLED = fileURLToPath(new URL('../../workflows', import.meta.url));
 class FakeCommands implements CommandRunner {
   readonly calls: string[] = [];
   readonly cwds: string[] = [];
+  readonly envs: (Record<string, string> | undefined)[] = [];
   constructor(private readonly codes: Record<string, number[]> = {}) {}
-  async run(command: string, cwd: string) {
+  async run(command: string, cwd: string, options?: { env?: Record<string, string> }) {
     this.calls.push(command);
     this.cwds.push(cwd);
+    this.envs.push(options?.env);
     const queue = this.codes[command] ?? [0];
     const exitCode = queue.length > 1 ? queue.shift()! : queue[0]!;
     return { exitCode, output: `ran ${command}` };
@@ -326,5 +328,44 @@ describe('RunEngine · refactor', () => {
     s = await engine.resolveGate(run.runId, { decision: 'discard' }); // task 1 (task 2 depends on it)
     expect(worktrees.resets).toEqual(['sha1']);
     expect(s.status).toBe('done');
+  });
+});
+
+describe('RunEngine · hooks', () => {
+  const hooked = async (hooks: string) => (await readFile(join(BUNDLED, 'feature.yaml'), 'utf8')).replace(/^phases:/m, `hooks:\n${hooks}\nphases:`);
+
+  it('runs the hook of each event with the run in its environment', async () => {
+    const { engine, commands } = await setup();
+    const yaml = await hooked("  run.created: notify created\n  gate.waiting: notify waiting");
+    const run = await engine.create('feature', { slug: 'login' }, { yaml });
+    await engine.step(run.runId);
+
+    const i = commands.calls.indexOf('notify waiting');
+    expect(commands.calls).toContain('notify created');
+    expect(commands.envs[i]).toEqual({ TELAR_EVENT: 'gate.waiting', TELAR_RUN_ID: run.runId, TELAR_WORKFLOW: 'feature', TELAR_PHASE: 'requirements', TELAR_BRANCH: '' });
+    expect(commands.cwds[i]).toBe(repo);
+  });
+
+  it('records a failing hook and goes on', async () => {
+    const { engine, store, commands } = await setup(undefined, new FakeCommands({ 'notify created': [3] }));
+    const run = await engine.create('feature', { slug: 'login' }, { yaml: await hooked('  run.created: notify created') });
+    const s = await engine.step(run.runId);
+
+    expect(commands.calls).toContain('notify created');
+    expect((await store.readEvents(run.runId)).find((e) => e.type === 'hook.failed')).toMatchObject({ hook: 'run.created', exitCode: 3 });
+    expect(s).toMatchObject({ status: 'awaiting_gate', currentPhase: 'requirements' });
+  });
+
+  it('never runs hooks of test runs', async () => {
+    const commands = new FakeCommands();
+    const core = await createTelar({ repoRoot: repo, bundledWorkflowsDir: BUNDLED, runtime: new FakeRuntime(), testRuntime: new FakeRuntime(), commands, worktrees: new FakeWorktrees() });
+    const run = await core.engine.create('feature', { slug: 'login' }, { yaml: await hooked('  run.created: release\n  gate.waiting: release'), test: true });
+    await core.engine.step(run.runId);
+    expect(commands.calls).not.toContain('release');
+  });
+
+  it('rejects hooks on events it does not know', async () => {
+    const { engine } = await setup();
+    await expect(engine.create('feature', { slug: 'login' }, { yaml: await hooked('  phase.started: nope') })).rejects.toThrow(/hooks/);
   });
 });

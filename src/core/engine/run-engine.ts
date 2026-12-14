@@ -2,7 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { loadWorkflowOrThrow } from '../workflow/loader.js';
 import type { WorkflowRegistry } from '../workflow/registry.js';
-import type { Phase, Workflow } from '../workflow/schema.js';
+import { HOOK_EVENTS, type HookEvent, type Phase, type Workflow } from '../workflow/schema.js';
 import type { RunStore } from '../store/run-store.js';
 import type { PhaseState, RunState, TaskReport } from '../store/types.js';
 import type { Worktrees } from '../git/worktree.js';
@@ -10,7 +10,7 @@ import type { Requirement, Task } from '../spec/coverage.js';
 import { designWithDeviations, digestStats, type DigestArtifact, type ImplementationArtifact } from '../spec/digest.js';
 import { filesOutsideDesign } from '../spec/deviations.js';
 import type { DesignArtifact } from '../spec/diagrams.js';
-import type { GateEvaluator } from './gates.js';
+import type { CommandRunner, GateEvaluator } from './gates.js';
 import { addFixupTask, composeImplementation, isTaskPhase, nextTask } from './task-runner.js';
 import type { ExecuteOptions, PhaseExecutor } from './phase-executor.js';
 import type { AgentRuntime } from '../agent/runtime.js';
@@ -30,7 +30,11 @@ export interface RunEngineDeps {
   onChange?: (state: RunState) => void;
   /** Runtime of test runs (`create(..., { test: true })`); without it they cannot be created. */
   testRuntime?: AgentRuntime;
+  /** Runs the workflow's hooks; without it hooks are ignored. */
+  commands?: CommandRunner;
 }
+
+const HOOK_TIMEOUT_MS = 2 * 60_000;
 
 export interface CreateOptions {
   /** Run this YAML (an unsaved draft) instead of the registered workflow. */
@@ -295,6 +299,7 @@ export class RunEngine {
         };
         state.status = 'awaiting_gate';
         await this.save(state);
+        await this.event(state.runId, { type: 'gate.waiting', phase: phase.id, subject: ps.pendingGate.subject, reason: ps.pendingGate.reason });
         return undefined;
       }
       await this.save(state);
@@ -459,6 +464,7 @@ export class RunEngine {
       ps.pendingGate = { type: phase.gate.type, subject: `phase:${phase.id}`, reason: outcome.reason };
       state.status = 'awaiting_gate';
       await this.save(state);
+      await this.event(state.runId, { type: 'gate.waiting', phase: phase.id, subject: ps.pendingGate.subject, reason: outcome.reason });
     } else if (outcome.result === 'pass') {
       ps.gate = { result: 'pass', by: outcome.by, at: this.now().toISOString(), note: outcome.reason };
       await this.advance(state, workflow, phase);
@@ -543,8 +549,29 @@ export class RunEngine {
     this.deps.onChange?.(structuredClone(state));
   }
 
-  private event(runId: string, e: { type: string } & Record<string, unknown>) {
-    return this.deps.store.appendEvent(runId, e);
+  private async event(runId: string, e: { type: string } & Record<string, unknown>) {
+    await this.deps.store.appendEvent(runId, e);
+    if ((HOOK_EVENTS as readonly string[]).includes(e.type)) await this.hook(runId, e.type as HookEvent, e.phase as string | undefined);
+  }
+
+  /** Runs the workflow's hook for `event`, if any. A failing hook is recorded; it never stops the run. */
+  private async hook(runId: string, event: HookEvent, phase?: string): Promise<void> {
+    const { commands, store } = this.deps;
+    if (!commands) return;
+    const command = (await this.workflowOf(runId)).hooks?.[event];
+    if (!command) return;
+    const state = await store.loadState(runId);
+    if (state.test) return; // trying a draft must never release, deploy or notify for real
+    const cwd = state.worktree && this.deps.worktrees ? this.deps.worktrees.resolve(state.worktree) : this.deps.cwd;
+    const env = {
+      TELAR_EVENT: event,
+      TELAR_RUN_ID: runId,
+      TELAR_WORKFLOW: state.workflow.id,
+      TELAR_PHASE: phase ?? state.currentPhase,
+      TELAR_BRANCH: state.worktree?.branch ?? '',
+    };
+    const { exitCode, output } = await commands.run(command, cwd, { env, timeoutMs: HOOK_TIMEOUT_MS });
+    if (exitCode !== 0) await store.appendEvent(runId, { type: 'hook.failed', hook: event, command, exitCode, output: output.slice(-2000) });
   }
 
   /** The workflow snapshot the run was created with (not the registry's current version). */

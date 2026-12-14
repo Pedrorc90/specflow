@@ -38,6 +38,10 @@ export const PhaseSpec = z
   })
   .strict();
 
+/** Run events a workflow can hook a shell command to. */
+export const HOOK_EVENTS = ['run.created', 'gate.waiting', 'task.accepted', 'run.done', 'run.failed', 'run.closed'] as const;
+export type HookEvent = (typeof HOOK_EVENTS)[number];
+
 export const WorkflowSpec = z
   .object({
     id,
@@ -55,6 +59,8 @@ export const WorkflowSpec = z
       .default({ model: 'claude-sonnet', max_retries: 2 }),
     /** Code phases (implement, digest) run in a per-run git worktree; `setup` runs once when it is created. */
     worktree: z.object({ setup: z.string().min(1).optional() }).strict().optional(),
+    /** Shell command per run event; it runs in the run's worktree (or the repo) with TELAR_* variables. */
+    hooks: z.partialRecord(z.enum(HOOK_EVENTS), z.string().min(1)).optional(),
     phases: z.array(PhaseSpec).min(1),
   })
   .strict();

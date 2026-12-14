@@ -1,13 +1,14 @@
 import { spawn } from 'node:child_process';
-import type { CommandRunner } from './gates.js';
+import type { CommandOptions, CommandRunner } from './gates.js';
 
 /** Runs gate commands through the system shell, capturing combined output. */
 export class NodeCommandRunner implements CommandRunner {
   constructor(private readonly timeoutMs = 10 * 60_000) {}
 
-  run(command: string, cwd: string): Promise<{ exitCode: number; output: string }> {
+  run(command: string, cwd: string, options: CommandOptions = {}): Promise<{ exitCode: number; output: string }> {
     return new Promise((resolve) => {
-      const child = spawn(command, { cwd, shell: true, timeout: this.timeoutMs, windowsHide: true });
+      const env = options.env ? { ...process.env, ...options.env } : undefined;
+      const child = spawn(command, { cwd, env, shell: true, timeout: options.timeoutMs ?? this.timeoutMs, windowsHide: true });
       let output = '';
       child.stdout.on('data', (d) => (output += d));
       child.stderr.on('data', (d) => (output += d));
