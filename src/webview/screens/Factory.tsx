@@ -1,3 +1,4 @@
+import { factoryKpis, formatDuration } from '../kpis';
 import { useEffect, useState } from 'react';
 import type { FactoryConfig, RunSummary, WorkflowSummary } from '../../shared/protocol';
 import { GateInbox } from '../components/GateInbox';
@@ -50,8 +51,7 @@ export function Factory({ runs: allRuns, repoId }: { runs: RunSummary[]; repoId?
   const active = runs.filter((r) => ACTIVE.has(r.status));
   const waiting = runs.filter((r) => r.pendingGate);
   const working = runs.filter((r) => r.status === 'running');
-  const done = runs.filter((r) => r.status === 'done');
-  const failed = runs.filter((r) => r.status === 'failed');
+  const kpis = factoryKpis(runs);
   // The budget is the machine's, not the repo's.
   const weekCost = allRuns.filter((r) => Date.now() - Date.parse(r.updatedAt) < WEEK_MS).reduce((sum, r) => sum + r.costEur, 0);
   const budget = config.weeklyBudgetEur;
@@ -82,7 +82,7 @@ export function Factory({ runs: allRuns, repoId }: { runs: RunSummary[]; repoId?
         </button>
         {repos && <RepoNav repos={repos} runs={allRuns} selected={repoId} />}
         <span className="grow" />
-        {budget !== undefined && (
+        {budget ? (
           <div className="card budget">
             <div className="row small">
               <span className="grow">Presupuesto semanal</span>
@@ -94,6 +94,12 @@ export function Factory({ runs: allRuns, repoId }: { runs: RunSummary[]; repoId?
             <div className="muted xsmall">
               {formatEur(weekCost)} de {formatEur(budget)}
             </div>
+          </div>
+        ) : (
+          <div className="card budget">
+            <div className="small">Coste últimos 7 días</div>
+            <div className="strong">{formatEur(weekCost)}</div>
+            <div className="muted xsmall">todos los repos · sin presupuesto semanal</div>
           </div>
         )}
       </nav>
@@ -113,9 +119,18 @@ export function Factory({ runs: allRuns, repoId }: { runs: RunSummary[]; repoId?
 
         <div className="stats">
           <StatTile label="Runs activos" value={active.length} hint={`${working.length} trabajando`} />
-          <StatTile label="Esperan tu decisión" value={waiting.length} tone={waiting.length ? 'warn' : undefined} hint="gates pendientes" />
-          <StatTile label={repoId ? 'Coste últimos 7 días (todos)' : 'Coste últimos 7 días'} value={formatEur(weekCost)} hint={budget ? `de ${formatEur(budget)}` : 'sin presupuesto semanal'} />
-          <StatTile label="Runs cerrados" value={done.length} tone={done.length ? 'ok' : undefined} hint={failed.length ? `${failed.length} fallidos` : 'ninguno fallido'} />
+          <StatTile
+            label="Aceptadas a la primera"
+            value={kpis.firstTryPct === undefined ? '—' : `${kpis.firstTryPct} %`}
+            tone={kpis.firstTryPct === undefined ? undefined : kpis.firstTryPct >= 80 ? 'ok' : 'warn'}
+            hint={kpis.tasksDone ? `${kpis.tasksFirstTry} de ${kpis.tasksDone} tareas` : 'ninguna tarea aceptada'}
+          />
+          <StatTile
+            label="Tiempo medio feature"
+            value={kpis.featureAvgMs === undefined ? '—' : formatDuration(kpis.featureAvgMs)}
+            hint={kpis.featureRuns ? `captura → digest · ${kpis.featureRuns} ${kpis.featureRuns === 1 ? 'run' : 'runs'}` : 'ningún feature terminado'}
+          />
+          <StatTile label="Desvíos del diseño" value={kpis.openDeviations} tone={kpis.openDeviations ? 'warn' : undefined} hint="sin anotar en el diseño" />
         </div>
 
         {repos?.length === 0 && (
@@ -128,7 +143,7 @@ export function Factory({ runs: allRuns, repoId }: { runs: RunSummary[]; repoId?
         <RunsTable runs={runs} />
       </main>
 
-      <WorkflowCatalog workflows={workflows} repoId={repoId} />
+      <WorkflowCatalog workflows={workflows} runs={runs} repoId={repoId} />
     </div>
   );
 }

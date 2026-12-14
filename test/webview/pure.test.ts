@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { openUrl } from '../../src/shared/routes';
 import { newRunErrors } from '../../src/shared/new-run';
 import { editorLink } from '../../src/webview/editor-link';
+import { factoryKpis, formatDuration, workflowUsage } from '../../src/webview/kpis';
+import type { RunStats, RunSummary } from '../../src/shared/protocol';
 import { newRunPath, parseRoute, runPath } from '../../src/webview/router';
 import { parseOpenFragment } from '../../src/webview/session';
 
@@ -53,5 +55,49 @@ describe('parseOpenFragment', () => {
     expect(parseOpenFragment('#token=abc')).toEqual({ token: 'abc', route: '/' });
     expect(parseOpenFragment(new URL(openUrl({ port: 1, token: 'abc' }, newRunPath({ repoId: 'a&b' }))).hash)).toEqual({ token: 'abc', route: '/new?repo=a%26b' });
     expect(parseOpenFragment('#/repos/a')).toBeUndefined();
+  });
+});
+
+describe('factory KPIs', () => {
+  const run = (workflowId: string, stats?: Partial<RunStats>): RunSummary => ({
+    repo: { id: 'a', name: 'a' },
+    runId: 'r',
+    title: 'r',
+    workflow: { id: workflowId, name: workflowId, version: 1 },
+    status: 'done',
+    currentPhase: { id: 'digest', name: 'Digest' },
+    phases: [],
+    costEur: 0,
+    updatedAt: '2026-12-14T10:00:00.000Z',
+    stats: stats && { tasksDone: 0, tasksFirstTry: 0, openDeviations: 0, ...stats },
+  });
+
+  it('adds up the runs on screen and averages only finished features', () => {
+    const k = factoryKpis([
+      run('feature', { tasksDone: 4, tasksFirstTry: 3, openDeviations: 2, durationMs: 60 * 60_000 }),
+      run('feature', { tasksDone: 3, tasksFirstTry: 3, durationMs: 3 * 60 * 60_000 }),
+      run('feature', { tasksDone: 1, tasksFirstTry: 0, openDeviations: 1 }),
+      run('bugfix', { durationMs: 1 }),
+      run('feature'),
+    ]);
+    expect(k).toEqual({ tasksDone: 8, tasksFirstTry: 6, firstTryPct: 75, featureRuns: 2, featureAvgMs: 2 * 60 * 60_000, openDeviations: 3 });
+  });
+
+  it('has no percentage or average without data', () => {
+    expect(factoryKpis([])).toEqual({ tasksDone: 0, tasksFirstTry: 0, featureRuns: 0, openDeviations: 0 });
+  });
+
+  it('describes how a workflow is used', () => {
+    const runs = [run('feature', { tasksDone: 2, tasksFirstTry: 1 }), run('feature'), run('bugfix')];
+    expect(workflowUsage(runs, 'feature')).toBe('Usado 2 veces · 50 % aceptación');
+    expect(workflowUsage(runs, 'bugfix')).toBe('Usado 1 vez');
+    expect(workflowUsage(runs, 'refactor')).toBeUndefined();
+  });
+
+  it('formats durations', () => {
+    expect(formatDuration(20_000)).toBe('1 m');
+    expect(formatDuration(35 * 60_000)).toBe('35 m');
+    expect(formatDuration(160 * 60_000)).toBe('2 h 40 m');
+    expect(formatDuration(27 * 60 * 60_000)).toBe('1 d 3 h');
   });
 });
